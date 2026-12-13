@@ -605,12 +605,10 @@ def stage_analysis_input(root, value):
     return binding['request_id']
 
 
-def _prepare_analysis_input(root, seen):
-    """A TEST material bundle is shared. Derive just the next selected development request."""
-    from producer import expression_pit_lineage_v1 as lineage, fine_analysis_bridge as bridge
-    source = 'freeze/fine-analysis-sources/'
-    if os.environ.get('QF_NATIVE_TEST_RESIDENT') != '1' or not safe(root, source).is_dir():
-        return None
+def _analysis_packets(root, seen, source):
+    """Prefer already received work. Defer only small identifiers, never the packet bodies."""
+    from producer import fine_analysis_bridge as bridge
+    waiting = []
     requests = safe(root, 'freeze/fine-analysis-requests')
     for path in sorted(requests.glob('*.json')):
         if not re.fullmatch(r'[a-f0-9]{64}\.json', path.name):
@@ -632,9 +630,66 @@ def _prepare_analysis_input(root, seen):
         if not isinstance(block, str) or not re.fullmatch('[0-9a-f]{64}', block):
             raise ValueError('diagnostic_block')
         receipt = source+'coarse/receipts/'+block+'.json'
-        if not safe(root, receipt).exists():
+        if safe(root, receipt).exists():
+            yield path, request, raw, packet, _context_bytes(root, receipt, 8000000)
+            return
+        waiting.append((path, request['request_id'], packet_id, block))
+
+    # This is the receiver's immutable snapshot, not the newer host journal.
+    journal = safe(root, source+'coarse/blocks.jsonl')
+    if not waiting or not journal.exists():
+        return
+    import run_research_block as blocks
+    snapshot = bridge._small_regular_file(journal, 64_000_000)
+    rows = blocks.decode_log(snapshot, journal)
+    if any(not isinstance(r, dict) or not isinstance(r.get('spec'), dict) for r in rows):
+        raise ValueError('diagnostic_journal_row')
+    latest = blocks.latest_of(rows)
+    selected = blocks.family_results(rows)
+    for path, request_id, packet_id, block in waiting:
+        row = latest.get(block)
+        if (not row or row['status'] != 'DONE' or blocks.receipt_name(row) != block+'.json'
+                or selected.get(blocks.family_test_id(row['spec'])) is not row):
             continue
-        receipt_raw = _context_bytes(root, receipt, 8000000)
+        book = 'freeze/coarse-books/'+packet_id+'/'
+        original = safe(root, book+'RECEIPT.json')
+        if not original.exists():
+            continue
+        request = bridge.published_request(root, path.stem, request_id)
+        bridge.require_request_selection(root, request, minimum_trades=bridge.RESIDENT_MINIMUM_TRADES)
+        raw = bridge._small_regular_file(safe(root, book+'PACKET.json'), 500000)
+        packet = json.loads(raw)
+        if (S.digest(raw) != packet_id or request['packet_sha256'] != packet_id
+                or packet['coarse_original_block'] != block):
+            raise ValueError('diagnostic_packet_changed')
+        data = bridge._small_regular_file(original, 8000000)
+        proof = json.loads(data)
+        if (S.digest(data) != row['receipt_sha256'] or row['receipt_sha256'] != packet['coarse_original_receipt']
+                or not isinstance(row.get('attempt_start'), dict)
+                or row['attempt_start'].get('block_id') != block
+                or proof.get('uncommitted_receipt_sha256') is not None
+                or any(proof.get(k) != row[k] for k in ('block_id', 'attempt_start', 'status', 'input_fingerprint', 'spec'))
+                or packet['input_source'] != row['input_fingerprint']
+                or packet['question_id'] not in proof['effective_ids']):
+            raise ValueError('diagnostic_receipt_identity')
+        if bridge._small_regular_file(journal, len(snapshot)) != snapshot:
+            raise ValueError('diagnostic_journal_changed')
+        dest = safe(root, source+'coarse/receipts/'+block+'.json')
+        S.exclusive(dest, data, single_link=True)
+        if blocks.bound_receipt_bytes(journal.parent, row) != data:
+            raise ValueError('diagnostic_receipt_changed')
+        yield path, request, raw, packet, data
+        return
+
+
+def _prepare_analysis_input(root, seen):
+    """A TEST material bundle is shared. Derive just the next selected development request."""
+    from producer import expression_pit_lineage_v1 as lineage
+    source = 'freeze/fine-analysis-sources/'
+    if os.environ.get('QF_NATIVE_TEST_RESIDENT') != '1' or not safe(root, source).is_dir():
+        return None
+    for path, request, raw, packet, receipt_raw in _analysis_packets(root, seen, source):
+        packet_id = request['packet_sha256']
         if S.digest(receipt_raw) != packet['coarse_original_receipt']:
             raise ValueError('diagnostic_receipt_changed')
         spec = json.loads(receipt_raw)['spec']

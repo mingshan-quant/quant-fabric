@@ -192,3 +192,136 @@ class Handoff(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'diagnostic_receipt_changed'):
             self.plan()
         self.assertFalse((self.root/'freeze/fine-analysis-inputs'/self.request.name).exists())
+
+    def queued_receipt(self):
+        target = self.shared_source()
+        packet = S.load(self.root/'freeze/coarse-books'/self.req['packet_sha256']/'PACKET.json')
+        spec = S.load(target)["spec"]
+        target.unlink()
+        block, fingerprint = packet['coarse_original_block'], '7'*64
+        attempt = dict(block_id=block, attempt_id='6'*64, input_fingerprint=fingerprint)
+        proof = dict(block_id=block, attempt_start=attempt, input_fingerprint=fingerprint,
+                     spec=spec, status='DONE')
+        body = S.canonical(dict(proof, effective_ids=['8'*64]))
+        self.row = dict(proof, receipt_sha256=S.digest(body), wait_reason=None)
+        packet.update(coarse_original_receipt=S.digest(body), input_source=fingerprint, question_id='8'*64)
+        raw = S.canonical(packet)
+        book = self.root/'freeze/coarse-books'/S.digest(raw)
+        S.exclusive(book/'PACKET.json', raw)
+        self.origin = book/'RECEIPT.json'
+        S.exclusive(self.origin, body, single_link=True)
+        self.log = target.parent.parent/'blocks.jsonl'
+        S.exclusive(self.log, S.canonical(self.row)+b'\n', single_link=True)
+        del self.req['request_id']
+        self.req.update(packet_sha256=book.name)
+        self.req['request_id'] = bridge.F.digest(self.req)
+        self.original.update(packet_sha256=book.name, request_id=self.req['request_id'])
+        S.atomic(self.request, self.req)
+        S.atomic(self.selection, bridge._request_selection(self.root, self.req, 30)[1])
+        return target
+
+    def test_missing_copy_from_bound_book_then_restart(self):
+        target = self.queued_receipt()
+        before = self.log.read_bytes(), self.slot.read_bytes(), S.state_locked(self.root)
+        with patch('producer.expression_pit_lineage_v1.project_activity', return_value=b'projection') as project:
+            with patch.dict(os.environ, QF_NATIVE_TEST_RESIDENT='0'):
+                self.assertFalse(self.plan()['ready'])
+            with patch.object(S, 'jobs', return_value=[dict(stage='FINE_ANALYSIS', analysis_request_id=self.req['request_id'])]):
+                self.assertFalse(self.plan()['ready'])
+            self.assertFalse(target.exists())
+            plan = self.plan()
+            self.assertTrue(plan['ready'])
+            self.assertTrue(plan['identity']['analysis_only'])
+            self.assertEqual(target.read_bytes(), self.origin.read_bytes())
+            inode = target.stat().st_ino
+            self.assertEqual(plan, self.plan())
+            self.assertEqual(target.stat().st_ino, inode)
+            project.assert_called_once()
+        self.assertEqual((self.log.read_bytes(), self.slot.read_bytes(), S.state_locked(self.root)), before)
+
+    def test_missing_outside_frozen_selection_stays_pending(self):
+        target = self.queued_receipt()
+        other = dict(self.row, block_id='b'*64, receipt_sha256='3'*64)
+        for rows in ([other], [other, self.row], [dict(self.row, status='FAILED')]):
+            self.log.write_bytes(b''.join(S.canonical(r)+b'\n' for r in rows))
+            self.assertFalse(self.plan()['ready'])
+            self.assertFalse(target.exists())
+        self.log.write_bytes(S.canonical(self.row)+b'\n')
+        self.origin.unlink()
+        self.assertFalse(self.plan()['ready'])
+        self.assertFalse(target.exists())
+
+    def test_missing_rejects_changed_identity_or_evidence_before_copy(self):
+        target = self.queued_receipt()
+        for field in ('receipt_sha256', 'input_fingerprint', 'attempt_start', 'spec'):
+            with self.subTest(field=field):
+                self.log.write_bytes(S.canonical(dict(self.row, **{field: 'f'*64}))+b'\n')
+                with self.assertRaises(ValueError):
+                    self.plan()
+                self.assertFalse(target.exists())
+        self.log.write_bytes(S.canonical(self.row)+b'\n')
+        saved = self.origin.read_bytes()
+        self.origin.write_bytes(saved+b' ')
+        with self.assertRaises(ValueError):
+            self.plan()
+        self.origin.write_bytes(saved)
+        S.atomic(self.request, dict(self.req, experiment_id='tampered'))
+        with self.assertRaises(ValueError):
+            self.plan()
+        self.assertFalse(target.exists())
+
+    def test_missing_rejects_links_and_conflicting_writer(self):
+        target = self.queued_receipt()
+        saved = self.origin.with_suffix('.saved')
+        self.origin.rename(saved)
+        self.origin.symlink_to(saved)
+        with self.assertRaises((ValueError, OSError)):
+            self.plan()
+        self.origin.unlink()
+        os.link(saved, self.origin)
+        with self.assertRaises((ValueError, OSError)):
+            self.plan()
+        self.origin.unlink()
+        saved.rename(self.origin)
+        self.assertFalse(target.exists())
+        original = S.exclusive
+        def compete(path, raw, **kw):
+            if path == target:
+                target.write_bytes(b'conflict')
+            return original(path, raw, **kw)
+        with patch.object(S, 'exclusive', side_effect=compete), self.assertRaises(ValueError):
+            self.plan()
+        self.assertEqual(target.read_bytes(), b'conflict')
+        self.assertFalse((self.root/'freeze/fine-analysis-inputs'/self.request.name).exists())
+
+    def test_received_work_wins_over_earlier_missing_book(self):
+        target = self.queued_receipt()
+        self.origin.write_bytes(b'invalid')
+        body = dict(self.req, terminal_record_id='2'*64)
+        del body['request_id']
+        packet = S.load(self.origin.with_name('PACKET.json'))
+        existing = target.parent/('b'*64+'.json')
+        S.exclusive(existing, S.canonical(dict(spec=self.row['spec'])))
+        packet.update(coarse_original_block='b'*64, coarse_original_receipt=S.file_hash(existing))
+        raw = S.canonical(packet)
+        body['packet_sha256'] = S.digest(raw)
+        S.exclusive(self.origin.parent.parent/body['packet_sha256']/'PACKET.json', raw)
+        body['request_id'] = bridge.F.digest(body)
+        selection, proof = bridge._request_selection(self.root, body, 30)
+        S.atomic(selection, proof)
+        S.atomic(self.request.with_name('2'*64+'.json'), body)
+        choice, = I._analysis_packets(self.root, set(), 'freeze/fine-analysis-sources/')
+        self.assertEqual(choice[1], body)
+        self.assertFalse(target.exists())
+
+    def test_journal_change_between_selection_and_copy_is_rejected(self):
+        target = self.queued_receipt()
+        read = bridge._small_regular_file
+        def change(path, limit):
+            data = read(path, limit)
+            if path == self.origin:
+                self.log.write_bytes(self.log.read_bytes()+b'{}\n')
+            return data
+        with patch.object(bridge, '_small_regular_file', side_effect=change), self.assertRaises(ValueError):
+            self.plan()
+        self.assertFalse(target.exists())
