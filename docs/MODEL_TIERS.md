@@ -1,10 +1,20 @@
 # 模型分档（路线图第 14 项，议题 #1161）
 
-实测（2026-12-10，Mac mini，只读）：
+按 [AGENTS.md 宪法 23](../AGENTS.md#宪法)，钱路、审查（含一般代码审查）、架构用最高档，机械活用快档。可用档位按实际入口核对。旧表中的一般审查 `medium` 已不适用。
+
+## 入口与读回
+
+- [Main 同线程读回](https://github.com/quant-fabric-labs/quant-fabric/issues/1161#issuecomment-7668594617)及 [2026-12-14 入口核验](https://github.com/quant-fabric-labs/quant-fabric/issues/1161#issuecomment-7674790491)记录桌面线程 0.177.1 为 `gpt-6.3-astra`、`xhigh`，独立 CLI 0.175.0 用户配置为 Astra、`high`。实际单轮服务档、扣量、搜索模式、子席继承与并发度仍为 UNKNOWN。
+- [审查脚本](../tools/model_review.sh)逐次请求 Claude Opus 5.5 配 `high`，或只将 Codex 推理强度设为 `high`。[现场核证启动器](../tools/macos_claude_launch.py#L898-L903)另请求 Sonnet 5.5 配 `medium`。脚本参数、直接委派和实际模型回执分开核验，缺证写 UNKNOWN。
+
+## 历史记录（仅供对照）
+
+### 2026-12-10 Mac mini 只读实测
+
 - `claude -p` 默认 `claude-haiku-5-5`，未设推理强度。
 - Codex CLI 默认 `gpt-6.2-sol`，`model_reasoning_effort = low`。
 
-## 档位表
+### 旧档位表
 
 | 活 | Claude 侧 | Codex 侧 |
 |---|---|---|
@@ -13,7 +23,7 @@
 | 一般代码审查 | `claude-opus-5-5`（或 sonnet） | `medium` |
 | 迁移、格式、跑测试、清单统计、心跳 | `claude-haiku-5-5` | `low` |
 
-## 怎么落地
+### 旧方案
 - 全局默认不动（机械活用默认档）。
 - 钱路与设计审查逐次覆盖：`tools/model_review.sh`（见该文件）。
 - 每个提交尾注写 `Model:` 与 `Effort:`。
