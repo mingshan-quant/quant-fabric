@@ -1,0 +1,342 @@
+"""Isolated launcher contract. No live profile, key, system service or network."""
+from contextlib import contextmanager, redirect_stdout
+from datetime import datetime, timezone
+from hashlib import sha256
+import io
+import json
+import os
+from pathlib import Path
+import runpy
+import sqlite3
+import tempfile
+import unittest
+
+ROOT = Path(__file__).resolve().parents[1]
+ENTRY = ROOT / 'runtime/hub/qf_development_dispatch.py'
+LAUNCHER = ROOT / 'runtime/hub/qf_live_development.py'
+NOW = 1_800_000_000
+PACKAGE = 'a' * 64
+APPROVED = 'b' * 64
+SOURCE = 'c' * 40
+
+
+def encode(value):
+    return json.dumps(value, sort_keys=True, separators=(',', ':')).encode()
+
+
+def pin(raw):
+    return sha256(raw).hexdigest()
+
+
+def put(path, raw):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    path.write_bytes(raw)
+    path.chmod(0o600)
+    return pin(raw)
+
+
+class Dispatch(unittest.TestCase):
+    def setUp(self):
+        temp = tempfile.TemporaryDirectory(dir=Path.home().resolve())
+        self.addCleanup(temp.cleanup)
+        self.root = Path(temp.name)
+        self.state = self.root / 'state'
+        self.state.mkdir(mode=0o700)
+        self.directory = self.root / '14_ledgers/research_live_consumer_v1'
+        self.target = self.live_entry_receipt_path(PACKAGE)
+        self.originals = self.target.parent / 'originals'
+        self.intake = self
+        self.database = self.root / '14_ledgers/research_intake_v1/intake.sqlite3'
+        self.database.parent.mkdir(parents=True)
+        self.addCleanup(self.close_db)
+        self.db = sqlite3.connect(self.database)
+        self.db.executescript('CREATE TABLE packages(digest TEXT PRIMARY KEY,status TEXT,manifest BLOB);'
+                              'CREATE TABLE runs(digest TEXT);')
+        self.events = io.StringIO()
+        self.calls = []
+        self.before_lock = lambda: None
+        self.after_write = lambda: None
+        self.in_lock = False
+        self.isolated = False
+        self.gate = runpy.run_path(str(LAUNCHER))
+        self.gate.update(checked_release=lambda root: (root, APPROVED, 'f' * 40, SOURCE),
+                         _controller=self.controller)
+        self.policy = self.root / '09_configs/research_executor_v1/live_development_dispatch.json'
+        self.authorize()
+        self.freeze = dict(schema='qf.live.development-freeze.v1', engine='2026.11',
+                           pool_realized_drawdown=dict(basis='SIMULTANEOUS_CLOSE_MS_V1'),
+                           pool_forward_plan_sha256='1'*64, pool_forward_terminal_sha256='2'*64,
+                           pool_packet_sha256='3'*64, pool_result_sha256='4'*64)
+        self.manifest = dict(strategy_class='QFForwardabcdef0112345678', test=True,
+                             expires_at='2027-12-20T00:00:00Z',
+                             files={'evidence.json': {'sha256': 'd'*64}})
+        self.prepare()
+
+    def close_db(self):
+        self.db.close()
+
+    def original(self, value):
+        raw = encode(value)
+        return put(self.originals / (pin(raw) + '.json'), raw)
+
+    def prepare(self, not_after=None):
+        freeze = self.original(self.freeze)
+        self.registration = self.originals / (freeze + '.registered.json')
+        registration = put(self.registration, encode(dict(freeze=freeze)))
+        self.evaluation = self.original(dict(schema='qf.live.development-evaluation.v1', freeze_sha256=freeze))
+        self.request = dict(schema='qf.native.development-package.v1',
+                            strategy_class=self.manifest['strategy_class'],
+                            not_after=not_after or self.manifest['expires_at'],
+                            files={'evidence.json': 'd'*64}, freeze_sha256=freeze,
+                            registration_sha256=registration, evaluation_sha256=self.evaluation)
+        self.manifest['package_version'] = 'development-' + pin(encode(self.request))
+        self.insert()
+
+    def insert(self, status='VERIFIED', key=PACKAGE):
+        with self.db:
+            self.db.execute('INSERT OR REPLACE INTO packages VALUES(?,?,?)', (key, status, encode(self.manifest)))
+
+    def authorize(self, *denied, release=APPROVED):
+        put(self.policy, encode(dict(schema='qf.forward-development-dispatch.v1',
+                                    publisher_manifest_sha256=release, denied=denied)))
+
+    def live_entry_receipt_path(self, package):
+        return self.directory / 'live_entry_receipts' / (package + '.json')
+
+    @contextmanager
+    def controller(self, root, selected):
+        self.assertEqual((root, selected[3]), (self.root, SOURCE))
+        yield self, 'FROZEN_DEVELOPMENT_MINIMUM_V1'
+
+    @contextmanager
+    def _admission_publisher(self, source, action, required):
+        self.assertEqual((source, action, required), (SOURCE, 'holdout', set()))
+        self.before_lock()
+        self.in_lock = True
+        try:
+            yield self, self.root / 'profile'
+        finally:
+            self.in_lock = False
+
+    def _bind_development_request(self):
+        raise AssertionError('binding belongs to the real publisher')
+
+    def holdout_custody_ready(self, path):
+        self.assertTrue(self.in_lock)
+        self.assertEqual(path, self.target.parent)
+        self.isolated = True
+
+    def clock(self):
+        return datetime.fromtimestamp(NOW, timezone.utc)
+
+    def connect(self):
+        return self.db
+
+    def publish_live_holdout(self, package, profile, *, now, evaluation_sha256, kind):
+        self.assertTrue(self.isolated and self.in_lock)
+        self.assertEqual((package, profile, now, evaluation_sha256, kind),
+                         (PACKAGE, self.root / 'profile', self.clock(), self.evaluation,
+                          'FROZEN_DEVELOPMENT_MINIMUM_V1'))
+        self.assertFalse(os.path.lexists(self.target))
+        self.calls.append(package)
+        output = put(self.target, encode(dict(schema_version=1, kind=kind, package_sha256=package,
+                     original_sha256=evaluation_sha256, decision=dict(economic_qualification='NOT_GRANTED'),
+                     evidence_sha256='d'*64, valid_until=self.manifest['expires_at'])))
+        self.after_write()
+        return output
+
+    def tick(self, offset=0):
+        with redirect_stdout(self.events):
+            if ENTRY.exists():
+                runpy.run_path(str(ENTRY))['tick'](self.gate, self.root, self.state, NOW + offset)
+            else:
+                # Baseline has manual commands only. No test should issue one for it.
+                self.assertNotIn('dispatch', self.gate)
+
+    def test_single_receipt_and_restart(self):
+        self.tick()
+        self.assertTrue(self.target.exists(), self.events.getvalue())
+        item = self.target.stat()
+        self.tick(120)
+        self.assertEqual((item.st_ino, item.st_mtime_ns),
+                         (self.target.stat().st_ino, self.target.stat().st_mtime_ns))
+        self.assertEqual(self.calls, [PACKAGE])
+        self.assertEqual(self.events.getvalue().count('PUBLISHED'), 1)
+
+    def test_registration_retry_and_transition_deduplication(self):
+        raw = self.registration.read_bytes()
+        self.registration.unlink()
+        self.tick()
+        self.tick(120)
+        put(self.registration, raw)
+        self.tick(359)
+        self.assertFalse(self.calls)
+        self.assertEqual(self.events.getvalue().count('<3>'), 1)
+        self.tick(360)
+        self.assertEqual(self.calls, [PACKAGE])
+        self.assertIn('PUBLISHED', self.events.getvalue())
+
+    def test_interrupted_after_write(self):
+        def interrupt():
+            raise InterruptedError()
+        self.after_write = interrupt
+        self.tick()
+        self.tick(120)
+        self.assertEqual(self.calls, [PACKAGE])
+        self.assertIn('EXISTING', self.events.getvalue())
+
+    def test_missing_or_changed_receipt_is_not_reissued(self):
+        self.tick()
+        put(self.target, b'{}')
+        self.tick(120)
+        self.assertEqual(self.target.read_bytes(), b'{}')
+        self.target.unlink()
+        self.tick(240)
+        self.assertFalse(self.target.exists())
+        self.assertEqual(self.calls, [PACKAGE])
+        self.assertIn('dispatch_receipt_changed', self.events.getvalue())
+        self.assertIn('dispatch_receipt_lost', self.events.getvalue())
+
+    def test_existing_conflict(self):
+        put(self.target, encode(dict(original_sha256=self.evaluation, kind='different')))
+        self.tick()
+        self.assertIn('dispatch_conflict', self.events.getvalue())
+        self.assertFalse(self.calls)
+
+    def test_capped_expiry_requires_protected_request(self):
+        self.prepare('2028-01-05T00:00:00Z')
+        self.tick()
+        self.assertFalse(self.calls)
+        self.original(self.request)
+        self.tick(120)
+        self.assertEqual(self.calls, [PACKAGE])
+
+    def test_changed_evaluation_under_original_name(self):
+        put(self.originals / (self.evaluation + '.json'), b'{}')
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertIn('BLOCKED', self.events.getvalue())
+
+    def test_reject_non_forward_drawdown_contract(self):
+        self.freeze['pool_realized_drawdown']['basis'] = 'FILE_ORDER'
+        self.prepare()
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertIn('dispatch_forward_scope', self.events.getvalue())
+
+    def test_no_synthetic_qualification(self):
+        for key, value in [('test', False), ('strategy_class', 'QFExpressionPanel'),
+                           ('package_version', 'renewal-'+'d'*64), ('package_version', 'probe'),
+                           ('expires_at', '2020-01-01T00:00:00Z')]:
+            old = self.manifest[key]
+            self.manifest[key] = value
+            self.insert()
+            self.tick()
+            self.manifest[key] = old
+        self.insert('DRYRUN')
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertFalse(self.events.getvalue())
+
+    def test_veto_before_discovery(self):
+        self.authorize(PACKAGE)
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertIn('dispatch_veto', self.events.getvalue())
+
+    def test_changed_veto_under_lock(self):
+        self.before_lock = lambda: self.authorize(self.evaluation)
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertIn('dispatch_veto', self.events.getvalue())
+
+    def test_changed_manifest_under_lock(self):
+        self.before_lock = lambda: self.insert('DRYRUN')
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertIn('dispatch_changed', self.events.getvalue())
+
+    def test_existing_run(self):
+        self.db.execute('INSERT INTO runs VALUES(?)', (PACKAGE,))
+        self.db.commit()
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertIn('dispatch_existing_run', self.events.getvalue())
+
+    def test_requires_pinned_publisher(self):
+        self.authorize(release='d'*64)
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertIn('dispatch_policy', self.events.getvalue())
+
+    def test_refuse_old_controller(self):
+        self._bind_development_request = None
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertIn('dispatch_old_publisher', self.events.getvalue())
+
+    def test_no_second_scanner(self):
+        with runpy.run_path(str(ENTRY))['exclusive'](self.state):
+            with self.assertRaises(BlockingIOError):
+                self.tick()
+        self.assertFalse(self.calls)
+        self.tick()
+        self.assertEqual(self.calls, [PACKAGE])
+
+    def test_prior_veto_even_if_relabelled(self):
+        self.db.execute('DELETE FROM packages')
+        self.insert(key='c0bdc7d4fbdbaf7b437cd42ace577abc260a82eeb042a248d9e8c8dc0605bbe8')
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertIn('dispatch_veto', self.events.getvalue())
+
+    def test_earlier_not_after_cannot_extend_authority(self):
+        self.prepare('2027-12-19T00:00:00Z')
+        self.original(self.request)
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertIn('dispatch_expiry', self.events.getvalue())
+
+    def test_original_request_cannot_be_a_link(self):
+        actual = self.originals / (pin(encode(self.request)) + '.json')
+        source = self.root / 'source'
+        put(source, encode(self.request))
+        actual.symlink_to(source)
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertIn('BLOCKED/', self.events.getvalue())
+
+    def test_no_follow_writable_policy(self):
+        self.policy.chmod(0o666)
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertIn('publisher_file', self.events.getvalue())
+
+    def test_duplicate_policy_fields(self):
+        raw = self.policy.read_bytes()
+        put(self.policy, b'{"denied":[],' + raw[1:])
+        self.tick()
+        self.assertFalse(self.calls)
+        self.assertIn('publisher_json_duplicate', self.events.getvalue())
+
+    def test_bad_receipt_readback_blocks_success(self):
+        self.after_write = lambda: put(self.target, b'{}')
+        self.tick()
+        self.tick(120)
+        self.assertEqual(self.calls, [PACKAGE])
+        self.assertIn('BLOCKED/', self.events.getvalue())
+        self.assertNotIn('PUBLISHED', self.events.getvalue())
+
+    def test_denied_nomination_does_not_starve_next_package(self):
+        self.db.execute('DELETE FROM packages')
+        blocked = 'f'*64
+        self.insert(key=blocked)
+        self.insert()
+        self.authorize(blocked)
+        self.tick()
+        self.assertEqual(self.calls, [PACKAGE])
+        self.assertIn('dispatch_veto', self.events.getvalue())
+
+
+if __name__ == '__main__':
+    unittest.main()

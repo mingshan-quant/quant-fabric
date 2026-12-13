@@ -1,0 +1,31 @@
+[Unit]
+Description=Reconcile one verified forward development nomination
+After=cloud-hub-api-tls.service
+
+[Service]
+Type=exec
+User=root
+UMask=0077
+StateDirectory=qf-development-dispatch
+StateDirectoryMode=0700
+ExecStart=/opt/quant-fabric/06_services/cloud-hub-api/venv/bin/python -IB /usr/local/sbin/qf-development-dispatch
+Restart=always
+RestartSec=120
+RuntimeMaxSec=45
+TimeoutStopSec=15
+KillMode=control-group
+Nice=15
+CPUQuota=30%
+NoNewPrivileges=yes
+PrivateNetwork=yes
+PrivateTmp=yes
+ProtectHome=yes
+ProtectSystem=strict
+ReadWritePaths=/opt/quant-fabric/14_ledgers/research_consumer_v1
+ReadWritePaths=/opt/quant-fabric/14_ledgers/research_live_consumer_v1/live_entry_receipts
+RestrictAddressFamilies=AF_UNIX
+StandardOutput=journal
+SyslogLevelPrefix=yes
+
+[Install]
+WantedBy=multi-user.target

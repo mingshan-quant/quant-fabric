@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "module": "runtime/hub/qf_development_dispatch.py",
+  "tests": ["tests/test_qf_development_dispatch.py"],
+  "data": {
+    "method": "Replay the same signed development nominations and custodied inputs in a private ledger, keep the publisher identity and original receipt bytes fixed, and compare unattended discovery, first publication, veto, retry and restart."
+  },
+  "evidence": "Issue #1239 comments 7667632748 and 7669625386. Base cb250c30a9ee28aaac7731fe286c2ae59dcf53cd has only explicit manual commands. test_single_receipt_and_restart observes no receipt there. The candidate exercises a guarded trigger with one write. The fixture suite uses a publisher double. The separate network-off ARM replay uses the actual isolated 65-member candidate, projected verified package and profile, simulated TLS isolation and original diagnostics. One 936-byte receipt b27eef9cf4007b294b48b8b2c7ddbeb66c41a054fac5e9922ccaf08a1664ad15 after retry, unchanged on the next wake. No live deployment, filled trade or economic improvement claimed."
+}
