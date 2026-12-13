@@ -103,6 +103,10 @@ def run_research(root, job, python=PY, control_poll=None, *, admission=None):
     root = Path(root)
     key = job["candidate_hash"]
     local = bool(job.get("local_plan_id"))
+    # A partial fine reservation must never fall through to the legacy
+    # launcher, which has neither local-plan validation nor a snapshot fence.
+    if not local and (job.get("stage") == "FINE_ANALYSIS" or job.get("status") == "FINE_ANALYSIS_RESERVED"):
+        raise ValueError("fine_analysis_missing_local_plan")
     from throughput import child_environment
     env = dict(os.environ, QF_THIN_ROOT=str(root), QF_THIN_PYTHON=python)
     if local:

@@ -343,3 +343,52 @@ class FineWriter(FreshCatalogue):
     L.run_research(self.root,dict(job,stage='OTHER'),python='/python')
    validate.assert_not_called()
   self.assertEqual(L._fine_analysis_pending(self.root),job)
+
+ def test_missing_plan_cannot_route_fine_work_to_the_legacy_launcher(self):
+  backup=self._snapshot()
+  job=L._local_reserve(self.root,R,analysis=self.analysis)
+  state=S.state_locked(self.root)
+  row=state['supply']['jobs'][-1]
+  self.assertEqual(row['attempt_id'],job['attempt_id'])
+  del row['local_plan_id']
+  S.save_state(self.root,state)
+  pending=L._fine_analysis_pending(self.root)
+  self.assertEqual(pending,row)
+  ledger=self.root/'state/continuation.json'
+  before=ledger.read_bytes()
+  with backup.snapshot_boundary(self.root.resolve(),timeout=.2):
+   backup.quiescent(self.root)
+   with patch('throughput.child_environment',return_value={}),patch.object(L.subprocess,'Popen',side_effect=AssertionError('legacy launch')) as launch:
+    for bad in (pending,dict(pending,local_plan_id=''),dict(pending,stage='OTHER')):
+     with self.assertRaisesRegex(ValueError,'fine_analysis_missing_local_plan'):
+      L.run_research(self.root,bad,python='/python')
+    launch.assert_not_called()
+   self.assertEqual(ledger.read_bytes(),before)
+   self.assertFalse((self.root/'items'/job['item']).exists())
+
+ def test_fine_gate_contention_preserves_published_wait_and_supports_reentry(self):
+  import fcntl,os
+  self._snapshot()
+  job=L._local_reserve(self.root,R,analysis=self.analysis)
+  root=self.root.resolve()
+  (root/'freeze/fine-analysis-requests').mkdir(exist_ok=True)
+  (root/'state/native_input_versions').mkdir(exist_ok=True)
+  gate=root/'state/.core-snapshot-gate.lock'
+  # A writer arriving after an outer reader has entered must not stall that reader.
+  with S.snapshot_writes(root),gate.open('rb') as fd:
+   fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+   self.assertEqual(L._fine_analysis_pending(root),job)
+   self.assertEqual(L._local_reserve(root,R,analysis=self.analysis),job)
+  with gate.open('rb') as fd:
+   fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+   with self.assertRaises(S.LockBusy):
+    L._fine_analysis_discover(root)
+   with patch.dict(os.environ,{'QF_LOCAL_RESEARCH_ONLY':'1'}),patch.object(S,'control',return_value={'pause_new':False}),\
+        patch.object(L,'guardrails',return_value={'ok':True}),patch.object(L,'_fine_publication',return_value=('v','r')),\
+        patch.object(L,'run_research') as launch:
+    self.assertEqual(L._fine_when_waiting(root,'WAIT_FINE_ANALYSIS',prepare_only=True),'WAIT_FINE_ANALYSIS')
+    launch.assert_not_called()
+  self.assertEqual(L._fine_analysis_pending(root),job)
+  cancelled=L._fine_analysis_cancel_unstarted(root,job['item'],job['attempt_id'])
+  self.assertEqual(cancelled['status'],'FINE_ANALYSIS_CANCELLED')
+  self.assertEqual(cancelled['attempt_id'],job['attempt_id'])
