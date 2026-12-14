@@ -466,6 +466,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/wallet_evidence_shadow.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "W27 离线全钱包证据旁路，只核已声明流，缺证为 UNKNOWN，不接采集与正式账（#1240）"
+  },
+  {
    "path": "tools/export_fine_analysis.py",
    "goal": "G1",
    "owner": "tools",
