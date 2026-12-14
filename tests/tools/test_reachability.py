@@ -95,6 +95,10 @@ class FirstScreen(unittest.TestCase):
         "deploy/scan.sh": "python pkg/scan.py\n",
         "data/fixtures/sample.json": "{}\n",
         "third_party/LICENSE": "MIT\n",
+        "deploy/assemble.sh": "python pkg/assemble.py\n",
+        "pkg/assemble.py": "SOURCE = 'pkg/piece.py'\nexec(open(SOURCE).read())\n",
+        "pkg/piece.py": "X = 1\n",
+        "tests/test_assemble.py": "import pkg.assemble\n",
         "tools/repository_checks/path_manifest.json": json.dumps({"entries": [
             {"path": "old/", "goal": "G1", "owner": "qf", "status": "keep"},
             {"path": "pkg/", "goal": "G1", "owner": "pkg", "status": "keep"}]}),
@@ -135,6 +139,10 @@ class FirstScreen(unittest.TestCase):
         self.assertEqual(self.rows["third_party/LICENSE"]["manual_review"], ["licence"])
         # a test that names a script by path counts as testing it
         self.assertEqual(self.rows["pkg/loaded.py"]["test_sample"], ["tests/test_loader.py"])
+        # a module that loads a source by its exact name passes its tests on to it
+        piece = self.rows["pkg/piece.py"]
+        self.assertEqual(piece["test_sample"], ["tests/test_assemble.py"])
+        self.assertNotIn("no_test", piece["gaps"])
 
 
 if __name__ == "__main__":

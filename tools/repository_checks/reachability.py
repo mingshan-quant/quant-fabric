@@ -196,8 +196,9 @@ def graph(root, commit="HEAD"):
             for value in literals:
                 hit = index.literal(value)
                 out |= hit
-                if f.startswith("tests/"):  # a test that names a script usually runs it
-                    imported[f] |= {t for t in index.named(value) if t.endswith(".py")}
+                # A file that names a .py file outright usually runs or loads it: a test
+                # runs the script, a module execs a source it reads by its exact name.
+                imported[f] |= {t for t in index.named(value) if t.endswith(".py")} - {f}
         if code and not f.endswith(".py"):
             quoted[f] = set(QUOTED_NAME.findall(text))
         for token in TOKEN.findall(text):
