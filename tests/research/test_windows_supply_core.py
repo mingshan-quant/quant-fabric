@@ -97,6 +97,11 @@ class CoreTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.root = fixture(Path(self.temp.name))
+        # Independent of the runner's cgroup layout (see test_throughput for cgroup cases).
+        import throughput
+        cgroup = patch.object(throughput, "_cgroup", return_value=None)
+        cgroup.start()
+        self.addCleanup(cgroup.stop)
     def tearDown(self): self.temp.cleanup()
     def drain(self, rows):
         for row in rows:

@@ -14,6 +14,11 @@ import input_versions as I
 class FreshCatalogue(Native.NativeFixture):
     def setUp(self):
         super().setUp()
+        # The fixture models a host with no readable cgroup v2 CPU limit. Without
+        # this, children read the runner's own /sys/fs/cgroup and a hybrid (v1)
+        # host fails inside child_environment before any input is touched.
+        import throughput
+        cgroup=patch.object(throughput,'_cgroup',return_value=None);cgroup.start();self.addCleanup(cgroup.stop)
         _,self.version=self.publish()
         # Real existing16 numeric coordinates, inert source envelopes/pins only.
         rows=[]
