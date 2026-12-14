@@ -368,6 +368,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/protection_replay.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "Upstream freqtrade protections replayed offline over frozen trades, checked against freqtrade's own classes; changes no config"
+  },
+  {
    "path": "tools/forward_development_preview.py",
    "goal": "G1",
    "owner": "tools",
