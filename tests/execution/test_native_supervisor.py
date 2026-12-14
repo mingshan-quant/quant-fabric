@@ -1,5 +1,5 @@
 """Private deterministic tests; no systemd/firewall/Root/strategy execution."""
-from contextlib import closing, nullcontext
+from contextlib import ExitStack, closing, contextmanager, nullcontext
 from dataclasses import asdict, replace
 from datetime import datetime, timedelta, timezone
 import ast
@@ -1486,6 +1486,603 @@ class ProcessBirth(unittest.TestCase):
         for row in ({}, {"process_start_ticks": True}, {"process_start_ticks": "100"}):
             self.assertFalse(n._same_birth(row, row, self.host_stat(100)))
         self.assertFalse(n._same_birth({"process_start_ticks": 100}, {"process_start_ticks": 100}, "invalid"))
+
+
+class HeartbeatWindow(unittest.TestCase):
+    """#1167: check_loaded_process keeps 30 s by default; only the per-cycle observation
+    reads with the round limit, and the PID, cgroup and kernel-birth bindings refuse at
+    any age."""
+
+    NOW = datetime(2026, 12, 14, 10, 0, 45, tzinfo=timezone.utc)
+    RUN = "live-" + "a" * 32
+    PID = 424242
+
+    @property
+    def ROUND(self):
+        return {"max_age_seconds": n.HEARTBEAT_ROUND_MAX_AGE_SECONDS}
+
+    def check(self, age, *, birth=123456, heartbeat_pid=1, **limit):
+        with self.worker(age, birth=birth, heartbeat_pid=heartbeat_pid) as (supervisor, record, loaded):
+            return supervisor.check_loaded_process(record, loaded, **limit)
+
+    @contextmanager
+    def worker(self, age, *, birth=123456, heartbeat_pid=1):
+        record = {"run_id": self.RUN, "package_sha256": "b" * 64, "strategy_class": "S",
+                  "strategy_sha256": "c" * 64, "params_sha256": "d" * 64, "mode": "LIVE",
+                  "freqtrade_version_required": "2026.11"}
+        loaded = {key: record[key] for key in
+                  ("run_id", "package_sha256", "strategy_class", "strategy_sha256", "params_sha256")}
+        loaded.update(freqtrade_version="2026.11", dry_run=False, exchange_credentials_present=True,
+                      pid=1, process_start_ticks=123456)
+        heartbeat = {"run_id": self.RUN, "pid": heartbeat_pid, "process_start_ticks": 123456,
+                     "at": (self.NOW - timedelta(seconds=age)).isoformat().replace("+00:00", "Z")}
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp) / record["package_sha256"] / "state"
+            state.mkdir(parents=True)
+            (state / "guardian_heartbeat.json").write_text(json.dumps(heartbeat))
+            (state / "loaded_runtime.json").write_text(json.dumps(loaded))
+            supervisor = n.NativeSupervisor.__new__(n.NativeSupervisor)
+            supervisor.maintenance, supervisor.net_worker = None, None
+            supervisor.consumer = types.SimpleNamespace(directory=Path(tmp))
+            supervisor.limits = limits(uid=os.getuid(), pids=32, python_entry="SYNTHETIC_PYTHON")
+            unit = "/sys/fs/cgroup/pids/system.slice/qf-native-" + self.RUN + ".service/cgroup.procs"
+            proc = "/proc/%d/" % self.PID
+            text_read, byte_read, readlink = Path.read_text, Path.read_bytes, os.readlink
+
+            def text(path, *args, **kwargs):
+                key = str(path)
+                if key == unit:
+                    return "%d\n" % self.PID
+                if key == proc + "status":
+                    return ("NSpid:\t%d 1\nUid:\t" % self.PID + " ".join([str(os.getuid())] * 4)
+                            + "\nCapEff:\t0\nNoNewPrivs:\t1\n")
+                if key == proc + "stat":
+                    return "%d (synthetic) " % self.PID + " ".join(["S"] + ["0"] * 18 + [str(birth)])
+                return text_read(path, *args, **kwargs)
+
+            def raw(path, *args, **kwargs):
+                if str(path) == proc + "cmdline":
+                    return b"SYNTHETIC_PYTHON\0-B\0/input/qf_runtime_bootstrap.py\0"
+                return byte_read(path, *args, **kwargs)
+
+            def link(path, *args, **kwargs):
+                if str(path) == proc + "ns/pid":
+                    return "pid:[child]"
+                if str(path) == "/proc/1/ns/pid":
+                    return "pid:[host]"
+                return readlink(path, *args, **kwargs)
+
+            now = self.NOW
+
+            class Clock(datetime):
+                @classmethod
+                def now(cls, tz=None):
+                    return now
+
+            with patch.object(n, "datetime", Clock), \
+                    patch.object(n, "_read", side_effect=lambda path, *a, **kw: Path(path).read_bytes()), \
+                    patch.object(Path, "read_text", text), patch.object(Path, "read_bytes", raw), \
+                    patch.object(os, "readlink", link):
+                yield supervisor, record, loaded
+
+    def test_limits_are_fixed_at_30_and_90_seconds(self):
+        self.assertEqual((n.HEARTBEAT_MAX_AGE_SECONDS, n.HEARTBEAT_ROUND_MAX_AGE_SECONDS), (30, 90))
+        self.assertEqual(self.check(30)["pid"], 1)
+        self.assertEqual(self.check(90, **self.ROUND)["pid"], 1)
+        for age, limit in ((30.001, {}), (58.511, {}), (90.001, self.ROUND), (-1, self.ROUND)):
+            with self.subTest(age=age), \
+                    self.assertRaisesRegex(n.ContractError, "native_loaded_or_heartbeat_not_fresh_bound"):
+                self.check(age, **limit)
+
+    def test_identity_checks_do_not_relax_with_age(self):
+        with self.assertRaisesRegex(n.ContractError, "native_actual_bootstrap_process_not_alive"):
+            self.check(45, birth=654321, **self.ROUND)
+        with self.assertRaisesRegex(n.ContractError, "native_loaded_or_heartbeat_not_fresh_bound"):
+            self.check(45, heartbeat_pid=2, **self.ROUND)
+
+    def test_only_the_per_cycle_observation_reads_with_the_round_limit(self):
+        tree = ast.parse(Path(n.__file__).read_text())
+        calls = [node for node in ast.walk(tree) if isinstance(node, ast.Call)
+                 and getattr(node.func, "attr", None) == "check_loaded_process"]
+        widened = [node for node in calls if any(k.arg == "max_age_seconds" for k in node.keywords)]
+        self.assertEqual(len(calls), 3)
+        self.assertEqual(len(widened), 1)
+
+
+class HeartbeatRulePin(unittest.TestCase):
+    """#1167: one real observe_once on LIVE SIGNED_NET_TARGET_V1 after a PASS gate.
+
+    A heartbeat older than 30 s still turns the run UNVERIFIED exactly as before; while
+    the same worker holds and the heartbeat is no older than 90 s, only the rule pin and
+    its exit-only scope stay in that gate. Harness adapted from Main's independent
+    reproduction (aj1214-1923/head1/carry2.py).
+    """
+
+    NOW = datetime(2026, 12, 14, 10, 0, 0, tzinfo=timezone.utc)
+    PKG = "b" * 64
+
+    def iso(self, seconds_ago):
+        return (self.NOW - timedelta(seconds=seconds_ago)).isoformat().replace("+00:00", "Z")
+
+    def tick(self, age, how="prior", elapsed=2, birth=82, prior_generation=None, mode="LIVE",
+             exit_only=None, expires_in=3600, sampled_age=None, extra_rules=(), read_advance=0, prior_age=None,
+             prior_update=None):
+        LA = importlib.import_module("executor.live_account_v1")
+        client = importlib.import_module("executor.account_native_client")
+        retirement = importlib.import_module("executor.live_retirement_v1")
+        feedback = importlib.import_module("executor.feedback_v1")
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        root = Path(tmp.name)
+        lim = limits()
+        revision_body = dict(revision=1, writer_run_id="fixture", writer_package_sha256=self.PKG,
+                             rules=[dict(package_sha256="a" * 64, source_at=self.iso(3600),
+                                         expires_at=self.iso(-expires_in)), *extra_rules])
+        revision_raw = json.dumps(revision_body, sort_keys=True).encode()
+        self.REV = hashlib.sha256(revision_raw).hexdigest()
+        path = root / self.PKG
+        for sub in ("control", "state"):
+            (path / sub).mkdir(parents=True)
+        rec = dict(run_id="fixture", package_sha256=self.PKG, strategy_class="synthetic", params_sha256="none",
+                   strategy_sha256="none", mode=mode, freqtrade_version_required="2026.11",
+                   account_gate_scope=dict(source_commit="s"), account_execution_role="ORIGINAL_STRATEGY",
+                   daily_support_sha256="d", account_gate_config_sha256="g", pairs=[])
+        loaded = dict(rec, account_gate_source_commit="s", dry_run=mode == "DRYRUN",
+                      exchange_credentials_present=mode == "LIVE",
+                      pid=2, process_start_ticks=82, freqtrade_version="2026.11", live_rule_input_reader_v1=True,
+                      live_rule_native_validation_v1=True, live_target_native_permit_v1=True)
+        heart = dict(run_id="fixture", at=self.iso(age), process_start_ticks=82, pid=2)
+        real_path = Path
+
+        class FakePath:
+            def __init__(self, s):
+                self.s = s
+
+            def read_text(self):
+                if self.s == "/sys/fs/cgroup/pids/system.slice/qf-native-fixture.service/cgroup.procs":
+                    return "7"
+                if self.s == "/proc/7/status":
+                    return "NSpid: 7 2\nUid: 65532 65532 65532 65532\nCapEff: 0\nNoNewPrivs: 1"
+                if self.s == "/proc/7/stat":
+                    return ProcessBirth().host_stat(birth)
+                raise AssertionError(self.s)
+
+            def read_bytes(self):
+                assert self.s == "/proc/7/cmdline"
+                return lim.python_entry.encode() + b"\0-B\0/input/qf_runtime_bootstrap.py\0"
+
+        order = dict(client_order_id="test01", revision_sha256=self.REV, run_id="fixture",
+                     writer_package_sha256=self.PKG, position_quantity="1", pair="TEST/USDT", reduce_only=True,
+                     signal_at=self.iso(elapsed), valid_until=self.iso(elapsed - 15))
+        prior = dict(observed_at=self.iso(elapsed if prior_age is None else prior_age), valid_until=self.iso(elapsed - 15),
+                     live_rule_revision_sha256=self.REV, live_rule_execution="SIGNED_NET_TARGET_V1",
+                     reconciliation="PASS", live_target_order=order, new_entries_allowed=True,
+                     live_rule_entry_until=self.iso(-300), run_id="fixture", package_sha256=self.PKG)
+        if exit_only:
+            prior["live_rule_exit_only_packages"] = exit_only
+        prior.update(prior_update or {})
+        prior.update(prior_generation or {})
+        if how == "absent":
+            prior.pop("live_target_order")
+        gate = path / "control" / "entry_gate.json"
+        gate.write_text(json.dumps(prior))
+
+        read_heartbeat = []
+
+        def read(p, owner=None, **kwargs):
+            if p.name == "guardian_heartbeat.json":
+                read_heartbeat.append(True)  # the clock reaches self.NOW only once the file is read
+            if p == gate:
+                return gate.read_bytes()
+            if p == path / "control" / "rule-revisions" / (self.REV + ".json"):
+                return revision_raw
+            assert p.parent == path / "state"
+            return json.dumps({"guardian_heartbeat.json": heart, "loaded_runtime.json": loaded}[p.name])
+
+        db = sqlite3.connect(":memory:")
+        self.addCleanup(db.close)
+        db.executescript("CREATE TABLE runs(run_id,status,digest);"
+                         "CREATE TABLE live_rule_publications(scope,run_id,revision,revision_sha256);"
+                         "CREATE TABLE live_rule_net_order_offers(scope,client_id,order_sha256,body,source);")
+        db.execute("insert into runs values (?,?,?)", ("fixture", "RUNNING", self.PKG))
+        db.execute("insert into live_rule_publications values (?,?,?,?)", ("t", "fixture", 1, self.REV))
+        db.execute("insert into live_rule_net_order_offers values (?,?,?,?,?)",
+                   ("t", "test01", LA.digest(order), LA.encoded(order), json.dumps({"entry": None})))
+        db.commit()
+        consumer = types.SimpleNamespace(directory=root, _authoritative=lambda r: r, connect=lambda: db)
+        supervisor = n.NativeSupervisor(consumer, lim)
+        x = LA.LiveAccountRoot.__new__(LA.LiveAccountRoot)
+        x.record, x.consumer, x.clock, x.gate = rec, consumer, (lambda: self.NOW), types.SimpleNamespace(scope="t")
+        x.reconciled, x.venue_source_sha256, x.incident = True, "v", None
+        x.venue = dict(quantities={"TEST/USDT": "1"}, open_orders=[])
+        x.update = lambda *a, **kw: dict(day_halt=False, drawdown_halt=False)
+        x.published_rule_control = lambda c: dict(c, live_rule_revision_sha256=self.REV,
+                                                  live_rule_entry_until=self.iso(-300))
+        x.retain_entry_evidence = lambda *a, **kw: None
+        project = Mock(wraps=x.project_rule_net_order)
+        x.project_rule_net_order = project
+
+        def stage(s, c, l, **kw):
+            if not c.get("live_target_order"):
+                return None
+            return type(x).stage_rule_net_pricing(x, s, c, l, **kw)
+
+        x.stage_rule_net_pricing = Mock(side_effect=stage)
+        verify = Mock(wraps=supervisor.check_loaded_process)
+        if sampled_age is not None:
+            # The identity check passed, then the one age sample reads this (clock step).
+            verify = Mock(side_effect=lambda *a, **kw: dict(heart, at=self.iso(sampled_age)))
+        writes = []
+
+        def save(p, v, **kwargs):
+            assert p == gate
+            writes.append(json.loads(json.dumps(v)))
+            real_path(p).write_text(json.dumps(v))
+
+        before_read = self.NOW - timedelta(seconds=read_advance)
+
+        class Tick:
+            @staticmethod
+            def now(tz=None):
+                return self_now if read_heartbeat else before_read
+
+        self_now = self.NOW
+
+        with ExitStack() as stack:
+            for obj, key, value in [
+                    (n, "_read", read), (n, "_atomic", save), (n, "Path", FakePath), (n, "datetime", Tick),
+                    (n.os, "readlink", lambda p: p), (n, "_host_memory", lambda: (2 ** 40, 2 ** 39)),
+                    (supervisor, "_inspect", lambda *_: None), (supervisor, "plan", lambda *_: None),
+                    (supervisor, "_verify_unit", lambda *_: None), (supervisor, "check_loaded_process", verify),
+                    (LA, "LiveAccountRoot", lambda *a, **kw: x), (retirement, "retirement_control", lambda a, b, c, **kw: c),
+                    (client, "net_activation_enabled", lambda *a: True), (feedback, "retain_result_snapshot", lambda *a: None)]:
+                stack.enter_context(patch.object(obj, key, value))
+            result = supervisor.observe_once(
+                rec, collector=lambda *a: dict(events=[], snapshot_sha256="t"), quote_source=lambda *a: {},
+                controller=lambda *a: dict(snapshot_sha256="t", live_venue=dict(source_sha256="v"),
+                                           reconciliation="PASS", new_entries_allowed=True,
+                                           observed_at=self.iso(0), valid_until=self.iso(-15)))
+        control = result["control"]
+        self.assertEqual(control, writes[-1])
+        return dict(status=db.execute("select status from runs").fetchone()[0], control=control,
+                    kept=control.get("live_target_order") == order,
+                    checks=[c.kwargs.get("max_age_seconds", 30) for c in verify.call_args_list],
+                    staged=x.stage_rule_net_pricing.call_count, record=rec)
+
+    WITHDRAWN = ("live_target_order", "live_target_entry", "live_rule_entry_until")
+
+    def assert_unverified(self, r, reason="native_loaded_or_heartbeat_not_fresh_bound"):
+        control = r["control"]
+        self.assertEqual(r["status"], "UNVERIFIED")
+        self.assertEqual((control["reconciliation"], control["new_entries_allowed"], control["reason"]),
+                         ("UNKNOWN_OR_FAILED", False, reason))
+        for key in self.WITHDRAWN:
+            self.assertNotIn(key, control)
+
+    def test_slow_round_stays_unverified_but_keeps_the_rule_pin(self):
+        client = importlib.import_module("executor.account_native_client")
+        for age in (30.000001, 31, 44.798, 58.511, 90):
+            with self.subTest(age=age):
+                r = self.tick(age)
+                self.assert_unverified(r)
+                self.assertEqual(r["control"]["live_rule_revision_sha256"], self.REV)
+                self.assertNotIn("live_rule_exit_only_packages", r["control"])
+                self.assertEqual(r["staged"], 0)
+                # The worker's own control check accepts this gate, so it can read the rules.
+                self.assertIsNone(client.check_entry_control(r["record"], r["control"], now=self.NOW))
+
+    def assert_pin_withdrawn(self, r, reason="native_loaded_or_heartbeat_not_fresh_bound"):
+        self.assert_unverified(r, reason)
+        self.assertNotIn("live_rule_revision_sha256", r["control"])
+        self.assertNotIn("live_rule_exit_only_packages", r["control"])
+
+    def test_stalled_or_replaced_worker_withdraws_the_pin_as_before(self):
+        for age, birth, reason in ((90.001, 82, "native_loaded_or_heartbeat_not_fresh_bound"),
+                                   (600, 82, "native_loaded_or_heartbeat_not_fresh_bound"),
+                                   (45, 83, "native_actual_bootstrap_process_not_alive")):
+            with self.subTest(age=age, birth=birth):
+                self.assert_pin_withdrawn(self.tick(age, birth=birth), reason)
+
+    def test_age_is_measured_after_the_heartbeat_file_is_read(self):
+        # Codex round 7: the check starts at 29.999 s and reads the same file at 30.001 s.
+        r = self.tick(30.001, read_advance=0.002)
+        self.assertEqual(r["status"], "UNVERIFIED")
+        self.assertNotEqual(r["control"]["reconciliation"], "PASS")
+        # And the reverse: a heartbeat published just before the file is read is fresh, not future.
+        r = self.tick(0, read_advance=0.001)
+        self.assertEqual((r["status"], r["control"]["reconciliation"]), ("RUNNING", "PASS"))
+        for age in (-1, -0.001, 90.001):
+            with self.subTest(age=age):
+                self.assert_pin_withdrawn(self.tick(age))
+
+    def test_a_gap_in_the_gate_chain_withdraws_the_pin(self):
+        # Codex round 6: the last gate is 240 s old, so its exit scope may predate an expiry.
+        for prior_age in (21, 240):
+            with self.subTest(prior_age=prior_age):
+                self.assert_pin_withdrawn(self.tick(45, prior_age=prior_age))
+        self.assertEqual(self.tick(45, prior_age=20)["control"]["live_rule_revision_sha256"], self.REV)
+
+    def test_scope_time_bounds_back_to_back_slow_rounds(self):
+        # Codex round 7: chained slow rounds must not outlive the Root's last scope computation.
+        r = self.tick(45)
+        self.assertEqual(r["control"]["live_rule_scope_observed_at"], self.iso(2))  # the PASS gate's time
+        unverified = {"reconciliation": "UNKNOWN_OR_FAILED"}
+        for age, kept in ((104, True), (105, True), (105.001, False), (300, False)):
+            with self.subTest(scope_age=age):
+                r = self.tick(45, prior_update=dict(unverified, live_rule_scope_observed_at=self.iso(age)))
+                if kept:
+                    self.assertEqual(r["control"]["live_rule_revision_sha256"], self.REV)
+                    self.assertEqual(r["control"]["live_rule_scope_observed_at"], self.iso(age))
+                    # Codex round 9: the gate keeps its own 15 s life; a scope that could not cover
+                    # it within 120 s of its computation is withdrawn instead.
+                    self.assertEqual(r["control"]["valid_until"], self.iso(-15))
+                else:
+                    self.assert_pin_withdrawn(r)
+                    self.assertNotIn("live_rule_scope_observed_at", r["control"])
+        self.assert_pin_withdrawn(self.tick(45, prior_update=unverified))  # no recorded scope time
+
+    def test_prior_gate_of_another_generation_never_lends_its_pin(self):
+        for change in ({"run_id": "live-" + "9" * 32}, {"package_sha256": "9" * 64}, {"run_id": None}):
+            with self.subTest(change=change):
+                self.assert_pin_withdrawn(self.tick(45, prior_generation=change))
+
+    def test_only_live_gates_without_exit_scope_or_nearby_expiry_keep_the_pin(self):
+        for options in ({"mode": "DRYRUN"}, {"exit_only": ["e" * 64]},
+                        {"extra_rules": (dict(package_sha256="3" * 64, source_at="2026-12-13T08:00:00Z",
+                                              expires_at="2026-12-14T09:59:30Z"),)},
+                        {"expires_in": 30}, {"expires_in": 60}, {"expires_in": -1}, {"expires_in": -120}):
+            with self.subTest(options=options):
+                self.assert_pin_withdrawn(self.tick(45, **options))
+        for expires_in in (61, -121, -3600):
+            with self.subTest(expires_in=expires_in):
+                self.assertEqual(self.tick(45, expires_in=expires_in)["control"]["live_rule_revision_sha256"], self.REV)
+
+    EXPIRED = (dict(package_sha256="1" * 64, source_at="2026-12-13T08:00:00Z", expires_at="2026-12-14T08:00:00Z"),
+               dict(package_sha256="2" * 64, source_at="2026-12-13T09:00:00Z", expires_at="2026-12-14T09:00:00Z"))
+
+    def test_hub_like_nonempty_exit_scope_is_kept_while_still_valid(self):
+        # Main 21:00 JST read: 16 rules, 7 already expired and exit-only, none expiring near now.
+        scope = ["1" * 64, "2" * 64]
+        r = self.tick(45, exit_only=scope, extra_rules=self.EXPIRED)
+        self.assert_unverified(r)
+        self.assertEqual(r["control"]["live_rule_revision_sha256"], self.REV)
+        self.assertEqual(r["control"]["live_rule_exit_only_packages"], scope)
+        r = self.tick(45, exit_only=["1" * 64], extra_rules=self.EXPIRED)  # a carried exit already lapsed
+        self.assertEqual(r["control"]["live_rule_exit_only_packages"], ["1" * 64])
+
+    def test_exit_scope_the_worker_would_refuse_is_never_kept(self):
+        for scope in (["2" * 64, "1" * 64], ["1" * 64, "1" * 64], ["a" * 64], ["9" * 64], "1" * 64):
+            with self.subTest(scope=scope):
+                self.assert_pin_withdrawn(self.tick(45, exit_only=scope, extra_rules=self.EXPIRED))
+
+    def test_fresh_heartbeat_keeps_the_original_pass_path(self):
+        r = self.tick(30)
+        self.assertEqual(r["status"], "RUNNING")
+        self.assertEqual(r["control"]["reconciliation"], "PASS")
+        self.assertTrue(r["kept"])
+        self.assertEqual(r["staged"], 1)
+
+    def test_late_root_writes_recheck_after_their_slow_steps(self):
+        source = Path(importlib.import_module("executor.live_account_v1").__file__).read_text()
+        prepare = source[source.index("    def prepare_rule_net_targets"):source.index("    def _rule_limit_quote")]
+        insert = prepare.index("connection.execute('INSERT INTO live_rule_net_targets VALUES")
+        reconcile = prepare.index("self._reconcile_rule_decision(", insert)
+        self.assertLess(reconcile, prepare.index("self._endorsed_target_deadline(", reconcile))
+        stage = source[source.index("    def stage_rule_net_pricing"):source.index("    def verify_rule_net_pricing")]
+        retained = stage.index("self._retain_rule_limit_originals(originals)")
+        clock = stage.index("if self.clock() >= deadline:", retained)
+        endorsed = stage.index("self.require_decision_endorsed(loaded, plan, connection, deadline=deadline)", clock)
+        self.assertLess(endorsed, stage.index("INSERT INTO live_rule_pricing_requests", endorsed))
+        supervisor = Path(n.__file__).read_text()
+        publish = supervisor.index("_atomic(base/'control'/'live_rule_pricing.json'")
+        self.assertIn("account_adapter.require_decision_endorsed(loaded, pricing)", supervisor[publish - 300:publish])
+        self.assertIn("before_replace=still_current", supervisor[publish:publish + 200])
+        self.assertIn("before_replace=", supervisor[publish:publish + 200])
+        verify = source[source.index("    def verify_rule_net_pricing"):source.index("    def retain_rule_net_order")]
+        self.assertLess(verify.index("self.require_decision_endorsed(loaded, request, connection)"),
+                        verify.index("INSERT OR IGNORE INTO live_rule_pricing_results"))
+        retain = source[source.index("    def retain_rule_net_order"):]
+        self.assertLess(retain.index("self.require_decision_endorsed(timed_loaded, plan, connection, deadline=utc(offer['valid_until']))"),
+                        retain.index("INSERT INTO live_rule_net_order_offers"))
+        gate_publish = supervisor.index("_atomic(gate,projected,before_replace=")
+        self.assertIn("account_adapter.require_decision_endorsed(", supervisor[gate_publish:gate_publish + 160])
+
+
+class RootEndorsedTargetDeadline(unittest.TestCase):
+    """#1167 / Codex round 6: a new net target commits only if the latest same-generation
+    heartbeat still endorses the decision; its validity follows that heartbeat."""
+
+    NOW = datetime(2026, 12, 14, 10, 0, 55, tzinfo=timezone.utc)
+
+    def iso(self, seconds_ago):
+        return (self.NOW - timedelta(seconds=seconds_ago)).isoformat().replace("+00:00", "Z")
+
+    def deadline(self, *, heartbeat_age=0.5, now_shift=0, **latest_changes):
+        LA = importlib.import_module("executor.live_account_v1")
+        client = importlib.import_module("executor.account_native_client")
+        status = {"state": "SIGNALS_EVALUATED", "boundary": "2026-12-14T10:00:00Z", "decision_sha256": "d" * 64,
+                  "native_validation": {"state": "NATIVE_VALIDATION_RETAINED", "validation_sha256": "v" * 64}}
+        latest = dict(status, native_validation=dict(status["native_validation"]))
+        for key, value in latest_changes.items():
+            if key == "validation":
+                latest["native_validation"]["validation_sha256"] = value
+            elif key == "validation_state":
+                latest["native_validation"]["state"] = value
+            else:
+                latest[key] = value
+        ticks = latest.pop("ticks", 82)
+        with tempfile.TemporaryDirectory() as tmp:
+            state = Path(tmp).resolve()
+            client.atomic(state / "guardian_heartbeat.json",
+                          {"run_id": "fixture", "process_start_ticks": ticks, "at": self.iso(heartbeat_age),
+                           "live_rule_inputs": {"revision_sha256": "c" * 64, "decision": latest}})
+            root = LA.LiveAccountRoot.__new__(LA.LiveAccountRoot)
+            root.uid, root.clock = os.getuid(), lambda: self.NOW + timedelta(seconds=now_shift)
+            control = {"valid_until": self.iso(-10)}
+            decision = {"valid_until": "2026-12-14T10:01:00Z"}
+            source = {"observed_at": self.iso(1)}
+            loaded = {"run_id": "fixture", "process_start_ticks": 82}
+            return root._endorsed_target_deadline(state, loaded, "c" * 64, control, decision, status, source)
+
+    def test_a_renewed_endorsing_heartbeat_extends_validity(self):
+        # The first heartbeat (+35.1) alone would end validity at +55.1; the renewed one does not.
+        self.assertEqual(self.deadline(), self.NOW + timedelta(seconds=5))
+
+    def test_a_heartbeat_that_no_longer_endorses_the_decision_rolls_back(self):
+        for change in ({"state": "SIGNALS_UNAVAILABLE"}, {"decision_sha256": "e" * 64},
+                       {"boundary": "2026-12-14T11:00:00Z"}, {"validation": "w" * 64}, {"ticks": 83},
+                       {"validation_state": "NATIVE_VALIDATION_UNAVAILABLE"}):  # Codex round 10: same digest
+            with self.subTest(change=change), \
+                    self.assertRaisesRegex(n.ContractError, "live_net_worker_decision_changed"):
+                self.deadline(**change)
+
+    def test_past_the_recomputed_deadline_rolls_back(self):
+        for shift, age in ((5, 0.5), (0, 21)):
+            with self.subTest(shift=shift, age=age), \
+                    self.assertRaisesRegex(n.ContractError, "live_net_original_account_basis_changed"):
+                self.deadline(now_shift=shift, heartbeat_age=age)
+
+
+class RootPricingEndorsement(unittest.TestCase):
+    """#1167 / Codex rounds 7-8: an ordinary decision's request, result, offer or publication
+    needs the latest same-generation heartbeat to still endorse it at that point."""
+
+    NOW = datetime(2026, 12, 14, 10, 0, 56, tzinfo=timezone.utc)
+
+    def require(self, plan_changes=None, *, heartbeat_age=1, now_shift=0, netted=False, amounts=None,
+                envelopes=None, archived_pairs=None, receipt_pairs=None, deadline_in=None, during_compare=None,
+                **latest_changes):
+        LA = importlib.import_module("executor.live_account_v1")
+        client = importlib.import_module("executor.account_native_client")
+        nt = importlib.import_module("executor.live_net_targets")
+        revision = {"revision": 1, "rules": [], "validation_weights": {"method": nt.NET_VALIDATION_ENVELOPE if netted else "x"}}
+        raw = json.dumps(revision, sort_keys=True).encode()
+        pin = hashlib.sha256(raw).hexdigest()
+        latest = {"state": "SIGNALS_EVALUATED", "boundary": "2026-12-14T10:00:00Z", "decision_sha256": "d" * 64,
+                  "native_validation": {"state": "NATIVE_VALIDATION_RETAINED", "validation_sha256": "v" * 64}}
+        ticks = latest_changes.pop("ticks", 82)
+        latest.update(latest_changes)
+        plan = {"run_id": "fixture", "revision_sha256": pin, "decision_sha256": "d" * 64,
+                "boundary": "2026-12-14T10:00:00Z", "validation_basis_sha256": "v" * 64,
+                "targets_sha256": "t" * 64, "valid_until": "2026-12-14T10:01:00Z"}
+        plan.update(plan_changes or {})
+        with tempfile.TemporaryDirectory() as tmp:
+            base = Path(tmp).resolve()
+            for sub in ("state", "control/rule-revisions"):
+                (base / sub).mkdir(parents=True)
+            at = (self.NOW - timedelta(seconds=heartbeat_age)).isoformat().replace("+00:00", "Z")
+            client.atomic(base / "state" / "guardian_heartbeat.json",
+                          {"run_id": "fixture", "process_start_ticks": ticks, "at": at,
+                           "live_rule_inputs": {"revision_sha256": pin, "decision": latest}})
+            client.atomic(base / "state" / "live_rule_decision.json", {"decision_sha256": "d" * 64})
+            (base / "control" / "rule-revisions" / (pin + ".json")).write_bytes(raw)
+            db = sqlite3.connect(base / "gate.sqlite")
+            db.execute("CREATE TABLE live_rule_net_targets(scope,run_id,boundary,revision,targets_sha256,body)")
+            db.execute("INSERT INTO live_rule_net_targets VALUES ('t','fixture','b',1,?,?)",
+                       ("t" * 64, json.dumps({"validation_envelopes": envelopes or {"ETH": "0.010"}})))
+            db.execute("CREATE TABLE live_rule_validation_inputs(scope,run_id,validation_sha256,body)")
+            db.execute("INSERT INTO live_rule_validation_inputs VALUES ('t','fixture',?,?)",
+                       ("v" * 64, json.dumps({"pairs": archived_pairs or {"ETH": {"amount": "0.010"}}})))
+            db.commit()
+            root = LA.LiveAccountRoot.__new__(LA.LiveAccountRoot)
+            root.base, root.uid, root.owner = base, os.getuid(), os.getuid()
+            root.clock = lambda: self.NOW + timedelta(seconds=now_shift)
+            root.gate = types.SimpleNamespace(scope="t")
+            root.consumer = types.SimpleNamespace(connect=lambda: sqlite3.connect(base / "gate.sqlite"))
+            receipt = json.dumps({"pairs": receipt_pairs or {"ETH": {"amount": "0.010"}}}).encode()
+
+            def validation(*a):
+                if during_compare is not None:  # the worker writes a new heartbeat during the slow read
+                    client.atomic(base / "state" / "guardian_heartbeat.json",
+                                  {"run_id": "fixture", "process_start_ticks": 82, "at": at,
+                                   "live_rule_inputs": {"revision_sha256": pin, "decision": dict(latest, **during_compare)}})
+                return "w" * 64, receipt, amounts if amounts is not None else {"ETH": "0.010"}
+
+            root._native_rule_validation = validation
+            try:
+                deadline = None if deadline_in is None else self.NOW + timedelta(seconds=deadline_in)
+                return root.require_decision_endorsed({"run_id": "fixture", "process_start_ticks": 82}, plan,
+                                                      deadline=deadline)
+            finally:
+                db.close()
+
+    def test_endorsing_heartbeat_allows_the_write(self):
+        self.assertIsNone(self.require())
+
+    def test_invalidated_or_stale_decision_refuses_the_write(self):
+        for options in ({"state": "SIGNALS_UNAVAILABLE"}, {"state": "INPUTS_UNAVAILABLE"},
+                        {"decision_sha256": "e" * 64}, {"boundary": "2026-12-14T11:00:00Z"}, {"ticks": 83},
+                        {"heartbeat_age": 20.001}, {"heartbeat_age": -0.001}, {"now_shift": 4}):
+            with self.subTest(options=options), \
+                    self.assertRaisesRegex(n.ContractError, "live_net_worker_decision_changed"):
+                self.require(**options)
+
+    def test_a_renewed_validation_receipt_must_validate_the_stored_target_the_same_way(self):
+        renewed = {"native_validation": {"state": "NATIVE_VALIDATION_RETAINED", "validation_sha256": "w" * 64}}
+        self.assertIsNone(self.require(**renewed))                     # same amounts, new receipt digest
+        self.assertIsNone(self.require(netted=True, **renewed))        # netted: archived pairs equal
+        for options in ({"amounts": {"ETH": "0.020"}},                  # Codex round 8: 0.010 -> 0.020
+                        {"netted": True, "receipt_pairs": {"ETH": {"amount": "0.020"}}}):
+            with self.subTest(options=options), \
+                    self.assertRaisesRegex(n.ContractError, "live_net_worker_validation_changed"):
+                self.require(**options, **renewed)
+
+    def test_the_heartbeat_is_reread_after_the_slow_comparison(self):
+        renewed = {"native_validation": {"state": "NATIVE_VALIDATION_RETAINED", "validation_sha256": "w" * 64}}
+        # Codex round 9: the worker withdraws, or renews again, while the receipt is compared.
+        for change in ({"state": "SIGNALS_UNAVAILABLE"},
+                       {"native_validation": {"state": "NATIVE_VALIDATION_RETAINED", "validation_sha256": "x" * 64}}):
+            with self.subTest(change=change), \
+                    self.assertRaisesRegex(n.ContractError, "live_net_worker_decision_changed"):
+                self.require(during_compare=change, **renewed)
+        self.assertIsNone(self.require(during_compare={}, **renewed))  # same renewed receipt still endorsed
+
+    def test_validation_state_and_the_writes_own_deadline_are_checked(self):
+        # Codex round 9: same digest but UNAVAILABLE; a quote or offer that expires before the decision.
+        for options in ({"native_validation": {"state": "NATIVE_VALIDATION_UNAVAILABLE", "validation_sha256": "v" * 64}},
+                        {"deadline_in": 0}, {"deadline_in": -1}):
+            with self.subTest(options=options), \
+                    self.assertRaisesRegex(n.ContractError, "live_net_worker_decision_changed"):
+                self.require(**options)
+        self.assertIsNone(self.require(deadline_in=0.001))
+
+    def test_independent_timed_exit_keeps_its_own_rules(self):
+        self.assertIsNone(self.require(plan_changes={"timed_exit": {"pair": "ETH"}}, state="SIGNALS_UNAVAILABLE"))
+
+
+class AtomicBeforeReplace(unittest.TestCase):
+    def test_a_failed_last_check_leaves_nothing_visible(self):
+        from executor.freqtrade_supervisor import _atomic
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp).resolve() / "live_rule_pricing.json"
+            with self.assertRaisesRegex(n.ContractError, "live_net_pricing_expired"):
+                _atomic(path, {"request": 1}, before_replace=lambda: n._need(False, "live_net_pricing_expired"))
+            self.assertEqual(sorted(p.name for p in path.parent.iterdir()), [])
+            _atomic(path, {"request": 2}, before_replace=lambda: None)
+            self.assertEqual(json.loads(path.read_bytes()), {"request": 2})
+
+
+class WorkerReadsRetainedPin(unittest.TestCase):
+    """#1167: the worker reads rule inputs from the slow-round UNVERIFIED gate, not without the pin."""
+
+    def read(self, control):
+        bootstrap = importlib.import_module("executor.freqtrade_bootstrap")
+        client = importlib.import_module("executor.account_native_client")
+        revision = {"revision": 7, "rules": []}
+        sources = [{"package_sha256": "a" * 64}]
+        account = types.SimpleNamespace(guard=types.SimpleNamespace(control="/control/entry_gate.json"), owner=0,
+                                        iter_live_rule_payloads=lambda connection: (revision, [(sources[0], None)]))
+        ordinary = types.SimpleNamespace(account=account, tx=lambda: nullcontext("connection"))
+        with patch.object(client, "read_fixed", return_value=dict(control, live_rule_revision_sha256=client.h(revision))
+                          if control.get("live_rule_revision_sha256") else control):
+            return bootstrap.observe_live_rule_inputs(ordinary)
+
+    def test_retained_pin_gives_verified_inputs_and_missing_pin_gives_none(self):
+        gate = {"reconciliation": "UNKNOWN_OR_FAILED", "new_entries_allowed": False,
+                "reason": "native_loaded_or_heartbeat_not_fresh_bound"}
+        receipt = self.read(dict(gate, live_rule_revision_sha256="c" * 64))
+        self.assertEqual((receipt["state"], receipt["revision"], receipt["eligible_count"]), ("VERIFIED_INPUTS", 7, 1))
+        self.assertIsNone(self.read(gate))
 
 
 if __name__ == "__main__": unittest.main(verbosity=2)

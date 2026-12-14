@@ -761,6 +761,88 @@ class LiveAccountRoot(NativeAccountRoot):
                 current[symbol] = body
         return current
 
+    def require_decision_endorsed(self, loaded, plan, connection=None, *, deadline=None):
+        """Last check before an ordinary decision's request, result, offer or publication (#1167).
+
+        Slow reads come first: a renewed validation receipt must be equivalent to the basis on
+        prepare's own same-decision terms (for a netted rule the archived basis receipt's pairs,
+        otherwise the stored target's amounts). Then, after every slow read, the latest
+        same-generation heartbeat and the clock are read last: no older than 20 s, before the
+        earlier of plan valid_until and the caller's own deadline, still SIGNALS_EVALUATED for
+        the same revision, boundary and decision, with a RETAINED validation that is the basis
+        or the receipt just proven equivalent. Independent timed exits keep their own rules.
+        """
+        if 'timed_exit' in plan:
+            return
+        state = self.base / 'state'
+        basis = plan.get('validation_basis_sha256')
+        proven = {basis}
+        first = read_fixed(state / 'guardian_heartbeat.json', self.uid, 50_000)
+        status = (first.get('live_rule_inputs') or {}).get('decision') or {}
+        renewed = (status.get('native_validation') or {}).get('validation_sha256')
+        if basis is not None and renewed is not None and renewed != basis:
+            from executor.live_net_targets import NET_VALIDATION_ENVELOPE
+
+            decision = read_fixed(state / 'live_rule_decision.json', self.uid, LIVE_SOURCE_BYTES)
+            raw = read_fixed_bytes(self.base / 'control' / 'rule-revisions' / (plan['revision_sha256'] + '.json'),
+                                   self.owner, LIVE_SOURCE_BYTES)
+            if sha256(raw) != plan['revision_sha256'] or decision.get('decision_sha256') != plan['decision_sha256']:
+                raise ContractError('live_net_worker_decision_changed')
+            revision = json.loads(raw)
+            _, receipt, amounts = self._native_rule_validation(loaded, decision, status, revision)
+            netted = revision.get('validation_weights', {}).get('method') == NET_VALIDATION_ENVELOPE
+
+            def same(c):
+                if netted:
+                    row = c.execute('''SELECT body FROM live_rule_validation_inputs
+                        WHERE scope=? AND run_id=? AND validation_sha256=?''',
+                        (self.gate.scope, plan['run_id'], basis)).fetchone()
+                    return row is not None and json.loads(row[0])['pairs'] == json.loads(receipt)['pairs']
+                row = c.execute('''SELECT body FROM live_rule_net_targets
+                    WHERE scope=? AND run_id=? AND targets_sha256=?''',
+                    (self.gate.scope, plan['run_id'], plan['targets_sha256'])).fetchone()
+                return row is not None and json.loads(row[0]).get('validation_envelopes') == amounts
+
+            if connection is not None:
+                equivalent = same(connection)
+            else:
+                with closing(self.consumer.connect()) as reader:
+                    equivalent = same(reader)
+            if not equivalent:
+                raise ContractError('live_net_worker_validation_changed')
+            proven.add(renewed)
+        heartbeat = read_fixed(state / 'guardian_heartbeat.json', self.uid, 50_000)
+        now = self.clock()
+        inputs = heartbeat.get('live_rule_inputs') or {}
+        latest = inputs.get('decision') or {}
+        validation = latest.get('native_validation') or {}
+        limit = utc(plan['valid_until']) if deadline is None else min(utc(plan['valid_until']), deadline)
+        if (heartbeat['run_id'] != loaded['run_id'] or heartbeat['process_start_ticks'] != loaded['process_start_ticks']
+                or not timedelta(0) <= now - utc(heartbeat['at']) <= timedelta(seconds=20) or not now < limit
+                or inputs.get('revision_sha256') != plan['revision_sha256'] or latest.get('state') != 'SIGNALS_EVALUATED'
+                or latest.get('decision_sha256') != plan['decision_sha256'] or latest.get('boundary') != plan['boundary']
+                or (basis is not None and (validation.get('state') != 'NATIVE_VALIDATION_RETAINED'
+                                           or validation.get('validation_sha256') not in proven))):
+            raise ContractError('live_net_worker_decision_changed')
+
+    def _endorsed_target_deadline(self, state, loaded, pin, control, decision, status, source):
+        heartbeat = read_fixed(state / 'guardian_heartbeat.json', self.uid, 50_000)
+        inputs = heartbeat.get('live_rule_inputs') or {}
+        latest = inputs.get('decision') or {}
+        validation = lambda value: value.get('native_validation') or {}
+        if (heartbeat['run_id'] != loaded['run_id'] or heartbeat['process_start_ticks'] != loaded['process_start_ticks']
+                or inputs.get('revision_sha256') != pin or latest.get('state') != 'SIGNALS_EVALUATED'
+                or any(latest.get(key) != status.get(key) for key in ('boundary', 'decision_sha256'))
+                or validation(latest).get('validation_sha256') != validation(status).get('validation_sha256')
+                or validation(latest).get('state') != validation(status).get('state')):
+            raise ContractError('live_net_worker_decision_changed')
+        valid_until = min(utc(control['valid_until']), utc(decision['valid_until']),
+                          utc(source['observed_at']) + timedelta(seconds=20),
+                          utc(heartbeat['at']) + timedelta(seconds=20))
+        if not max(utc(source['observed_at']), utc(heartbeat['at'])) <= self.clock() < valid_until:
+            raise ContractError('live_net_original_account_basis_changed')
+        return valid_until
+
     def _native_rule_validation(self, loaded, decision, status, revision):
         from executor.position_policy import live_validation_pairs, replay_live_validation_envelope
 
@@ -1133,6 +1215,12 @@ class LiveAccountRoot(NativeAccountRoot):
                                     targets['targets_sha256'], encoded(targets)))
             rows, _, _ = self._reconcile_rule_decision(
                 connection, targets, snapshot, target_trade_ids, unknown, now, loaded, retain=True)
+            if targets is not previous:
+                # The work above can outlast the first heartbeat or the window (#1167). A new
+                # target commits only if the latest same-generation heartbeat still endorses
+                # this decision, with its validity recomputed from that heartbeat.
+                valid_until = self._endorsed_target_deadline(state, loaded, pin, control, decision,
+                                                             decision_status, source)
         basis = {'run_id': run, 'writer_package_sha256': self.record['package_sha256'],
                  'revision_sha256': pin, 'targets_sha256': targets['targets_sha256'],
                  'decision_sha256': targets['decision_sha256'],
@@ -1589,6 +1677,9 @@ class LiveAccountRoot(NativeAccountRoot):
                     or not self._pricing_revision_current(connection,plan['run_id'],plan['revision_sha256'])):
                 raise ContractError('live_net_pricing_original_changed')
             self._retain_rule_limit_originals(originals)
+            if self.clock() >= deadline:  # retaining the originals can cross the deadline (#1167)
+                raise ContractError('live_net_pricing_original_changed')
+            self.require_decision_endorsed(loaded, plan, connection, deadline=deadline)
             connection.execute('INSERT INTO live_rule_pricing_requests VALUES (?,?,?,?,?,?)',
                                (*key,symbol,request['pricing_sha256'],encoded(request)))
         return request
@@ -1658,6 +1749,7 @@ class LiveAccountRoot(NativeAccountRoot):
                 WHERE scope=? AND run_id=? AND pricing_sha256=?''',key).fetchone()
             if frozen != (encoded(request),):
                 raise ContractError('live_net_pricing_original_changed')
+            self.require_decision_endorsed(loaded, request, connection)
             connection.execute('INSERT OR IGNORE INTO live_rule_pricing_results VALUES (?,?,?,?,?)',(*key,disposition,raw))
             stored_state, archived = connection.execute('''SELECT state,body FROM live_rule_pricing_results
                 WHERE scope=? AND run_id=? AND pricing_sha256=?''',key).fetchone()
@@ -1890,6 +1982,8 @@ class LiveAccountRoot(NativeAccountRoot):
                 raise ContractError('live_net_offer_original_account_changed')
             if originals:
                 source['limit_market_originals'] = self._retain_rule_limit_originals(originals)
+            if priced is not None and timed_loaded is not None:  # an offer from an ordinary pricing request
+                self.require_decision_endorsed(timed_loaded, plan, connection, deadline=utc(offer['valid_until']))
             connection.execute('INSERT INTO live_rule_net_order_offers VALUES (?,?,?,?,?)',
                 (self.gate.scope, offer['client_order_id'], digest(offer), encoded(offer), encoded(source)))
         return {'state': 'READY', 'order': offer, 'entry': entry}
