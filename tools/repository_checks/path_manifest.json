@@ -627,6 +627,13 @@
    "why": "一次性修正已证明的旧转账锁存，不下单；用完后归档"
   },
   {
+   "path": "tools/trial_ledger_shadow.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "W7 只读试验账影子，逐尝试重建身份核粗筛块回执，缺证为 UNKNOWN，不改全量账与常驻（#1315）"
+  },
+  {
    "path": "docs/DIRECTORY_MAP.md",
    "goal": "O1",
    "owner": "docs",
