@@ -368,6 +368,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/deflated_sharpe.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "#1239 第 4 项：按试验数 N 计算缩减夏普（DSR），只出诊断值，N 未计数即 UNKNOWN"
+  },
+  {
    "path": "tools/forward_development_preview.py",
    "goal": "G1",
    "owner": "tools",
