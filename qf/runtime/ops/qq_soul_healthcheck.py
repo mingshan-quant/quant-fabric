@@ -90,7 +90,8 @@ def parse_utc(ts):
         if s[-3:-2] == ":" and (s[-6:-5] in ["+", "-"]):
             s = s[:-3] + s[-2:]
         tm = time.strptime(s, fmt)
-        return calendar.timegm(tm)
+        # timegm reads the wall clock as UTC; take the parsed offset back out.
+        return calendar.timegm(tm) - (tm.tm_gmtoff or 0)
     except Exception:
         return None
 

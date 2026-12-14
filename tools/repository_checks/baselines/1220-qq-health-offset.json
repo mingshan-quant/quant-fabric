@@ -1,0 +1,8 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "tests": [
+    "tests/runtime/test_qq_soul_healthcheck_time.py"
+  ],
+  "evidence": "#1220 first screen, untested module. Base 3bfc53f895c2354c74493da264298d5fe58a5861 parse_utc passes a %z-parsed struct to calendar.timegm, which ignores tm_gmtoff: 2026-12-14T09:00:00+09:00 reads as 1797238800 instead of 1797206400, so a gateway stamp with a positive offset gives a negative age clamped to 0 and qqbot_disconnected_stale never fires. Base with the head test: test_same_instant_in_every_spelling fails, test_unreadable_is_none passes. Head: 2/2 pass in the CI-shaped view (Python 3.14). Z, +00:00 and naive stamps give the same epoch as base. Hub-side healthcheck only; no trading, key or authorization path. Needs a cross-family review before merge; whether the Hub copy is deployed is for Main to decide. No return claim."
+}
