@@ -466,6 +466,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/parameter_plateau.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "列出所选参数在网格上的一步邻居并描述是平台还是孤峰，只作报告标签，不改排序或选择（#1335）"
+  },
+  {
    "path": "tools/export_fine_analysis.py",
    "goal": "G1",
    "owner": "tools",
