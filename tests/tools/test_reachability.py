@@ -17,7 +17,8 @@ TREE = {
         {"from": "old/legacy.py", "to": "pkg/renamed.py"}]}),
     "README.md": "Code lives in pkg/.\n",
     "pkg/__init__.py": "",
-    "pkg/alive.py": "from pkg import helper\n",
+    "pkg/alive.py": '"""Mirrors spec_v1.schema.json."""\nfrom pkg import helper\n',
+    "schemas/spec_v1.schema.json": "{}\n",
     "pkg/helper.py": "VALUE = 1\n",
     "pkg/renamed.py": "VALUE = 2\n",
     "pkg/only_tested.py": "VALUE = 3\n",
@@ -59,6 +60,7 @@ class Reachability(unittest.TestCase):
         self.assertEqual(r["counts"]["none"], 2)
         self.assertNotIn("pkg/helper.py", r["unreached"] + r["test_only"])
         self.assertNotIn("pkg/renamed.py", r["unreached"] + r["test_only"])
+        self.assertNotIn("schemas/spec_v1.schema.json", r["unreached"] + r["test_only"])
         self.assertNotIn("tests/test_loader.py", r["tests_without_active_target"])
 
     def test_bad_commit_is_an_input_error(self):

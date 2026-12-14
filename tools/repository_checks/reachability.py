@@ -1,7 +1,7 @@
 """Reachability report: which tracked files a live entry point can reach (#1190).
 
-Edges come from Python imports and from path literals, matched against both the
-physical path and the old name in deploy/layout_map.json. A path that matches more
+Edges come from Python imports, path literals and bare file names, matched against
+both the physical path and the old name in deploy/layout_map.json. A path that matches more
 than one file links to all of them, so a mistake keeps a file rather than drops it.
 
 Roots, in order of strength:
@@ -23,6 +23,7 @@ MANIFESTS = ("tools/repository_checks/path_manifest.json", "judge/path_manifest.
 TEXT = (".py", ".sh", ".yml", ".yaml", ".json", ".md", ".service", ".conf", ".toml",
         ".txt", ".env", ".sql", ".cfg", ".ini", "")
 TOKEN = re.compile(r"[A-Za-z0-9_.\-/]*[A-Za-z0-9_\-]/[A-Za-z0-9_.\-/]+")
+FILENAME = re.compile(r"(?<![\w./-])[A-Za-z0-9_][A-Za-z0-9_.\-]*\.(?:py|json|sh|md|ya?ml|sql|toml|txt|conf|service)\b")
 STRENGTH = ("live", "manual", "test")
 
 
@@ -160,6 +161,8 @@ def report(root, commit="HEAD"):
                 out |= index.literal(value)
         for token in TOKEN.findall(text):
             out |= index.path(token, code)
+        for name in FILENAME.findall(text):      # "matches x_v1.schema.json" in a docstring
+            out |= index.base.get(name, set())
         out.discard(f)
         edges[f] = out
     consumers = set()
