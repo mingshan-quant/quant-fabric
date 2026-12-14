@@ -21,6 +21,7 @@ from freqtrade.persistence.key_value_store import KeyValueStore
 from freqtrade.resolvers import StrategyResolver
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'core' / 'producer'))
 import research_generator as generator
 from producer import freqai_historical_run as history
 from producer import generated_return_paper as paper
