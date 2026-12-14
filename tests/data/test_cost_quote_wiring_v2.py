@@ -308,7 +308,9 @@ class Wiring(unittest.TestCase):
         with self.assertRaises(R.CostError):R.open_observer(self.base,self.run)
     def test_20_pure_98daa_remains_exact(self):
         self.assertEqual(hashlib.sha256((C/"producer/cost_quote_window_v2.py").read_bytes()).hexdigest(),
-            "98daa26656287ad315cdf3728f352b7be47164a2b8afc096df3c388aa53cce5f")
+            # 98daa26656287ad3… until 6efbab74 and 6b63804d added registered_probe_engine and
+            # cost_probe_window and reworded the docstring; every other 98daa line is unchanged.
+            "c0a543ba4472eb98c8d63cbb295b6b692b48ddeb3efb8c4c0480119fe9c7daef")
 
     def test_21_native_actual_hook_uses_one_HTTP_after_SQL_then_gate_before_cost(self):
         self.base=self.base/"consumer"/self.run["package_sha256"]
