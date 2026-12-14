@@ -209,6 +209,29 @@ class NativeExactPreparation(exact_fixture.ExactHelperIntegration):
    for table in ('live_rule_revisions','live_rule_publications','live_rule_net_targets'):
     if db.execute('SELECT 1 FROM sqlite_schema WHERE name=?',(table,)).fetchone():
      self.assertEqual(db.execute('SELECT COUNT(*) FROM '+table).fetchone(),(0,))
+ def _refused_before_any_offer(self,inherited):
+  # #1331: the inherited same-source retry and restart cases must stop at admission here, before
+  # any rule publication, pricing, offer or publication attempt row.
+  from executor.live_account_v1 import LiveAccountRoot
+  from producer.contract_v1 import ContractError
+  self.assertNotEqual(self.receiver,self.commit)
+  with patch.object(LiveAccountRoot,'publish_rule_inputs',side_effect=AssertionError('unexpected publication')):
+   with self.assertRaisesRegex(ContractError,'^live_rule_account_or_engine_changed$'):
+    inherited()
+  with self.consumer.connect() as db:
+   status,record=db.execute('SELECT status,record FROM runs WHERE digest=?',(self.digest,)).fetchone()
+   self.assertEqual((status,json.loads(record)['account_gate_scope']['source_commit']),('PREPARED',self.commit))
+   self.assertEqual(db.execute('SELECT status,record FROM runs WHERE digest=?',(self.old,)).fetchone(),
+                    ('RUNNING',self.oldraw))
+   for table in ('live_rule_revisions','live_rule_publications','live_rule_net_targets','live_rule_pricing_requests',
+                 'live_rule_pricing_results','live_rule_net_order_offers','live_rule_net_order_publish_attempts',
+                 'live_rule_net_order_publish_refusals','live_rule_net_order_offers_retired'):
+    if db.execute('SELECT 1 FROM sqlite_schema WHERE name=?',(table,)).fetchone():
+     self.assertEqual(db.execute('SELECT COUNT(*) FROM '+table).fetchone(),(0,))
+ def test_undelivered_expired_offer_is_priced_again_under_the_same_client_id(self):
+  self._refused_before_any_offer(super().test_undelivered_expired_offer_is_priced_again_under_the_same_client_id)
+ def test_worker_restart_endorses_the_same_lot_under_its_new_generation(self):
+  self._refused_before_any_offer(super().test_worker_restart_endorses_the_same_lot_under_its_new_generation)
  def test_archived_payload_is_refused_before_new_preparation_or_any_runtime_write(self):
   from producer.contract_v1 import sha256
   with self.consumer.connect() as c:c.execute("UPDATE runs SET status='RUNNING' WHERE digest=?",(self.old,))

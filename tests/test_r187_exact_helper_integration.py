@@ -441,9 +441,17 @@ class ExactHelperIntegration(unittest.TestCase):
 
         self._check_restarted_net_plan(validation_method=NET_VALIDATION_ENVELOPE, empty_expiry=True)
 
-    def _check_restarted_net_plan(self, *, validation_method=None, empty_expiry=False):
+    def test_undelivered_expired_offer_is_priced_again_under_the_same_client_id(self):
+        self._check_restarted_net_plan(undelivered_retry=True)
+
+    def test_worker_restart_endorses_the_same_lot_under_its_new_generation(self):
+        self._check_restarted_net_plan(worker_restart=True)
+
+    def _check_restarted_net_plan(self, *, validation_method=None, empty_expiry=False, undelivered_retry=False,
+                                  worker_restart=False):
         from base64 import b64encode
-        from executor.account_gate_v1 import LiveTargetAccountFeeUnavailable, digest, stamp
+        from executor.account_gate_v1 import LiveTargetAccountFeeUnavailable, digest, encoded, stamp
+        from producer.contract_v1 import utc
         from executor.account_native_ordinary import OrdinaryAccount
         from executor.freqtrade_bootstrap import EntryGuard
         from executor.live_account_v1 import LiveAccountRoot
@@ -684,8 +692,28 @@ class ExactHelperIntegration(unittest.TestCase):
             receipt['native_target_pricing'] = dict(state='READY',quantity_sha256=priced['quantity_sha256'])
             heartbeat_path = state/'guardian_heartbeat.json'
             heartbeat_path.write_bytes(canonical(heartbeat))
+            from executor.freqtrade_supervisor import _atomic
+            if not (undelivered_retry or worker_restart):
+                # #1331 (Codex #1167 round 10/11): the same-generation Worker re-prices this request to
+                # ABOVE_MAXIMUM while Root is still reading; the older READY must not be stored.
+                from executor import position_policy
+                replay = position_policy.replay_live_limit_lot
+
+                def repriced_mid_read(*args, **kwargs):
+                    receipt['native_target_pricing'] = dict(state='ABOVE_MAXIMUM',quantity_sha256='e'*64)
+                    heartbeat_path.write_bytes(canonical(heartbeat))
+                    return replay(*args, **kwargs)
+
+                with (patch('executor.position_policy.replay_live_limit_lot', side_effect=repriced_mid_read),
+                      self.assertRaisesRegex(ContractError,'live_net_worker_quantity_changed')):
+                    root.verify_rule_net_pricing(signed,loaded,challenge)
+                with self.consumer.connect() as db:
+                    self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_pricing_results').fetchone(),(0,))
+                receipt['native_target_pricing'] = dict(state='READY',quantity_sha256=priced['quantity_sha256'])
+                heartbeat_path.write_bytes(canonical(heartbeat))
             confirmed = root.verify_rule_net_pricing(signed,loaded,challenge)
-            self.assertEqual(confirmed,dict(state='SDK_QUANTITY_VERIFIED',quantity_sha256=priced['quantity_sha256']))
+            self.assertEqual((confirmed['state'],confirmed['quantity_sha256']),('SDK_QUANTITY_VERIFIED',priced['quantity_sha256']))
+            self.assertEqual(confirmed.get('endorsed_quantity_sha256',priced['quantity_sha256']),priced['quantity_sha256'])
             rejected = dict(priced,quantity=dict(lot,amount='0.999'))
             del rejected['quantity_sha256']
             rejected['quantity_sha256'] = digest(rejected)
@@ -708,16 +736,127 @@ class ExactHelperIntegration(unittest.TestCase):
             bracket_source = signed_source('/fapi/v1/leverageBracket',[bracket])
             reader = Mock(sources=[bracket_source])
             reader.commission.return_value = {'sources':[fee_source]}
+            gate_file = state/'gate-publication.json'
             with (patch.object(root,'enabled',return_value=True),
                   patch.object(root,'reader_factory',return_value=reader)):
+                if worker_restart:
+                    # #1331 / Codex r1 F-3: the Worker restarts after the READY result is stored and
+                    # re-proves the same validation and lot; the new generation's receipt endorses the
+                    # offer and the first publication, while the archived original stays the result.
+                    loaded2 = dict(loaded, process_start_ticks=21)
+                    renewed_evidence = {k: v for k, v in evidence.items() if k != 'validation_sha256'}
+                    renewed_evidence['process_start_ticks'] = 21
+                    renewed_evidence['validation_sha256'] = digest(renewed_evidence)
+                    (state / 'live_rule_validation.json').write_bytes(canonical(renewed_evidence))
+                    receipt['native_validation'] = dict(state='NATIVE_VALIDATION_RETAINED',
+                                                        validation_sha256=renewed_evidence['validation_sha256'])
+                    heartbeat['process_start_ticks'] = 21
+                    priced21 = {k: v for k, v in priced.items() if k != 'quantity_sha256'}
+                    priced21['process_start_ticks'] = 21
+                    priced21['quantity_sha256'] = digest(priced21)
+                    price_path.write_bytes(canonical(priced21))
+                    receipt['native_target_pricing'] = dict(state='READY',quantity_sha256=priced21['quantity_sha256'])
+                    heartbeat_path.write_bytes(canonical(heartbeat))
+                    result21 = root.verify_rule_net_pricing(signed,loaded2,challenge)
+                    self.assertEqual((result21['state'],result21['quantity_sha256']),
+                                     ('SDK_QUANTITY_VERIFIED',priced['quantity_sha256']))   # the archived original
+                    restarted = root.offer_priced_rule_net_order(snapshot,signed,loaded2,challenge,result21)
+                    self.assertEqual(restarted['state'], 'READY')
+                    self.assertEqual(result21['endorsed_quantity_sha256'], priced21['quantity_sha256'])
+                    _atomic(gate_file, signed, before_replace=root.first_net_order_publication(
+                        loaded2, challenge, restarted['order'], result21['endorsed_quantity_sha256']))
+                    self.assertTrue(gate_file.exists())
+                    with self.consumer.connect() as db:
+                        self.assertEqual(db.execute('SELECT COUNT(*) FROM live_rule_net_order_publish_refusals').fetchone(), (0,))
+                    with self.assertRaisesRegex(ContractError,'live_net_worker_quantity_changed'):  # the archived pin
+                        root.require_decision_endorsed(loaded2, challenge, priced=('READY', priced['quantity_sha256']))
+                    return
+                if not undelivered_retry:
+                    # The Worker re-prices the published request every round (#1331); without its
+                    # latest receipt for this exact lot no offer is retained.
+                    with self.assertRaisesRegex(ContractError,'live_net_worker_quantity_changed'):
+                        root.offer_priced_rule_net_order(snapshot,signed,loaded,challenge,confirmed)
+                    receipt['native_target_pricing'] = dict(state='ABOVE_MAXIMUM',quantity_sha256='e'*64)
+                    heartbeat_path.write_bytes(canonical(heartbeat))
+                    with self.assertRaisesRegex(ContractError,'live_net_worker_quantity_changed'):
+                        root.offer_priced_rule_net_order(snapshot,signed,loaded,challenge,confirmed)
+                    with self.consumer.connect() as db:
+                        self.assertFalse(db.execute("SELECT 1 FROM sqlite_schema WHERE name='live_rule_net_order_offers'"
+                                                    ).fetchone() and db.execute(
+                            'SELECT 1 FROM live_rule_net_order_offers').fetchone())
+                receipt['native_target_pricing'] = dict(state='READY',quantity_sha256=priced['quantity_sha256'])
+                heartbeat_path.write_bytes(canonical(heartbeat))
                 proposal = root.offer_priced_rule_net_order(snapshot,signed,loaded,challenge,confirmed)
             self.assertEqual(proposal['state'], 'READY')
             self.assertEqual(proposal['order']['amount'], '0.003')
             self.assertEqual(Decimal(proposal['entry']['position_plan']['stop_price']),1600)
             self.assertEqual(proposal['entry']['order_plan']['fee_rate'],'0.0005')
+            later = now+timedelta(seconds=4)
+            client = proposal['order']['client_order_id']
+            if undelivered_retry:
+                # #1331 / Codex r1 F-1: the first publication is refused before the file replace (the Worker
+                # re-priced to ABOVE_MAXIMUM): the attempt carries its refusal and the gate is untouched.
+                receipt['native_target_pricing'] = dict(state='ABOVE_MAXIMUM',quantity_sha256='e'*64)
+                heartbeat_path.write_bytes(canonical(heartbeat))
+                with self.assertRaisesRegex(ContractError,'live_net_worker_quantity_changed'):
+                    _atomic(gate_file, signed, before_replace=root.first_net_order_publication(
+                        loaded, challenge, proposal['order'], confirmed['endorsed_quantity_sha256']))
+                self.assertFalse(gate_file.exists())
+                with self.consumer.connect() as db:
+                    (first, *_), = attempts = db.execute('''SELECT attempt,client_id,order_sha256
+                        FROM live_rule_net_order_publish_attempts''').fetchall()
+                    self.assertEqual(attempts, [(first, client, digest(proposal['order']))])
+                    self.assertEqual(db.execute('SELECT attempt,client_id,reason FROM live_rule_net_order_publish_refusals'
+                                                ).fetchall(), [(first, client, 'live_net_worker_quantity_changed')])
+                    stored_source, = db.execute('SELECT source FROM live_rule_net_order_offers').fetchone()
+                # After expiry the same window prices it again at the new limit and retires it under the same ID.
+                self.assertLessEqual(utc(proposal['order']['valid_until']), later)
+                quote2 = dict(challenge['quote'], rate='2001', observed_at=stamp(later),
+                              valid_until=stamp(later+timedelta(seconds=3)))
+                lot2 = dict(lot, limit_price='2001', notional_reference_price='2001', notional='6.003')
+                with (patch.object(root, 'clock', return_value=later),
+                      patch.object(root, '_rule_limit_quote', return_value=(quote2, (metadata, book))) as late_quote):
+                    retry = root.stage_rule_net_pricing(snapshot, signed, loaded)
+                    late_quote.assert_called_once()
+                    self.assertEqual((retry['pair'], retry['delta'], retry['quote']), (other, challenge['delta'], quote2))
+                    priced2 = {key:retry[key] for key in ('run_id','revision_sha256','decision_sha256','pricing_sha256')}
+                    priced2.update(process_start_ticks=loaded['process_start_ticks'],quantity=lot2)
+                    priced2['quantity_sha256'] = digest(priced2)
+                    price_path.write_bytes(canonical(priced2))
+                    receipt['native_target_pricing'] = dict(state='READY',quantity_sha256=priced2['quantity_sha256'])
+                    heartbeat_path.write_bytes(canonical(heartbeat))
+                    confirmed2 = root.verify_rule_net_pricing(signed,loaded,retry)
+                    self.assertEqual(confirmed2['state'], 'SDK_QUANTITY_VERIFIED')
+                    with (patch.object(root,'enabled',return_value=True),
+                          patch.object(root,'reader_factory',return_value=reader)):
+                        renewed = root.offer_priced_rule_net_order(snapshot,signed,loaded,retry,confirmed2)
+                    self.assertEqual(renewed['state'], 'READY')
+                    self.assertEqual((renewed['order']['client_order_id'], renewed['order']['rate'], proposal['order']['rate']),
+                                     (client, '2001', '2000'))
+                    with self.consumer.connect() as db:
+                        self.assertEqual(db.execute('SELECT order_sha256,body FROM live_rule_net_order_offers').fetchall(),
+                                         [(digest(renewed['order']), encoded(renewed['order']))])
+                        self.assertEqual(db.execute('''SELECT client_id,order_sha256,body,source
+                            FROM live_rule_net_order_offers_retired''').fetchall(),
+                            [(client, digest(proposal['order']), encoded(proposal['order']), stored_source)])
+                    # A publication that reaches the replace leaves an attempt without a refusal.
+                    _atomic(gate_file, signed, before_replace=root.first_net_order_publication(
+                        loaded, retry, renewed['order'], confirmed2['endorsed_quantity_sha256']))
+                self.assertTrue(gate_file.exists())
+                with (patch.object(root, 'clock', return_value=later+timedelta(seconds=4)),
+                      patch.object(root, '_rule_limit_quote') as late_quote):
+                    self.assertIsNone(root.stage_rule_net_pricing(snapshot, signed, loaded))
+                late_quote.assert_not_called()
+                return
+            # A possibly delivered offer keeps holding its client ID after expiry (#1331 leaves this as before).
+            receipt['native_target_pricing'] = dict(state='READY',quantity_sha256=priced['quantity_sha256'])
+            heartbeat_path.write_bytes(canonical(heartbeat))
+            root.first_net_order_publication(loaded, challenge, proposal['order'], confirmed['endorsed_quantity_sha256'])()
+            del receipt['native_target_pricing']
+            heartbeat_path.write_bytes(canonical(heartbeat))
             with patch.object(root, '_rule_limit_quote') as late_quote:
                 self.assertEqual(root.stage_rule_net_pricing(snapshot, signed, loaded), challenge)
-                with patch.object(root, 'clock', return_value=now+timedelta(seconds=4)):
+                with patch.object(root, 'clock', return_value=later):
                     self.assertIsNone(root.stage_rule_net_pricing(snapshot, signed, loaded))
                 late_quote.assert_not_called()
             with self.consumer.connect() as db:
