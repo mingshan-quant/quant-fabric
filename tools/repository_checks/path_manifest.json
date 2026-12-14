@@ -466,6 +466,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/signal_concurrency.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "#1335 gap 7: offline count of how many closed trades are really one bet, from same-hour correlation; changes no sizing"
+  },
+  {
    "path": "tools/export_fine_analysis.py",
    "goal": "G1",
    "owner": "tools",
