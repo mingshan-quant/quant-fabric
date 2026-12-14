@@ -58,6 +58,16 @@ ENVIRONMENT = {"PATH": "/usr/bin:/bin", "LANG": "C.UTF-8", "HOME": "/nonexistent
                "PYTHONUNBUFFERED": "1", "SSL_CERT_FILE": "/etc/qf-public-ca.pem"}
 UNBOUNDED_COLLECTOR_V2 = "8aca66ae403a1d891f750a3e66f1731871f5d93b63b17beda26edbdd8d3506e3"
 COST_OBSERVATION_MAX_QUOTES = 3
+# Heartbeat age limits (#1167). The worker writes its heartbeat once, when a process()
+# round ends. The first round after an hourly close refreshes and analyses every pair
+# and takes 35-60 s on the Hub, so a per-cycle check during that round sees a heartbeat
+# older than 30 s. The run still goes UNVERIFIED exactly as before (entries closed,
+# targets and entry authority withdrawn), but while the same worker's identity holds,
+# the heartbeat is no older than the round limit and _slow_round_rule_pin holds, the
+# rule revision pin and its exit-only scope stay in the gate, so the worker can still
+# read that hour's rule inputs.
+HEARTBEAT_MAX_AGE_SECONDS = 30
+HEARTBEAT_ROUND_MAX_AGE_SECONDS = 90
 _ENTRY_REQUEST = "account_request.json"
 _IN_MOVED_TO = 0x80
 _IN_ONLYDIR = 0x01000000
@@ -1227,10 +1237,67 @@ class NativeSupervisor:
                 _need(changed==1,'engine_upgrade_starting_CAS_changed')
             return result
 
-    def check_loaded_process(self, record, loaded):
-        """Check the worker heartbeat, image and live process without publishing a gate."""
+    def _slow_round_rule_pin(self, record, prior, now):
+        """Whether a slow-round UNVERIFIED gate may keep the prior rule pin and exit scope (#1167).
+
+        Only the same generation's pin from a gate written in the last 20 s, whose scope the
+        Root computed (live_rule_scope_observed_at, else a PASS gate's own time) no more than
+        105 s ago, whose revision file matches it byte for byte, and only while no rule of that
+        revision expires from 120 s before to 60 s after now. Then the
+        exit-only scope cannot gain a package while the worker reads it; it can only shrink
+        (a carried exit lapses or targets change), and the Root re-publishes the scope and
+        filters decision members by it when it consumes the decision. The kept scope must
+        pass the worker's own test: sorted, unique, and every package already expired.
+        Returns the scope time to carry, or None so the pin is withdrawn as before.
+        """
+        try:
+            pin = prior.get('live_rule_revision_sha256') if type(prior) is dict else None
+            if (type(pin) is not str or not HEX.fullmatch(pin)
+                    or prior.get('run_id') != record['run_id']
+                    or prior.get('package_sha256') != record['package_sha256']
+                    or not now-timedelta(seconds=20) <= utc(prior['observed_at']) <= now):
+                return None
+            # When the Root last computed this scope: a PASS gate's own time, else carried. The
+            # worker may use it only within 120 s of that computation and this gate lives 15 s,
+            # so a scope older than 105 s is withdrawn here rather than shortening the gate.
+            scope_at = prior['observed_at'] if prior.get('reconciliation') == 'PASS' else prior['live_rule_scope_observed_at']
+            if not now-timedelta(seconds=105) <= utc(scope_at) <= now:
+                return None
+            raw = _read(self.consumer.directory/record['package_sha256']/'control'/'rule-revisions'/(pin+'.json'),
+                        maximum=4_000_000)
+            if sha256(raw) != pin:
+                return None
+            body = json.loads(raw)
+            rules = body.get('rules')
+            if (body.get('writer_run_id') != record['run_id']
+                    or body.get('writer_package_sha256') != record['package_sha256'] or not isinstance(rules, list)):
+                return None
+            if any(now-timedelta(seconds=120) <= utc(rule['expires_at']) <= now+timedelta(seconds=60) for rule in rules):
+                return None
+            expired = {rule['package_sha256'] for rule in rules
+                       if utc(rule['source_at']) < utc(rule['expires_at']) <= now}
+            scope = prior.get('live_rule_exit_only_packages', [])
+            if (type(scope) is list and all(type(package) is str for package in scope)
+                    and scope == sorted(set(scope)) and set(scope) <= expired):
+                return scope_at
+            return None
+        except (ContractError, OSError, ValueError, KeyError, TypeError, AttributeError, RecursionError):
+            return None
+
+    def check_loaded_process(self, record, loaded, *, max_age_seconds=HEARTBEAT_MAX_AGE_SECONDS, measured=None):
+        """Check the worker heartbeat, image and live process without publishing a gate.
+
+        The heartbeat age is taken once, after reading the heartbeat file; `measured`, when
+        given, receives that same age so a caller can classify it without a second clock read.
+        """
         base = self.consumer.directory/record["package_sha256"]
         heartbeat = json.loads(_read(base/"state/guardian_heartbeat.json", owner=self.limits.uid))
+
+        def heartbeat_age():
+            age = (datetime.now(timezone.utc)-utc(heartbeat["at"])).total_seconds()
+            if measured is not None:
+                measured['age'] = age
+            return age
         profile = (self.limits.execution_profile if self.maintenance is not None
                    else record.get('execution_profile'))
         runtime_version = profile['engine']['freqtrade_version'] if self.maintenance is not None else record.get(
@@ -1242,7 +1309,7 @@ class NativeSupervisor:
               and loaded.get("dry_run") is (record['mode']=='DRYRUN') and loaded.get("exchange_credentials_present") is (record['mode']=='LIVE')
               and heartbeat.get("run_id") == record["run_id"]
               and type(heartbeat.get("pid")) is int and heartbeat["pid"] == loaded.get("pid")
-              and 0 <= (datetime.now(timezone.utc)-utc(heartbeat["at"])).total_seconds() <= 30,
+              and 0 <= heartbeat_age() <= max_age_seconds,
               "native_loaded_or_heartbeat_not_fresh_bound")
         # The untrusted inner PID must map to a currently live host process
         # in this exact unit, with the prepared venv/bootstrap command.
@@ -1298,6 +1365,7 @@ class NativeSupervisor:
             cost_samples.append(row)
         prior = json.loads(_read(gate)) if gate.exists() else None
         stage = "runtime_inspect"
+        slow_round = False
         try:
             row = self._inspect("qf-native-"+record["run_id"]+".service")
             runtime_plan = self.plan(record)
@@ -1316,7 +1384,15 @@ class NativeSupervisor:
                     _need(loaded.get('runtime_current_commission_v1') is True,
                           'native_loaded_current_commission_reader_missing')
             stage = "heartbeat_receipt_read"
-            self.check_loaded_process(record, loaded)
+            # The identity check measures the age once, after reading the file, exactly as
+            # before; that one age decides: 0-30 s passes, (30, 90] s is a slow round.
+            measured = {}
+            self.check_loaded_process(record, loaded, max_age_seconds=HEARTBEAT_ROUND_MAX_AGE_SECONDS,
+                                      measured=measured)
+            if 'age' in measured:
+                age = measured['age']
+                slow_round = HEARTBEAT_MAX_AGE_SECONDS < age <= HEARTBEAT_ROUND_MAX_AGE_SECONDS
+                _need(0 <= age <= HEARTBEAT_MAX_AGE_SECONDS, "native_loaded_or_heartbeat_not_fresh_bound")
             stage = "native_sqlite_read"
             snapshot = collector(base/"state", record)
             snapshot_at = datetime.now(timezone.utc).isoformat().replace("+00:00", "Z")
@@ -1443,8 +1519,14 @@ class NativeSupervisor:
             value.pop('live_maintenance_sha256', None)
             value.pop('live_maintenance_process_start_ticks', None)
             value.pop('live_maintenance_reserved_at', None)
-            value.pop('live_rule_revision_sha256', None)
-            value.pop('live_rule_exit_only_packages', None)
+            scope_at = self._slow_round_rule_pin(record, prior, now) if (
+                slow_round and self.maintenance is None and record['mode'] == 'LIVE') else None
+            if scope_at is None:
+                value.pop('live_rule_revision_sha256', None)
+                value.pop('live_rule_exit_only_packages', None)
+                value.pop('live_rule_scope_observed_at', None)
+            else:
+                value['live_rule_scope_observed_at'] = scope_at
             value.pop('live_rule_entry_until', None)
             value.pop('live_rule_publication_error', None)
             value.pop('live_target_order', None)
@@ -1466,7 +1548,13 @@ class NativeSupervisor:
                     self.check_loaded_process(record, loaded)
                     if json.loads(_read(gate)) == value:
                         result = account_adapter.verify_rule_net_pricing(value, loaded, pricing)
-                        _atomic(base/'control'/'live_rule_pricing.json', {'request':pricing,'result':result})
+                        account_adapter.require_decision_endorsed(loaded, pricing)
+                        def still_current():
+                            _need(datetime.now(timezone.utc) < utc(pricing['valid_until']), 'live_net_pricing_expired')
+                            account_adapter.require_decision_endorsed(loaded, pricing)
+
+                        _atomic(base/'control'/'live_rule_pricing.json', {'request':pricing,'result':result},
+                                before_replace=still_current)
                         proposal = account_adapter.offer_priced_rule_net_order(snapshot,value,loaded,pricing,result)
                         if proposal and proposal['state'] == 'READY':
                             from executor.live_ctl import Controller
@@ -1477,7 +1565,8 @@ class NativeSupervisor:
                                     projected = account_adapter.project_rule_net_order(snapshot,value,
                                         {'live_target_order':proposal['order'],'live_target_entry':proposal['entry']})
                                     self.check_loaded_process(record,loaded)
-                                    _atomic(gate,projected)
+                                    _atomic(gate,projected,before_replace=lambda: account_adapter.require_decision_endorsed(
+                                        loaded, pricing, deadline=utc(proposal['order']['valid_until'])))
                                     value = projected
             except (OSError, ValueError, TypeError, KeyError, ArithmeticError, sqlite3.Error, HTTPException) as exc:
                 logging.getLogger(__name__).debug('live_rule_pricing_not_current type=%s', type(exc).__name__)

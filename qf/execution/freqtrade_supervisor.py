@@ -49,7 +49,7 @@ def _decimal(value):
     return d
 
 
-def _atomic(path, data):
+def _atomic(path, data, *, before_replace=None):
     path = Path(path)
     if path.is_symlink() or path.with_suffix(path.suffix + ".tmp").is_symlink():
         raise ContractError("control_symlink")
@@ -58,6 +58,8 @@ def _atomic(path, data):
         with open(temp, "wb") as f:
             os.fchmod(f.fileno(), 0o444)
             f.write(_json(data)); f.flush(); os.fsync(f.fileno())
+        if before_replace is not None:
+            before_replace()  # last check before the file becomes visible
         os.replace(temp, path)
         directory = os.open(path.parent, os.O_RDONLY | getattr(os, 'O_DIRECTORY', 0))
         try:
