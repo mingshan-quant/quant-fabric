@@ -368,6 +368,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/delivery_metrics.py",
+   "goal": "O1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "#1240 记分板 DORA 一行：只读 Git 算合并频率、前置时间、回退下限与恢复时间"
+  },
+  {
    "path": "tools/forward_development_preview.py",
    "goal": "G1",
    "owner": "tools",
