@@ -255,6 +255,9 @@ class DevelopmentPool(unittest.TestCase):
         freeze['pool_realized_drawdown'] = dict(
             basis='SIMULTANEOUS_CLOSE_MS_V1', baseline_strategy=baseline_name,
             **{key + '_sha256': sha256(value.encode()) for key, value in originals.items()})
+        floors = {'floor_met': 2, 'floor_missed': 3, 'floor_zero': 0, 'floor_bool': True}
+        if case in floors:
+            freeze['pool_minimum_rule_exits'] = floors[case]
         if case == 'swapped_report':
             originals['candidate_report'] = originals['baseline_report']
         diagnostics['realized_drawdown_originals'] = originals
@@ -323,6 +326,26 @@ class DevelopmentPool(unittest.TestCase):
                 self.decide(params={}, forward=True, realized_drawdown=case)
         with self.assertRaisesRegex(ContractError, 'live_development_realized_drawdown_freeze'):
             self.decide(params={}, realized_drawdown='original')
+
+    def test_preregistered_rule_exit_floor_counts_only_rule_exits(self):
+        # Candidate: two exit_signal trades and one force_exit; the force exit never counts.
+        decision = self.decide(params={}, forward=True, realized_drawdown='floor_met')
+        self.assertEqual(decision['rule_exits'], {'count': 2, 'floor': 2})
+        self.assertEqual(decision['net_usdt'], '0.80')
+        self.assertEqual(decision['economic_qualification'], 'NOT_GRANTED')
+        self.assertNotIn('rule_exits', self.decide(params={}, forward=True, realized_drawdown='original'))
+        with self.assertRaisesRegex(ContractError, 'live_development_rule_exits_below_floor$'):
+            self.decide(params={}, forward=True, realized_drawdown='floor_missed')
+        for case in ('floor_zero', 'floor_bool'):
+            with self.subTest(case=case), self.assertRaisesRegex(ContractError,
+                                                                 'live_development_rule_exit_floor_freeze$'):
+                self.decide(params={}, forward=True, realized_drawdown=case)
+
+    def test_rule_exit_floor_needs_the_frozen_realized_drawdown_originals(self):
+        freeze, diagnostics, pairs, strategy_hash = self.originals(forward=True)
+        freeze['pool_minimum_rule_exits'] = 2
+        with self.assertRaisesRegex(ContractError, 'live_development_rule_exit_floor_freeze$'):
+            self.validate(freeze, diagnostics, pairs, strategy_hash)
 
     def test_missing_freeze_pin_cannot_enable_pool_format(self):
         freeze, diagnostics, pairs, strategy_hash = self.originals()

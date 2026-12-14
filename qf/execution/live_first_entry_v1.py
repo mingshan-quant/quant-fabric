@@ -49,6 +49,10 @@ _FORWARD_POOL_PINS = {'pool_forward_plan_sha256', 'pool_forward_terminal_sha256'
 _FORWARD_CLASS = re.compile(r'QFForward[0-9a-f]{16}\Z')
 _REALIZED_DRAWDOWN_BASIS = 'SIMULTANEOUS_CLOSE_MS_V1'
 _REALIZED_DRAWDOWN_FIELD = 'pool_realized_drawdown'
+# Optional preregistered floor on rule exits (#1206). Window force exits are
+# already outside the admitted net; this also stops one or two trades passing.
+_RULE_EXIT_FLOOR_FIELD = 'pool_minimum_rule_exits'
+_RULE_EXIT_FLOOR_MAX = 100_000
 _SDK_PNL_UNIT = Decimal('0.00000001')
 _HOUR_MS = 3_600_000
 _SAMPLE_FIELDS = {'clock_ms', 'score', 'eligible', 'rebalance', 'long', 'short'}
@@ -122,6 +126,12 @@ def _holdout_freeze(freeze_raw):
               and comparison['baseline_report_sha256'] != comparison['candidate_report_sha256'],
               'live_development_realized_drawdown_freeze')
         fields.add(_REALIZED_DRAWDOWN_FIELD)
+    if _RULE_EXIT_FLOOR_FIELD in freeze:
+        floor = freeze[_RULE_EXIT_FLOOR_FIELD]
+        _need(development and _REALIZED_DRAWDOWN_FIELD in fields
+              and type(floor) is int and 1 <= floor <= _RULE_EXIT_FLOOR_MAX,
+              'live_development_rule_exit_floor_freeze')
+        fields.add(_RULE_EXIT_FLOOR_FIELD)
     _need(set(freeze) == fields and hub_engine_for(freeze.get('engine', _LEGACY_HOLDOUT_ENGINE)) is not None
           and _digest(freeze['candidate_sha256']) and _digest(freeze['cost_model_sha256'])
           and (not archived or _digest(freeze['history_sha256']))
@@ -499,6 +509,8 @@ def _forward_realized_drawdown(freeze, diagnostics, packet, pairs, start, end):
             pairs, start, end, fee, capital)
     _need(candidate <= baseline, 'live_development_realized_drawdown_regression')
     _need(natural_count > 0, 'live_development_realized_drawdown_natural_exits')
+    if _RULE_EXIT_FLOOR_FIELD in freeze:
+        _need(natural_count >= freeze[_RULE_EXIT_FLOOR_FIELD], 'live_development_rule_exits_below_floor')
     return {'basis': frozen['basis'], 'baseline_usdt': format(baseline, 'f'),
             'candidate_usdt': format(candidate, 'f')}, natural_net, natural_count
 
@@ -701,6 +713,8 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
         decision.update(economic_qualification='NOT_GRANTED', costs_to_measure=_COSTS[2:])
     if risk_comparison is not None:
         decision['realized_drawdown'] = realized_drawdown
+        if _RULE_EXIT_FLOOR_FIELD in freeze:
+            decision['rule_exits'] = {'count': natural_count, 'floor': freeze[_RULE_EXIT_FLOOR_FIELD]}
     return decision
 
 
