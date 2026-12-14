@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "producer/frozen_trend_paper_strategy.py",
+  "kind": "equivalence",
+  "data": {
+    "method": "replay",
+    "detail": "Removal with no consumer: no tracked file, Mini install list (qf/runtime/mini/node_installation_v1.json) or test names either file, the strategy class or the config key it reads, and the freeze file the strategy loads is not in the tree. tools/repository_checks/reachability.py reports both files unreached from workflows, deploy/, root entry files and registered consumers. Hub or Mini copies outside Git are not covered and must be read back before merge."
+  },
+  "evidence": "Base 3bfc53f895c2354c74493da264298d5fe58a5861 keeps both files (docs/HISTORY.md row). Reachability report on that base: https://github.com/quant-fabric-labs/quant-fabric/issues/1190#issuecomment-7707017386"
+}
