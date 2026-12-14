@@ -368,6 +368,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/backtest_overfitting.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "#1240 研究质量：按 CSCV 算策略族回测过拟合概率（PBO），只出诊断值"
+  },
+  {
    "path": "tools/forward_development_preview.py",
    "goal": "G1",
    "owner": "tools",
