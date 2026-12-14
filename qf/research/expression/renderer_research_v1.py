@@ -9,6 +9,8 @@ import re
 TEMPLATE_SHA256='f8a158c66d9df67d4a7613b4eb3d22f431807ff1854dd27893ae7fb6a349d597'
 FIXED_WINDOW_TEMPLATE_SHA256='41d366aa9a38dd1624ddd371b728ec22355d6cbd6098a9eb58a2b2d7ad7488c6'
 NESTED_WINDOW_TEMPLATE_SHA256='acf2a33730f3746bcd8e4975d632b757840833d77abd43bf0f1012fdbe2dcc91'
+# Empty until Main derives it once from the Mini-held original bytes (#1218); unpinned means refused.
+STD_WINDOW_TEMPLATE_SHA256=''
 
 _FORWARD_EXIT = '''    def populate_exit_trend(self, dataframe, metadata):
         result = super().populate_exit_trend(dataframe, metadata)
@@ -67,6 +69,31 @@ _FIXED_MEAN = '''def ts_mean(x, d):
     return out'''
 
 
+_FIXED_STD = '''def ts_std(x, d):
+    """Population std of each trailing window, centred on that window's own first row."""
+    out = np.full(x.shape, np.nan)
+    windows = x.shape[0] - d + 1
+    if windows < 1:
+        return out
+    anchor = x[:windows]
+    total = np.zeros(anchor.shape)
+    squares = np.zeros(anchor.shape)
+    bad = np.zeros(anchor.shape, dtype=bool)
+    with np.errstate(invalid='ignore', over='ignore'):
+        for lag in range(d):
+            row = x[lag:lag + windows]
+            bad |= ~np.isfinite(row)
+            delta = row - anchor
+            total += delta
+            squares += delta * delta
+        mean = total / d
+        second = squares / d
+        var = second - mean * mean
+        flat = var <= TOL * second
+        out[d - 1:] = np.where(bad, np.nan, np.sqrt(np.where(flat, 0.0, var)))
+    return out'''
+
+
 def fixed_window_template(original):
     """Derive a separate research template from the pinned original bytes."""
     if type(original) is not bytes or hashlib.sha256(original).hexdigest() != TEMPLATE_SHA256:
@@ -83,6 +110,15 @@ def nested_window_template(original):
     candidate = _replace_window_operator(fixed, 'ts_mean', _FIXED_MEAN)
     if hashlib.sha256(candidate).hexdigest() != NESTED_WINDOW_TEMPLATE_SHA256:
         raise ValueError('expression_renderer_nested_template_changed')
+    return candidate
+
+
+def std_window_template(original):
+    """Derive a fourth identity whose ts_std no longer depends on rows before the window (#1218)."""
+    nested = nested_window_template(original)
+    candidate = _replace_window_operator(nested, 'ts_std', _FIXED_STD)
+    if not STD_WINDOW_TEMPLATE_SHA256 or hashlib.sha256(candidate).hexdigest() != STD_WINDOW_TEMPLATE_SHA256:
+        raise ValueError('expression_renderer_std_template_changed')
     return candidate
 
 
@@ -112,6 +148,8 @@ def _replace_window_operator(original, name, replacement):
         return source.replace(old_literal, repr(updated), 1).encode('utf-8')
     if name == 'ts_mean':
         raise ValueError('expression_renderer_mean_shape')
+    if name == 'ts_std':
+        raise ValueError('expression_renderer_std_shape')
     raise ValueError('expression_renderer_correlation_shape')
 
 
@@ -202,7 +240,8 @@ def render(*,template_bytes,packet_bytes,request,selected,min_n):
     if type(template_bytes)is not bytes:
         raise ValueError('expression_renderer_template_changed')
     template_sha256=digest(template_bytes)
-    if template_sha256 not in (TEMPLATE_SHA256,FIXED_WINDOW_TEMPLATE_SHA256,NESTED_WINDOW_TEMPLATE_SHA256):
+    if template_sha256 not in (TEMPLATE_SHA256,FIXED_WINDOW_TEMPLATE_SHA256,
+                           NESTED_WINDOW_TEMPLATE_SHA256,STD_WINDOW_TEMPLATE_SHA256):
         raise ValueError('expression_renderer_template_changed')
     if type(packet_bytes)is not bytes or type(request)is not dict or type(selected)is not dict:
         raise ValueError('expression_renderer_input')

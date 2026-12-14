@@ -138,3 +138,75 @@ class FixedWindowTemplate(unittest.TestCase):
    with patch.object(M, '_FIXED_CORRELATION', original_mean):
     with self.assertRaisesRegex(ValueError, 'expression_renderer_fixed_template_changed'):
      M.nested_window_template(original)
+
+
+class FixedWindowStd(unittest.TestCase):
+ """#1218: ts_std must equal Main's one-window diagnostic, whatever row the panel starts on."""
+ def setUp(self):
+  try:
+   from qf.research import alpha_factory as A
+  except ImportError:  # compatibility view keeps the old tools/ name
+   import sys
+   from pathlib import Path
+   sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'tools'))
+   import alpha_factory as A
+  self.A = A
+  scope = {'np':np, 'TOL':A.TOL}
+  exec(compile(ast.parse(M._FIXED_STD), '<std-window-template>', 'exec'), scope)
+  self.std = scope['ts_std']
+ def one_window(self, x, d):
+  out = np.full(x.shape, np.nan)
+  for end in range(d, len(x) + 1):
+   out[end-1] = self.A.ts_std(x[end-d:end], d)[-1]
+  return out
+ def test_matches_one_window_reference_bit_for_bit(self):
+  rng = np.random.default_rng(1218)
+  x = rng.normal(0.0004, 0.01, size=(300, 7)) + rng.normal(0, 5, size=7)
+  x[40, 1] = np.nan; x[120, 2] = np.inf; x[200, 3] = -np.inf; x[:, 4] = 0.25
+  x[10:60, 5] = np.nan
+  for d in (1, 2, 24, 72, 168):
+   self.assertEqual(self.std(x, d).tobytes(), self.one_window(x, d).tobytes())
+ def test_start_does_not_move_the_last_value_but_the_old_operator_does(self):
+  width = 72
+  x = np.tile([0.00015, 0.00015001], 36)[:, None] * np.ones((1, 2))
+  prefixed = np.vstack([np.full((5, 2), 0.007), x])
+  self.assertEqual(self.std(prefixed, width)[-1].tobytes(), self.std(x, width)[-1].tobytes())
+  self.assertNotEqual(self.A.ts_std(prefixed, width)[-1].tobytes(), self.A.ts_std(x, width)[-1].tobytes())
+  rng = np.random.default_rng(39713)
+  y = rng.normal(size=(400, 5)) * 1e-4 + 3.0
+  expected = self.std(y, 168)[-1]
+  for n in (168, 169, 200, 399):
+   self.assertEqual(self.std(y[-n:], 168)[-1].tobytes(), expected.tobytes())
+ def test_bad_short_and_flat_windows(self):
+  x = np.array([[1., 2., 5.], [np.nan, np.inf, 5.], [3., 2., 5.], [5., 4., 5.]])
+  got = self.std(x, 2)
+  self.assertTrue(np.isnan(got[:3, :2]).all())
+  np.testing.assert_array_equal(got[1:, 2], [0., 0., 0.])
+  self.assertEqual(got[3, 0], 1.0)
+  self.assertTrue(np.isnan(self.std(x, 5)).all())
+  self.assertTrue(np.isnan(self.std(x[:0], 2)).all())
+ def test_std_template_is_refused_until_pinned_then_bound(self):
+  def template(*parts):
+   return ('exec(' + repr('\n'.join(parts) + '\n') + ')\n').encode()
+  def sha(raw):return hashlib.sha256(raw).hexdigest()
+  old_std = 'def ts_std(x, d): return 0'
+  original = template('def ts_corr(x, y, d): return 0', 'def ts_mean(x, d): return 0', old_std)
+  corr_only = template(M._FIXED_CORRELATION, 'def ts_mean(x, d): return 0', old_std)
+  nested = template(M._FIXED_CORRELATION, M._FIXED_MEAN, old_std)
+  fourth = template(M._FIXED_CORRELATION, M._FIXED_MEAN, M._FIXED_STD)
+  pins = dict(TEMPLATE_SHA256=sha(original), FIXED_WINDOW_TEMPLATE_SHA256=sha(corr_only),
+              NESTED_WINDOW_TEMPLATE_SHA256=sha(nested))
+  with patch.multiple(M, **pins):
+   self.assertEqual(M.STD_WINDOW_TEMPLATE_SHA256, '')
+   with self.assertRaisesRegex(ValueError, 'expression_renderer_std_template_changed'):
+    M.std_window_template(original)
+   with patch.object(M, 'STD_WINDOW_TEMPLATE_SHA256', sha(fourth)):
+    self.assertEqual(M.std_window_template(original), fourth)
+    with self.assertRaisesRegex(ValueError, 'expression_renderer_template_changed'):
+     M.std_window_template(nested)
+    with patch.object(M, '_FIXED_STD', old_std + ' '):
+     with self.assertRaisesRegex(ValueError, 'expression_renderer_std_template_changed'):
+      M.std_window_template(original)
+   no_std = template(M._FIXED_CORRELATION, M._FIXED_MEAN)
+   with self.assertRaisesRegex(ValueError, 'expression_renderer_std_shape'):
+    M._replace_window_operator(no_std, 'ts_std', M._FIXED_STD)
