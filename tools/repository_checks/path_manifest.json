@@ -424,6 +424,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/research_slippage_reestimate.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "按冻结滑点模型逐笔重估回测净值，只作研究对照，缺数据记 UNKNOWN（#1265 D3）"
+  },
+  {
    "path": "tools/research_null_compare.py",
    "goal": "G1",
    "owner": "qf",
