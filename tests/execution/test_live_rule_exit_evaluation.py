@@ -691,6 +691,7 @@ class LiveRuleExitEvaluation(unittest.TestCase):
     def test_forward_panel_reuses_only_bound_unchanged_frames_for_one_analysis(self):
         for digest in (
                 'c4e89d7794f8997ff92008a39e2e7bd6d25aa18fb017142c44ba49800ff32b77',
+                '22d4a1168e245e9cfdd64e0a364ee27dd29b428bc15bd66e622b7ae3c834ed7a',
                 'f19da7f682639853674478cc6a7051515758b138a10327d9b1c78aa5cf9e905c'):
             with self.subTest(source=digest):
                 self._check_forward_panel(digest)
@@ -744,6 +745,9 @@ class LiveRuleExitEvaluation(unittest.TestCase):
         with _reuse_frozen_panel(source, strategy, provider):
             self.assertEqual(score(2)[PAIR], 7)
             self.assertEqual(score(2)[PAIR], 7)
+            strategy._panel_evaluation_cache = None
+            self.assertEqual(score(2)[PAIR], 8)
+            self.assertEqual(score(2)[PAIR], 8)
         self.assertNotIn('_evaluate_panel', vars(strategy))
         with _reuse_frozen_panel({'strategy_sha256': '0'*64}, strategy, provider):
             self.assertNotIn('_evaluate_panel', vars(strategy))
