@@ -1,5 +1,12 @@
 """The non-live entry control keeps its peak, halts and UTC day basis.
 
+The same sweep found the engine-side EntryGuard's 20% drawdown check, the last
+check before a new entry, untested: every existing case also hit the 5% day
+limit first. EntryGuard is tested here against a control file written directly.
+It also found the daily probe controller's drawdown halt, its latch and its
+equity-basis check untested; the controller is driven here with a mock writer
+that stops at order sizing.
+
 freqtrade_supervisor.risk_control turns the native ledger into the entry
 control that the bootstrap reads before every entry, on the DRYRUN/TEST paths
 the account root, rotation and incident code call. A mutation sweep showed
@@ -7,9 +14,13 @@ that forgetting the prior peak, dropping a latched drawdown halt or skipping
 the 5% day-loss halt failed no test. Synthetic ledgers; no engine or order.
 """
 from datetime import datetime, timezone
+import json
+from pathlib import Path
+import tempfile
 import unittest
+from unittest.mock import Mock
 
-from executor import freqtrade_supervisor as S
+from executor import daily_probe_ctl as D, freqtrade_bootstrap as B, freqtrade_supervisor as S
 from executor.position_policy import dynamic_policy
 
 NOW = datetime(2026, 12, 1, 12, tzinfo=timezone.utc)
@@ -106,6 +117,92 @@ class Expiry(unittest.TestCase):
     def test_an_expired_binding_allows_no_entry(self):
         self.assertFalse(control('0', expires_at='2026-12-01T12:00:00Z')['new_entries_allowed'])
         self.assertTrue(control('0', expires_at='2026-12-01T12:00:01Z')['new_entries_allowed'])
+
+
+class EntryGuardLimits(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        self.path = Path(tmp.name)
+        self.binding = binding()
+
+    def allow(self, equity, day, peak):
+        control = self.path / 'control.json'
+        control.write_text(json.dumps(dict(package_sha256='1' * 64, run_id='one', observed_at='2026-12-01T11:59:55Z',
+            valid_until='2026-12-01T12:00:10Z', reconciliation='PASS', new_entries_allowed=True,
+            equity=equity, day_start_equity=day, peak_equity=peak)))
+        return B.EntryGuard(self.binding, control, self.path).allow(now=NOW)
+
+    def test_legacy_drawdown_from_peak_alone_stops_entries(self):
+        # No day loss at all: only the 20% peak check can refuse.
+        self.assertEqual(self.allow('400', '400', '500'), (False, 'loss_limit'))
+        self.assertEqual(self.allow('400.01', '400.01', '500'), (True, 'PASS'))
+
+    def test_legacy_day_loss_alone_stops_entries(self):
+        self.assertEqual(self.allow('475', '500', '500'), (False, 'loss_limit'))
+        self.assertEqual(self.allow('475.01', '500', '500'), (True, 'PASS'))
+
+    def test_dynamic_policy_uses_only_its_own_drawdown(self):
+        self.binding = binding(account_gate_scope=dict(account_policy=dict(dynamic_policy('0.10'), signal_ttl_seconds=30)))
+        self.assertEqual(self.allow('460', '500', '500'), (True, 'PASS'))
+        self.assertEqual(self.allow('450', '450', '500'), (False, 'loss_limit'))
+
+    def test_nonpositive_or_nonfinite_basis_is_refused(self):
+        for field in range(3):
+            for bad in ('0', '-1', 'NaN', 'Infinity'):
+                values = ['500', '500', '500']; values[field] = bad
+                with self.subTest(field=field, value=bad):
+                    self.assertEqual(self.allow(*values), (False, 'risk_basis_invalid'))
+
+
+class DailyProbeLimits(unittest.TestCase):
+    SLOT = '2026-11-10T00:00:00Z'
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        path = Path(tmp.name).resolve()
+        self.cfg = json.loads((Path(__file__).resolve().parents[1] / 'fixtures/r40_native_daily.TEST.json').read_text())
+        self.cfg['window'].update(first_date_jst='2026-11-10', last_date_jst='2026-11-16',
+                                  valid_from='2026-11-10T00:00:00Z', valid_until='2026-11-17T00:00:00Z')
+        self.controller = D.Controller(B.EntryGuard({}, path / 'entry_gate.json', path).db, self.cfg,
+                                       execution_path='FREQTRADE_NATIVE')
+        self.controller.enable(owner_confirm=True, now=D.utc('2026-11-09T23:59:00Z'), readiness=dict(
+            mode='TEST', execution_path='freqtrade_native', config_sha256=self.controller.fingerprint,
+            native_run_id=self.cfg['native_run_id'], receipt_id='synthetic-only',
+            valid_until=self.cfg['window']['valid_until']))
+
+    def tick(self, at, equity, day, peak):
+        now = D.utc(at)
+        snapshot = dict(execution_path='FREQTRADE_NATIVE', mode='TEST', pair=self.cfg['pair'],
+                        run_id=self.cfg['native_run_id'], writer_id=self.cfg['writer_id'],
+                        account_id=self.cfg['account_id'], observed_at=at, orders={}, position_amount='0',
+                        pending_entry=False, reconciled=True, market_ready=True, kill_switch=False,
+                        equity=equity, day_start_equity=day, peak_equity=peak, risk_day_utc=at[:10], quote_at=at)
+        writer = Mock(requires_account_permit=False)
+        writer.observe.return_value = snapshot
+        # Passing every risk check reaches order sizing; stop there.
+        writer.minimum_order.side_effect = D.Blocked('reached_order_sizing')
+        return self.controller.tick(writer, now=now)['reason']
+
+    def test_drawdown_from_peak_alone_halts(self):
+        self.assertEqual(self.tick('2026-11-10T00:00:01Z', '400', '400', '500'), 'risk_new_entries_halted')
+
+    def test_drawdown_halt_latches_after_equity_recovers(self):
+        self.tick('2026-11-10T00:00:01Z', '400', '400', '500')
+        self.assertEqual(self.tick('2026-11-11T00:00:01Z', '500', '500', '500'), 'risk_new_entries_halted')
+
+    def test_below_the_limit_reaches_order_sizing(self):
+        self.assertEqual(self.tick('2026-11-10T00:00:01Z', '400.01', '400.01', '500'), 'reached_order_sizing')
+
+    def test_day_loss_halts_for_its_day_only(self):
+        self.assertEqual(self.tick('2026-11-10T00:00:01Z', '475', '500', '500'), 'risk_new_entries_halted')
+        self.assertEqual(self.tick('2026-11-11T00:00:01Z', '475', '475', '500'), 'reached_order_sizing')
+
+    def test_nonpositive_basis_is_refused(self):
+        for field in range(3):
+            values = ['500', '500', '500']; values[field] = '0'
+            with self.subTest(field=field):
+                self.setUp()
+                self.assertEqual(self.tick('2026-11-10T00:00:01Z', *values), 'invalid_equity_basis')
 
 
 if __name__ == '__main__':
