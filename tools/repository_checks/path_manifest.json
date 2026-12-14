@@ -480,6 +480,13 @@
    "why": "从已收账的有限诊断原件只读重建独立前向研究请求，供隔离验收（#1239）"
   },
   {
+   "path": "tools/freqai_trial_ledger.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "W7 FreqAI 试验日志逐链计尝试与失败，不只看末态；断链记 UNKNOWN，只读（#1315）"
+  },
+  {
    "path": "tools/engine_upgrade_inventory.py",
    "goal": "G1",
    "owner": "tools",
