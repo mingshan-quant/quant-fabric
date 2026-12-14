@@ -162,9 +162,11 @@ else:raise AssertionError('stale loaded function accepted')
 
 
     def test_unsupported_cpu_frequency_is_unknown_not_a_crash(self):
+        import throughput as T
         import psutil
         for error in (RuntimeError("Darwin unsupported"),SystemError("invalid CPU frequency data")):
-            with self.subTest(error=type(error).__name__),patch.object(psutil,"cpu_percent",return_value=0),patch.object(psutil,"cpu_freq",side_effect=error):
+            # Without a cgroup a hybrid (v1) runner stops at cpu.max before the frequency read.
+            with self.subTest(error=type(error).__name__),patch.object(T,"_cgroup",return_value=None),patch.object(psutil,"cpu_percent",return_value=0),patch.object(psutil,"cpu_freq",side_effect=error):
                 decision=R.execution_guard(self.root)
             self.assertEqual(decision["frequency_mhz"],"UNKNOWN");self.assertEqual(decision["safe_concurrency"],1)
 

@@ -62,6 +62,10 @@ class HistoricalDelisting(unittest.TestCase):
 class NativeRegistered(unittest.TestCase):
     def setUp(self):
         self.tmp = tempfile.TemporaryDirectory(); self.addCleanup(self.tmp.cleanup)
+        # Admission reads the runner's cgroup; a hybrid (v1) host would answer
+        # WAIT_RESOURCE before the engine is reached. Model no cgroup limit.
+        import throughput
+        cgroup = patch.object(throughput, '_cgroup', return_value=None); cgroup.start(); self.addCleanup(cgroup.stop)
         self.base = Path(self.tmp.name).resolve()
         self.root = self.base/'runtime'; (self.root/'state').mkdir(parents=True)
         self.plan = self.base/'plan.json'

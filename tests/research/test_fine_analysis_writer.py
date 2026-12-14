@@ -1,6 +1,10 @@
 """Original writer on synthetic fixture; no live reservation or signed report."""
-import copy,unittest
+import copy,sys,unittest
+from pathlib import Path
 from unittest.mock import patch
+# loop.prepare_fine imports research_item from the runner directory, which the
+# production loop puts on sys.path. Run alone, this file must do the same.
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'core'/'runner'))
 from tests.test_r55_native_fresh_catalogue import FreshCatalogue
 from producer import fine_analysis_bridge as B, fine_analysis_plan_v1 as A, runtime_context_v1 as R
 import loop as L, supply_core as S

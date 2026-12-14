@@ -27,6 +27,11 @@ class NativeFixture(unittest.TestCase):
     def setUp(self):
         self.mode=patch.dict(os.environ,{'QF_NATIVE_TEST_RESIDENT':'0'},clear=False)
         self.mode.start();self.addCleanup(self.mode.stop)
+        # The fixture models a host with no readable cgroup v2 CPU limit, as
+        # test_throughput does. Otherwise the download child reads the runner's
+        # own /sys/fs/cgroup and a hybrid (v1) host fails before any input.
+        import throughput
+        cgroup=patch.object(throughput,'_cgroup',return_value=None);cgroup.start();self.addCleanup(cgroup.stop)
         self.fixture=N1.LocalN1('test_stable_predeclaration_never_becomes_an_executable_job')
         self.fixture.setUp();self.addCleanup(self.fixture.doCleanups)
         self.root=self.fixture.root
