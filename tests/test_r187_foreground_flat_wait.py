@@ -249,7 +249,7 @@ class LocalAndVenueExposure(unittest.TestCase):
 class RootReadonlyReply(unittest.TestCase):
     def test_changed_local_read_repeats_full_gate_source_check_once_only(self):
         h=load('R187_OWNER_HUB_COORDINATE')
-        p=dict(before_post_meta_sha256='a'*64,public={},target_policy={},wait_counts=dict.fromkeys(KEYS,1),
+        p=dict(before_post_meta_sha256='a'*64,m={},public={},target_policy={},wait_counts=dict.fromkeys(KEYS,1),
                venue={'observed_at':datetime.now(timezone.utc).isoformat()})
         with patch.object(h,'prepare_checked',side_effect=[RuntimeError('READONLY_LOCAL_CHANGED_RECHECK'),p])as checked,\
              patch.object(h,'target',return_value=dict(profile_sha256='b'*64,standby_profile_sha256='c'*64)):
@@ -272,7 +272,7 @@ class RootReadonlyReply(unittest.TestCase):
 
     def test_wait_reply_only_after_full_checked_prepare_and_never_on_mutating_mode(self):
         h=load('R187_OWNER_HUB_COORDINATE')
-        p=dict(before_post_meta_sha256='a'*64,public={},target_policy={},wait_counts=dict.fromkeys(KEYS,1),
+        p=dict(before_post_meta_sha256='a'*64,m={},public={},target_policy={},wait_counts=dict.fromkeys(KEYS,1),
                venue={'observed_at':datetime.now(timezone.utc).isoformat()})
         with patch.object(h,'prepare_checked',return_value=p)as checked,patch.object(h,'target',
                 return_value=dict(profile_sha256='b'*64,standby_profile_sha256='c'*64)):
@@ -444,7 +444,7 @@ class OwnerForeground(unittest.TestCase):
 
     def test_actual_root_readonly_reply_can_be_consumed_by_original_foreground(self):
         h=load('R187_OWNER_HUB_COORDINATE')
-        p=dict(before_post_meta_sha256='a'*64,public={},target_policy={},
+        p=dict(before_post_meta_sha256='a'*64,m={},public={},target_policy={},
                venue={'observed_at':datetime.now(timezone.utc).isoformat()},wait_counts=dict.fromkeys(KEYS,1))
         def read(*a,**kw):
             result=h.precheck({},allow_flat_wait=True)

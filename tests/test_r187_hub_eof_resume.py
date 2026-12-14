@@ -119,6 +119,7 @@ class HubEofResume(unittest.TestCase):
                 raise RuntimeError(error)
             with self.subTest(error=error),patch.object(self.h,'load_operator',return_value=g),\
                  patch.object(self.h.sys,'argv',['coordinator','--resume']),patch.object(self.h,'recover_held',return_value=p0),\
+                 patch.object(self.h.sys,'stdin',Mock(fileno=Mock(return_value=0))),\
                  patch.object(self.h,'ready_frame',return_value={'state':'HUB_HELD_READY_FOR_MINI'}),\
                  patch.object(self.h,'read_publication',side_effect=wait_after_intent)as wait,\
                  patch.object(self.h,'api_adopt')as api,patch.object(self.h,'exact_receipt')as receipt,\
