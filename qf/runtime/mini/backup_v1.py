@@ -18,6 +18,10 @@ MINI_GUEST_PHASES = MINI_PHASES+("transfer",)
 MINI_TRANSFER_CHUNK = 16*1048576
 MINI_TRANSFER_SECONDS = 1800
 MINI_TRANSFER_IDENTITY_TIMEOUT = 15
+# Late guest promotion checks may briefly yield to an existing data writer.
+MINI_WRITER_YIELD_SECONDS = 15
+MINI_WRITER_YIELD_ATTEMPTS = 15
+MINI_WRITER_YIELD_PAUSE = 1
 SCHEMA = "qf.mini-backup.v1"
 ALERT_FORMAL_REPOSITORY = "quant-fabric-labs/quant-fabric"
 ALERT_LEGACY_REPOSITORY = "aba415319ming/quant-fabric"
@@ -2185,7 +2189,22 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    state.update(state=name,at_epoch=time.time())
    if reason:state["reason"]=reason
    cas(statepath,wire(state),sha(read_file(statepath,524288)));return state
-  def verify_current(reason,exact=False):
+  writer_yield=dict(deadline=None,left=MINI_WRITER_YIELD_ATTEMPTS)
+  def verify_current(reason,exact=False,yield_writer=False):
+   # Only the late guest checks, after a verified restore and complete transfer, may
+   # wait for an existing data writer; each retry rereads the selector in full.
+   while True:
+    try:return verify_current_once(reason,exact)
+    except Refusal as error:
+     now=time.monotonic()
+     if not yield_writer or error.code!='OTHER_DATA_WRITER':raise
+     if writer_yield['deadline'] is None:writer_yield['deadline']=now+MINI_WRITER_YIELD_SECONDS
+     if writer_yield['left']<=0 or now>=writer_yield['deadline']:raise
+     writer_yield['left']-=1
+     time.sleep(min(MINI_WRITER_YIELD_PAUSE,writer_yield['deadline']-now))
+     # Waking at or past the deadline keeps the original conflict: no further retry or promotion.
+     if time.monotonic()>=writer_yield['deadline']:raise
+  def verify_current_once(reason,exact):
    current=docker.current(selector(plist,allow_stopped=True))
    if not guest_stage or exact:need(current==before,reason)
    else:need(same_guest_data_scope(state['instance'],current,state['guest_restore'].get('paper_model_source')),reason)
@@ -2301,7 +2320,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    need(meta.get("paper_volume")==paper_volume and meta.get("paper_prospective")==prospective,"PAPER_CAPTURE_SCOPE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
    if prospective:need(docker.paper_source(prospective['volume'],before,prospective['cohort'])==prospective_source,"PAPER_VOLUME_CHANGED")
-   verify_current('INSTANCE_CHANGED_CAPTURE')
+   verify_current('INSTANCE_CHANGED_CAPTURE',yield_writer=guest_stage)
    if local_archive==partial:os.rename(partial,captured);fsync_dir(directory)
    if not guest_stage:
     status("CAPTURED")
@@ -2335,7 +2354,10 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
     need(r.returncode==0 and decode(r.stdout)==frozen_members,"PAPER_FROZEN_RESTORE_OWNERS")
     proof["frozen_paper_members_with_verified_owners"]=frozen_members
    if not guest_stage:docker.remove_volume(volume,run);volume_known=False
-   verify_current('INSTANCE_CHANGED_PROMOTE')
+   verify_current('INSTANCE_CHANGED_PROMOTE',yield_writer=guest_stage)
+   # A writer yield may outlast the earlier unsigned check: recheck its original identity.
+   if unsigned_source:need(docker.unsigned_journal_source(unsigned_journal_volume,before,paper_volume,prospective)==unsigned_source,
+     'UNSIGNED_JOURNAL_VOLUME_CHANGED')
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
    if prospective:need(docker.paper_source(prospective['volume'],before,prospective['cohort'])==prospective_source,"PAPER_VOLUME_CHANGED")
    state["last_verified"]=promote(directory,state,proof,state['instance'],index_pin,index,seed,captured_pin)

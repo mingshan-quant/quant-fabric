@@ -2018,8 +2018,41 @@ class Backups(unittest.TestCase):
  def test_adoption_refusal_reuses_only_the_complete_verified_guest_archive(self):
   self.exercise_guest_transfer_late_source_check("WAIT_DEPENDENCY",retained_complete=True)
 
- def exercise_guest_transfer_late_source_check(self,source_conflict,*,retained_complete=False):
+ def test_backup_yields_until_a_brief_research_writer_exits(self):
+  self.exercise_guest_transfer_late_source_check("OTHER_DATA_WRITER",writer="brief")
+
+ def test_backup_yield_rechecks_selector_and_keeps_identity_refusal(self):
+  self.exercise_guest_transfer_late_source_check("OTHER_DATA_WRITER",writer="identity")
+
+ def test_backup_yield_stops_at_another_refusal(self):
+  self.exercise_guest_transfer_late_source_check("OTHER_DATA_WRITER",writer="other")
+
+ def test_backup_yield_budget_is_shared_by_both_checks_then_restart_finishes(self):
+  self.exercise_guest_transfer_late_source_check("OTHER_DATA_WRITER",writer="rejoin")
+
+ def test_backup_yield_oversleep_keeps_conflict_pending_then_original_run_finishes(self):
+  self.exercise_guest_transfer_late_source_check("OTHER_DATA_WRITER",writer="oversleep")
+
+ def test_backup_yield_waking_exactly_at_deadline_keeps_conflict(self):
+  self.exercise_guest_transfer_late_source_check("OTHER_DATA_WRITER",writer="expire")
+
+ def test_backup_yield_interrupt_leaves_no_lock_and_original_run_resumes(self):
+  self.exercise_guest_transfer_late_source_check("OTHER_DATA_WRITER",writer="interrupt")
+
+ def test_unsigned_journal_identity_changed_during_last_yield_is_refused(self):
+  self.exercise_guest_transfer_late_source_check("OTHER_DATA_WRITER",writer="unsigned-swap")
+
+ def test_unsigned_journal_identity_kept_during_last_yield_promotes(self):
+  self.exercise_guest_transfer_late_source_check("OTHER_DATA_WRITER",writer="unsigned-keep")
+
+ def exercise_guest_transfer_late_source_check(self,source_conflict,*,retained_complete=False,writer=None):
   source,runtime,_,cursor,plist,_,_,fake=self.paired()
+  if writer in ("unsigned-swap","unsigned-keep"):
+   # --guest-stage together with --unsigned-journal-volume, as run on the Mini.
+   data_fixture(self.root/"unsigned")
+   fake.unsigned_journal=(self.root/"unsigned",dict(volume="unsigned-vol",created_at="stable-created-time"))
+   real_once=B.once
+   self.enterContext(patch.object(B,"once",lambda *a,**k:real_once(*a,unsigned_journal_volume="unsigned-vol",**k)))
   directory=self.root/"backups";stage=self.root/"staged";stage.mkdir()
   archive=stage/"archive.tar.gz"
   first=B.once(plist,directory,fake)
@@ -2028,6 +2061,36 @@ class Backups(unittest.TestCase):
   lifecycle=[];offsets=[];interrupted=False;volume_unavailable=False
   fail_last_inspect=False;transfer_finished=False
   attempts=[]
+  clock=[0.0];naps=[];plain_rename=os.rename
+  # Frozen contract, written independently of the module: 1s pauses, at most 15 tries within 15s.
+  yield_pause,yield_attempts,yield_seconds=1,15,15
+  other_writer=[dict(Name="data-vol",Destination="/qf/runtime/state",RW=True)]
+  def nap(seconds):
+   naps.append(seconds);clock[0]+=seconds
+   if writer=="interrupt":raise KeyboardInterrupt
+   if writer in ("oversleep","expire"):
+    # The first pause wakes exactly at (expire) or past (oversleep) the shared deadline
+    # just as the research writer exits.
+    clock[0]+=yield_seconds-seconds+(writer=="oversleep");fake.shared.clear();return
+   if writer and len(naps)==2:
+    # The research writer exits; optionally the source or another check changes.
+    fake.shared.clear()
+    if writer=="identity":fake.data_created_at="different_volume"
+    if writer=="other":fake.fail="writer-list"
+   if writer in ("unsigned-swap","unsigned-keep") and len(naps)==3:
+    # The writer that rejoined after capture leaves during the promotion pause;
+    # the unsigned volume keeps its name and may still be replaced (A to B).
+    fake.shared.clear()
+    if writer=="unsigned-swap":fake.unsigned_journal[1]["created_at"]="replacement-time"
+  def rejoin(source,target):
+   plain_rename(source,target)
+   if writer in ("rejoin","unsigned-swap","unsigned-keep") and target==directory/(run+".captured.tar.gz"):fake.shared["e"*64]=other_writer
+  def simulated():
+   stack=contextlib.ExitStack()
+   stack.enter_context(patch.object(B.time,"monotonic",lambda:clock[0]))
+   stack.enter_context(patch.object(B.time,"sleep",nap))
+   stack.enter_context(patch.object(B.os,"rename",side_effect=rejoin))
+   return stack
   def runner(argv,**kwargs):
    nonlocal interrupted,fail_last_inspect,transfer_finished
    code=argv[-1]
@@ -2052,7 +2115,7 @@ class Backups(unittest.TestCase):
    if "qf.backup.purpose=capture" in argv and "proof=capture_guest_archive" in code:
     lifecycle.append("capture")
     with patch.object(B,"core_modules",return_value=(S,F)):
-     return okay(B.capture_guest_archive(source,archive))
+     return okay(B.capture_guest_archive(source,archive,**({"unsigned_journal":fake.unsigned_journal}if fake.unsigned_journal else{})))
    if "qf.backup.purpose=restore" in argv and "proof=restore_guest_archive" in code:
     lifecycle.append("restore")
     self.assertNotIn("--interactive",argv)
@@ -2102,8 +2165,66 @@ class Backups(unittest.TestCase):
    # A crash can leave a tail that was fsynced but not yet checkpointed.
    with (directory/(run+".partial")).open("ab") as out:out.write(b"uncommitted tail")
    with B.snapshot_boundary(runtime,timeout=0):pass
+   if source_conflict=="OTHER_DATA_WRITER":
+    # Before the late promotion checks the existing refusal stays immediate.
+    fake.shared["e"*64]=other_writer
+    unchanged=(directory/"RUN_STATE.json").read_bytes()
+    with simulated(),self.assertRaisesRegex(B.Refusal,"OTHER_DATA_WRITER"):
+     B.once(plist,directory,runner,guest_stage=True)
+    self.assertEqual((naps,(directory/"RUN_STATE.json").read_bytes()),([],unchanged))
+    fake.shared.clear()
    fail_last_inspect=True
-   waiting=B.once(plist,directory,runner,guest_stage=True)
+   with simulated(),(self.assertRaises(KeyboardInterrupt)if writer=="interrupt"else contextlib.nullcontext()):
+    waiting=B.once(plist,directory,runner,guest_stage=True)
+   if writer=="interrupt":
+    # An interrupt mid-yield leaves no boundary lock and the original run resumes.
+    self.assertEqual(B.decode((directory/"RUN_STATE.json").read_bytes())["run_id"],run)
+    with B.snapshot_boundary(runtime,timeout=0):pass
+    fake.shared.clear()
+    waiting=B.once(plist,directory,runner,guest_stage=True)
+   kept=B.decode((directory/"RUN_STATE.json").read_bytes())
+   self.assertEqual((kept["run_id"],[key for key in kept if "yield" in key]),(run,[]))
+   pause=[yield_pause]*2
+   if writer in ("unsigned-swap","unsigned-keep"):
+    self.assertEqual(naps,[yield_pause]*3)
+    if writer=="unsigned-keep":
+     self.assertEqual((waiting["state"],waiting["run_id"]),("VERIFIED",run))
+     self.assertEqual((directory/(run+".tar.gz")).read_bytes(),archive.read_bytes())
+     return
+    # Same name, new identity: refuse and keep the original index, run and verified archive.
+    self.assertEqual((waiting["state"],waiting.get("reason"),waiting["run_id"]),
+     ("INSPECT_REQUIRED","UNSIGNED_JOURNAL_VOLUME_CHANGED",run))
+    self.assertEqual((directory/(run+".captured.tar.gz")).read_bytes(),archive.read_bytes())
+    self.assertFalse((directory/(run+".tar.gz")).exists())
+    self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+    return
+   if writer in ("brief","interrupt"):
+    self.assertEqual((waiting["state"],waiting["run_id"],naps),("VERIFIED",run,pause if writer=="brief" else [yield_pause]))
+    self.assertEqual((directory/(run+".tar.gz")).read_bytes(),archive.read_bytes())
+    return
+   if writer in ("identity","other"):
+    self.assertEqual(naps,pause)
+    self.assertEqual((waiting["state"],waiting.get("reason" if writer=="identity" else "blocked_by")),
+     ("INSPECT_REQUIRED","DATA_VOLUME_CHANGED") if writer=="identity" else ("TRANSFER_PENDING","DATA_WRITER_LIST_UNKNOWN"))
+    self.assertEqual((directory/(run+".partial")).read_bytes(),archive.read_bytes())
+    self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+    return
+   if source_conflict=="OTHER_DATA_WRITER":
+    self.assertTrue(len(naps)<=yield_attempts and sum(naps)<=yield_seconds)
+    self.assertGreater(len(naps),2 if writer=="rejoin" else 0)
+   else:self.assertEqual(naps,[])
+   if writer in ("rejoin","oversleep","expire"):
+    self.assertEqual((waiting["state"],waiting["run_id"],waiting.get("blocked_by")),("TRANSFER_PENDING",run,"OTHER_DATA_WRITER"))
+    if writer=="rejoin":self.assertTrue((directory/(run+".captured.tar.gz")).is_file())
+    else:
+     # Waking at or past the deadline neither retries nor promotes although the writer left.
+     self.assertEqual((naps,(directory/(run+".partial")).read_bytes()),([yield_pause],archive.read_bytes()))
+    self.assertEqual((directory/"LATEST_VERIFIED.json").read_bytes(),old)
+    fake.shared.clear()
+    restarted=B.once(plist,directory,runner,guest_stage=True)
+    self.assertEqual((restarted["state"],restarted["run_id"]),("VERIFIED",run))
+    self.assertEqual((directory/(run+".tar.gz")).read_bytes(),archive.read_bytes())
+    return
    self.assertEqual((waiting['state'],waiting.get('reason'),waiting.get('blocked_by'),waiting['received_bytes']),
                     ('TRANSFER_PENDING',None,source_conflict,archive.stat().st_size))
    fake.shared.clear()
