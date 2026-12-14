@@ -13,8 +13,8 @@ import sqlite3
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
-import test_r40_ordinary_account_bridge as bridge  # noqa: E402
-from executor.account_native_client import MINI_PAPER_PROFILE, Blocked  # noqa: E402
+import test_r40_ordinary_account_bridge as bridge
+from executor.account_native_client import MINI_PAPER_PROFILE, Blocked
 
 PAIR = bridge.PAIR
 
@@ -57,7 +57,7 @@ class CancelReturnBranches(bridge.OrdinaryBridge):
     def test_replay_over_a_changed_receipt_stops(self):
         oid = self.pending_entry()
         self.exchange.cancel_order(oid, PAIR)
-        (key, raw), = self.proof()
+        (_, raw), = self.proof()
         stored = json.loads(raw)
         for field, value in (('signal_at', '2026-10-24T00:00:59Z'), ('package_sha256', 'f' * 64)):
             with self.subTest(field=field):
