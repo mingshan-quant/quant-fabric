@@ -270,6 +270,13 @@
    "why": "任务领取改为持久请求 ID 单写租约（§13）"
   },
   {
+   "path": "tools/research_promotion_shadow.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "按晋级标准 v1 给细筛请求出影子结论与拒因分布，只读不改资格（#1239 第 1 项）"
+  },
+  {
    "path": "tools/account_flow_source.py",
    "goal": "G1",
    "owner": "qf",
