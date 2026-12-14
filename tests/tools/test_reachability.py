@@ -1,4 +1,5 @@
 """Reachability report on a small committed tree (#1190)."""
+import hashlib
 import json
 from pathlib import Path
 import subprocess
@@ -32,6 +33,19 @@ TREE = {
     "deploy/paper.json": '{"strategy": "QFPaperStrategy"}\n',
     "pkg/by_class_name.py": "class QFPaperStrategy:\n    pass\n",
 }
+
+
+def build(tree):
+    tmp = tempfile.TemporaryDirectory()
+    root = Path(tmp.name)
+    for name, text in tree.items():
+        (root / name).parent.mkdir(parents=True, exist_ok=True)
+        (root / name).write_text(text)
+    run = lambda *a: subprocess.run(["git", "-C", str(root), *a], check=True, capture_output=True)
+    run("init", "-q")
+    run("add", "-A")
+    run("-c", "user.name=t", "-c", "user.email=t@example.invalid", "commit", "-qm", "t")
+    return tmp
 
 
 class Reachability(unittest.TestCase):
@@ -72,6 +86,55 @@ class Reachability(unittest.TestCase):
     def test_bad_commit_is_an_input_error(self):
         code = reachability.main(["--root", self.tmp.name, "--commit", "0" * 40])
         self.assertEqual(code, 2)
+
+
+class FirstScreen(unittest.TestCase):
+    """#1220 stage B: every tracked path gets one row with its digest, class and evidence."""
+    EXTRA = {
+        "pkg/scan.py": "import os\nNAMES = os.listdir('fixtures')\n",
+        "deploy/scan.sh": "python pkg/scan.py\n",
+        "data/fixtures/sample.json": "{}\n",
+        "third_party/LICENSE": "MIT\n",
+        "tools/repository_checks/path_manifest.json": json.dumps({"entries": [
+            {"path": "old/", "goal": "G1", "owner": "qf", "status": "keep"},
+            {"path": "pkg/", "goal": "G1", "owner": "pkg", "status": "keep"}]}),
+    }
+
+    def setUp(self):
+        self.tmp = build(TREE | self.EXTRA)
+        self.result = reachability.inventory(self.tmp.name)
+        self.rows = {r["path"]: r for r in self.result["paths"]}
+
+    def tearDown(self):
+        self.tmp.cleanup()
+
+    def test_every_path_has_one_row_and_classes_add_up(self):
+        r = self.result
+        self.assertEqual(len(r["paths"]), r["files"])
+        self.assertEqual(sum(r["classes"].values()), r["files"])
+        self.assertEqual(sorted(self.rows), sorted(TREE | self.EXTRA))
+        row = self.rows["pkg/helper.py"]
+        self.assertEqual(row["sha256"], hashlib.sha256(b"VALUE = 1\n").hexdigest())
+        self.assertEqual(row["class"], "reached")
+        self.assertEqual(row["entry"]["kind"], "live")
+        self.assertEqual(row["reader_sample"], ["pkg/alive.py"])
+        self.assertEqual(row["test_sample"], ["tests/test_alive.py"])
+
+    def test_dead_code_is_unreached_but_a_scanned_data_file_is_undecided(self):
+        self.assertEqual(self.rows["pkg/orphan.py"]["class"], "unreached")
+        data = self.rows["data/fixtures/sample.json"]
+        self.assertEqual(data["class"], "undecided")
+        self.assertIn("directory_named_in_code:fixtures", data["gaps"])
+
+    def test_gaps_manifest_by_old_name_and_manual_review(self):
+        self.assertIn("test_only", self.rows["pkg/only_tested.py"]["gaps"])
+        self.assertIn("no_test", self.rows["pkg/scan.py"]["gaps"])
+        self.assertIn("test_without_active_target", self.rows["tests/test_only.py"]["gaps"])
+        self.assertEqual(self.rows["pkg/renamed.py"]["manifest"]["path"], "old/")
+        self.assertIn("no_manifest_entry", self.rows["data/fixtures/sample.json"]["gaps"])
+        self.assertEqual(self.rows["third_party/LICENSE"]["manual_review"], ["licence"])
+        # a test that names a script by path counts as testing it
+        self.assertEqual(self.rows["pkg/loaded.py"]["test_sample"], ["tests/test_loader.py"])
 
 
 if __name__ == "__main__":
