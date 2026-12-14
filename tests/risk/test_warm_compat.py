@@ -94,6 +94,11 @@ class WarmFixture(F.StartingView):
                 if modify:modify(c)
 
 # Keep only new tests, not inherited v1 expectations on an intentionally v2 setup.
+# __unittest_skip__ alone never excluded them; they run in their own file from a STARTING
+# row, while setUp here makes the row UNVERIFIED, so four failed by construction (#1194).
+for _name in [n for n in vars(F.StartingView) if n.startswith('test_')]:
+    setattr(WarmFixture,_name,None)
+
 class WarmHealth(WarmFixture):
     def test_new_execution_and_controller_are_distinct_and_worker_offer_stays_execution(self):
         self.status('RUNNING');self.t.provider.warm_ref['row']['status']='UNVERIFIED'
