@@ -72,6 +72,14 @@ class PathManifestTest(unittest.TestCase):
         self.assertEqual(r["unlisted"], ["b.md"])
         self.assertEqual(r["dangling"], ["gone/"])
 
+    def test_module_loaded_by_class_name_is_referenced(self):
+        # #1333: a paper config picks its strategy by class name, never by module stem.
+        d = self.repo({"p/paper_strategy.py": "class QFFrozenPaper:\n    pass\n",
+                       "p/paper_config.json": '{"strategy": "QFFrozenPaper"}\n',
+                       "p/lonely.py": "class Lonely1:\n    pass\nclass Short:\n    pass\n",
+                       "p/notes.md": "Short\n"}, ["p/"])
+        self.assertEqual(M.report(d, "m.json")["unreferenced"], ["p/lonely.py"])
+
     def test_unreferenced_module_and_expiry(self):
         d = self.repo({"a/x.py": "import y\n", "a/y.py": "", "a/orphan.py": ""}, ["a/"], review_by="2000-01-01")
         r = M.report(d, "m.json", today=datetime.date(2026, 12, 10))
