@@ -1,0 +1,7 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "module": "qf/research/expression/renderer_research_v1.py",
+  "tests": ["tests/research/test_expression_renderer_original.py"],
+  "evidence": "#1218 Main 7684977542, 7701196840, 7701466187. The template ts_std centres every window on the column's first finite value, so rows before the window move its bytes. _FIXED_STD sums each window in row order from its own first row and is bit-equal to Main's one-window diagnostic (alpha_factory.ts_std on x[end-d:end]) on random, NaN, inf, flat and short inputs; on base the new tests fail because _FIXED_STD and std_window_template are missing. The derived fourth template is refused until Main pins its SHA from the Mini-held original bytes. The original, fixed and nested identities, TOL and the coarse screen are unchanged. No SDK, receipt, qualification or trading claim."
+}
