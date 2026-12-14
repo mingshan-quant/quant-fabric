@@ -466,6 +466,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/maker_fill_replay.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "#1335 gap 3: offline 1-minute replay of post-only entry fill rate and adverse selection versus taker; changes no order type"
+  },
+  {
    "path": "tools/export_fine_analysis.py",
    "goal": "G1",
    "owner": "tools",
