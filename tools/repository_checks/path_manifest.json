@@ -466,6 +466,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/fee_maker_share.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "按成交原件拆挂单与吃单的名义额和手续费，给全挂单节省上界，非美元佣金记 UNKNOWN（#1265）"
+  },
+  {
    "path": "tools/export_fine_analysis.py",
    "goal": "G1",
    "owner": "tools",
