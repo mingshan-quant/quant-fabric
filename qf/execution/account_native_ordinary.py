@@ -1474,6 +1474,7 @@ _FROZEN_PANEL_REUSE_SOURCES = frozenset({
 # These verified adapters read unmodified copies of the same closed
 # panel, in provider order. Keep this list independent of future join users.
 _FORWARD_PANEL_SOURCES = frozenset({
+    '22d4a1168e245e9cfdd64e0a364ee27dd29b428bc15bd66e622b7ae3c834ed7a',
     'f19da7f682639853674478cc6a7051515758b138a10327d9b1c78aa5cf9e905c',
     'c1c1203606d87490c8518564e9dbe771de4ae38139bf2720024f47bc8016cfff',
     '1ca54293207507d5baaefb3b9cdf5d72d5be06ad9a369c0eaf44050b6da658df',

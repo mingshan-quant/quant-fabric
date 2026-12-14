@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "qf/execution/account_native_ordinary.py",
+  "kind": "equivalence",
+  "data": {
+    "method": "replay",
+    "window": "Reuse the W8 TEST revision and fixed prior ledger with 16 members and 336 closed hours per pair on Freqtrade 2026.11 arm64. Alternate arm order across nine final candle open times in epoch milliseconds [1768431600000,1769036400000,1769641200000,1770246000000,1770850800000,1771455600000,1772056800000,1772060400000,1772064000000]. For source 22d4a1168e245e9cfdd64e0a364ee27dd29b428bc15bd66e622b7ae3c834ed7a at the eighth point, rotate and restore whole histories, repeat as exit only, then omit each pair or its last panel row separately."
+  },
+  "evidence": "Against beaddc53a75ec18baa292ca78224dfa2a25c494c both arms matched all 3510 panel scores bit for bit, 4320 pair signals including exits, nine decisions and nine net targets on Mini. Both reproduced the same 138 preexisting cross-architecture score differences in two other members. Rotation changed 15 pair signals identically. All 30 missing pairs were rejected. All 900 missing-row outputs were neutral. Offline equivalence only. Replay index SHA-256 fadb8f56eb1feba63bbdf64edd2ec0c3bf3f317c2617da37a7e52de6739156ef at https://github.com/quant-fabric-labs/quant-fabric/issues/1167#issuecomment-7685615475."
+}
