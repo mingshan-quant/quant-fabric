@@ -119,7 +119,7 @@ class Races(unittest.TestCase):
 
         def create(*args):
             self.api.creates += 1
-            raise InvalidOrder('binance {"code":%d,"msg":"synthetic rejection"}' % code)
+            raise InvalidOrder(f'binance {{"code":{code},"msg":"synthetic rejection"}}')
         self.j.create = create
 
     def test_definite_rejection_whose_order_exists_returns_that_order_and_writes_no_proof(self):
