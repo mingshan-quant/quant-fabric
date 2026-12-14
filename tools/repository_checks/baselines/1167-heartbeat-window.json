@@ -1,0 +1,8 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "tests": [
+    "tests/execution/test_native_supervisor.py"
+  ],
+  "evidence": "#1167 F-1. Base 2203e312a46a3e16c1554d9b05fceb9e96fc4c04 drops live_rule_revision_sha256 when the Worker heartbeat of a slow hourly round is 30-90 s old, so that hour has no rule inputs (Hub 12/14: 7 of 18 windows without net targets). Head keeps the gate UNVERIFIED and every other downstream state as base, and retains only the rule pin and exit scope under the conditions in _slow_round_rule_pin; Root re-checks the same-generation decision, validation and deadline right before each pricing, result, offer and gate write. Old-layout view of base with the head test file: HeartbeatWindow 3 tests (1 failure, 2 errors), HeartbeatRulePin 11 (1 failure, 12 errors; test_slow_round_stays_unverified_but_keeps_the_rule_pin raises KeyError 'live_rule_revision_sha256' on base), RootEndorsedTargetDeadline 3 (9 errors), RootPricingEndorsement 6 (18 errors), AtomicBeforeReplace 1 (1 error); WorkerReadsRetainedPin passes on both as a guard. Head: all 25 pass. Cross-family pre-merge review: Mac mini Codex CLI thread 01a27416-4da5-7a20-8586-1bfdd1ec571e round 11 GO on code head 37b44fe5939fc65bcc15bf98536ef2423b383e39. No return claim."
+}
