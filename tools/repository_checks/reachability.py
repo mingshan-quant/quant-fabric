@@ -1,6 +1,7 @@
 """Reachability report: which tracked files a live entry point can reach (#1190).
 
-Edges come from Python imports, path literals and bare file names, matched against
+Edges come from Python imports, path literals, bare file names and quoted class names
+(a config that loads a strategy by class), matched against
 both the physical path and the old name in deploy/layout_map.json. A path that matches more
 than one file links to all of them, so a mistake keeps a file rather than drops it.
 
@@ -25,6 +26,7 @@ TEXT = (".py", ".sh", ".yml", ".yaml", ".json", ".md", ".service", ".conf", ".to
 TOKEN = re.compile(r"[A-Za-z0-9_.\-/]*[A-Za-z0-9_\-]/[A-Za-z0-9_.\-/]+")
 FILENAME = re.compile(r"(?<![\w./-])[A-Za-z0-9_][A-Za-z0-9_.\-]*\.(?:py|json|sh|md|ya?ml|sql|toml|txt|conf|service)\b")
 STRENGTH = ("live", "manual", "test")
+QUOTED_NAME = re.compile(r"""["']([A-Za-z_][A-Za-z0-9_]{5,})["']""")  # a class loaded by name
 
 
 def tracked(root, commit):
@@ -140,6 +142,7 @@ def report(root, commit="HEAD"):
         renames = {r["to"]: r["from"] for r in layout["rules"] if r["to"] in present}
     index = Index(files, renames)
     edges, mains = {}, set()
+    defined, quoted = defaultdict(set), {}   # class name -> files; strings each file holds
     for f in files:
         if not f.endswith(TEXT) or f == LAYOUT:
             edges[f] = set()
@@ -153,18 +156,33 @@ def report(root, commit="HEAD"):
         out = set()
         if f.endswith(".py"):
             names, literals, main = imports(text)
+            quoted[f] = literals
+            try:
+                classes_in = [n.name for n in ast.parse(text).body if isinstance(n, ast.ClassDef)]
+            except (SyntaxError, ValueError):
+                classes_in = []
+            for name in classes_in:
+                if len(name) >= 6:              # shorter names are too common to prove a load
+                    defined[name].add(f)
             if main:
                 mains.add(f)
             for name in names:
                 out |= index.module(name)
             for value in literals:
                 out |= index.literal(value)
+        if code and not f.endswith(".py"):
+            quoted[f] = set(QUOTED_NAME.findall(text))
         for token in TOKEN.findall(text):
             out |= index.path(token, code)
         for name in FILENAME.findall(text):      # "matches x_v1.schema.json" in a docstring
             out |= index.base.get(name, set())
         out.discard(f)
         edges[f] = out
+    # A config or module can load a strategy or model by its class name alone (#1333):
+    # freqtrade's "strategy": "QFFrozen4hPaper" never names the module that defines it.
+    for f, values in quoted.items():
+        for value in values & defined.keys():
+            edges[f] |= defined[value] - {f}
     consumers = set()
     for manifest in (m for m in MANIFESTS if m in present):
         for entry in json.loads(blob(root, commit, manifest)).get("entries", []):
