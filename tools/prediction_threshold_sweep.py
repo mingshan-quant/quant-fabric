@@ -15,8 +15,10 @@ reads frozen rows only and changes no strategy, threshold or verdict.
 
 The fit uses only rows whose label had matured by the cut (t + horizon <= cut);
 rows whose label matures after the cut are held out and counted. Each result
-carries its parameters, the digest of its input and of this file bound together
-with them in run_sha256, the number of
+carries its parameters, the digest of its input, of this file and of the
+calibrator it fits with (net_edge and its minimum sample count), all bound
+together in run_sha256; cost multiples are keyed canonically and a repeated
+multiple is refused; the number of
 arms judged on the test part (the trial denominator for any pick among them),
 every arm's mean at twice the stated cost, and which arms never traded.
 """
@@ -40,11 +42,29 @@ def _net_edge():
             spec = importlib.util.spec_from_file_location('qf_net_edge_for_sweep', path)
             module = importlib.util.module_from_spec(spec)
             spec.loader.exec_module(module)
-            return module
+            return module, path
     raise ImportError('net_edge.py not found')
 
 
-N = _net_edge()
+N, _NET_EDGE_PATH = _net_edge()
+
+
+def calibration_dependency():
+    """What the fit depends on besides this file: the calibrator's code and its sample floor."""
+    return dict(module=_NET_EDGE_PATH.relative_to(_ROOT).as_posix(),
+                net_edge_sha256=hashlib.sha256(_NET_EDGE_PATH.read_bytes()).hexdigest(),
+                min_calibration_samples=N.MIN_CALIBRATION_SAMPLES)
+
+
+def multiple_keys(multiples):
+    """One canonical key per cost multiple; the same value twice is refused, not counted as another arm."""
+    _need(type(multiples) in (list, tuple) and multiples, 'param_multiples')
+    keys = []
+    for k in multiples:
+        _need(type(k) in (int, float) and type(k) is not bool and math.isfinite(k) and k > 0, 'param_multiples')
+        keys.append(format(Decimal(repr(float(k))).normalize(), 'f'))
+    _need(len(set(keys)) == len(keys), 'param_multiples_duplicate')
+    return keys
 
 
 class SweepError(ValueError):
@@ -98,7 +118,8 @@ def input_sha256(rows):
 def _receipt(out, rows, multiples, params):
     arms = dict(raw_breakeven=out['raw_breakeven'], **{'calibrated_' + k: v for k, v in out['calibrated'].items()})
     untriggered = sorted(name for name, arm in arms.items() if not arm['n'])
-    digests = dict(input_sha256=input_sha256(rows), tool_sha256=hashlib.sha256(_HERE.read_bytes()).hexdigest())
+    digests = dict(input_sha256=input_sha256(rows), tool_sha256=hashlib.sha256(_HERE.read_bytes()).hexdigest(),
+                   calibration_dependency=calibration_dependency())
     out.update(params=params, **digests,
                run_sha256=hashlib.sha256(json.dumps(dict(params=params, **digests), sort_keys=True,
                                                     separators=(',', ':')).encode()).hexdigest(),
@@ -119,7 +140,8 @@ def sweep(rows, *, cost, horizon_ms, split=0.5, multiples=(1, 1.5, 2, 3), trials
     _need(type(split) in (int, float) and 0 < split < 1, 'param_split')
     _need(type(horizon_ms) is int and horizon_ms > 0, 'param_horizon')
     _need(type(trials_total) is int and trials_total >= 1, 'param_trials_total')
-    params = dict(cost=cost, split=split, horizon_ms=horizon_ms, multiples=[float(k) for k in multiples],
+    keys = multiple_keys(multiples)
+    params = dict(cost=cost, split=split, horizon_ms=horizon_ms, multiples=keys,
                   trials_total=trials_total)
     data = _rows(rows)
     times = sorted({t for t, *_ in data})
@@ -147,16 +169,16 @@ def sweep(rows, *, cost, horizon_ms, split=0.5, multiples=(1, 1.5, 2, 3), trials
     out['calibration'] = dict(status='FITTED', a=a, b=b, n=n)
     if b <= 0:
         out['calibration']['status'] = 'SLOPE_NOT_POSITIVE_NO_CALIBRATED_TRADE'
-        out['calibrated'] = {str(k): _arm([], cost) for k in multiples}
+        out['calibrated'] = {key: _arm([], cost) for key in keys}
         return _receipt(out, rows, multiples, params)
     out['calibrated'] = {}
-    for k in multiples:
+    for key, k in zip(keys, multiples):
         trades = []
         for _t, _p, p, y in test:
             expected = a + b * p
             if abs(expected) > k * cost:
                 trades.append(math.copysign(1, expected) * y)
-        out['calibrated'][str(k)] = _arm(trades, cost)
+        out['calibrated'][key] = _arm(trades, cost)
     return _receipt(out, rows, multiples, params)
 
 

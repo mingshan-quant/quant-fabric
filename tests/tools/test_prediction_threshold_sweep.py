@@ -7,6 +7,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from unittest import mock
 
 ROOT = next(path for path in Path(__file__).resolve().parents if (path / "AGENTS.md").is_file())
 spec = importlib.util.spec_from_file_location('sweep', ROOT / 'tools/prediction_threshold_sweep.py')
@@ -187,7 +188,7 @@ class ReviewCalibration(unittest.TestCase):
         data = hourly()
         base = self.run4h(data)
         self.assertEqual(base['params'], dict(cost=COST, split=0.5, horizon_ms=4 * HOUR,
-                                              multiples=[1.0, 1.5, 2.0, 3.0], trials_total=1))
+                                              multiples=['1', '1.5', '2', '3'], trials_total=1))
         self.assertEqual((base['sample']['first_ms'], base['sample']['last_ms']), (T0, T0 + 79 * HOUR))
         dearer = S.sweep(data, cost=3 * COST, horizon_ms=4 * HOUR)
         self.assertEqual((dearer['input_sha256'], dearer['tool_sha256']), (base['input_sha256'], base['tool_sha256']))
@@ -200,6 +201,36 @@ class ReviewCalibration(unittest.TestCase):
                            (dict(trials_total=0), 'param_trials_total'), (dict(trials_total=True), 'param_trials_total')):
             with self.subTest(kw), self.assertRaisesRegex(S.SweepError, reason):
                 S.sweep(data, **dict(dict(cost=COST, horizon_ms=4 * HOUR), **kw))
+
+
+class ReviewDenominator(unittest.TestCase):
+    """Second replay on #1335: one arm per distinct multiple, and the calibrator itself is bound."""
+
+    def test_a_repeated_multiple_is_refused_not_counted_as_another_arm(self):
+        data = hourly()
+        got = S.sweep(data, cost=COST, horizon_ms=4 * HOUR, multiples=(1, 1.5, 2.0))
+        self.assertEqual(list(got['calibrated']), ['1', '1.5', '2'])
+        self.assertEqual(got['trials']['arms_judged_on_test'], 4)
+        for multiples in ((1, 1), (1, 1.0), (2.0, 2)):
+            with self.subTest(multiples=multiples), self.assertRaisesRegex(S.SweepError, 'param_multiples_duplicate'):
+                S.sweep(data, cost=COST, horizon_ms=4 * HOUR, multiples=multiples)
+        for multiples in ((), (0,), (True,), (float('nan'),), (-1,), '12'):
+            with self.subTest(multiples=multiples), self.assertRaisesRegex(S.SweepError, 'param_multiples$'):
+                S.sweep(data, cost=COST, horizon_ms=4 * HOUR, multiples=multiples)
+
+    def test_the_calibrator_and_its_sample_floor_are_bound_to_the_run(self):
+        data = hourly()
+        base = S.sweep(data, cost=COST, horizon_ms=4 * HOUR)
+        dep = base['calibration_dependency']
+        self.assertEqual(dep['min_calibration_samples'], 30)
+        self.assertEqual(dep['net_edge_sha256'], __import__('hashlib').sha256(
+            (ROOT / dep['module']).read_bytes()).hexdigest())
+        with mock.patch.object(S.N, 'MIN_CALIBRATION_SAMPLES', 38):
+            higher = S.sweep(data, cost=COST, horizon_ms=4 * HOUR)
+        self.assertEqual(higher['calibration']['status'], 'UNAVAILABLE')
+        self.assertEqual(higher['calibration_dependency']['min_calibration_samples'], 38)
+        self.assertEqual((higher['input_sha256'], higher['tool_sha256']), (base['input_sha256'], base['tool_sha256']))
+        self.assertNotEqual(higher['run_sha256'], base['run_sha256'])
 
 
 if __name__ == '__main__':
