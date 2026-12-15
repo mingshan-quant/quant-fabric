@@ -112,6 +112,20 @@ class ApplyFlows(unittest.TestCase):
         self.gate.apply_external_flows([flow(3, ms(at(60)) + 60_001, '100')], through_ms=ms(at(175)), equity='1050')
         self.assertEqual(self.unbound_peak(), Decimal('1105.26'))
 
+    def test_a_transfer_exactly_one_minute_before_its_anchor_read_is_bound(self):
+        # The anchor's wallet clock (30 s) does not hold the transfer, but it was
+        # read at 120 s: the distance counts in both directions.
+        self.observe('1000', when=at(0))
+        self.observe('1000', when=at(120), wallet=at(30))
+        self.gate.apply_external_flows([flow(15, ms(at(120)) - 60_000, '100')], through_ms=ms(at(175)), equity='1050')
+        self.assertIsNone(self.unbound_peak())
+
+    def test_a_transfer_just_over_one_minute_before_its_anchor_read_is_unbound(self):
+        self.observe('1000', when=at(0))
+        self.observe('1000', when=at(120), wallet=at(30))
+        self.gate.apply_external_flows([flow(16, ms(at(120)) - 60_001, '100')], through_ms=ms(at(175)), equity='1050')
+        self.assertEqual(self.unbound_peak(), Decimal('1105.26'))
+
     def test_a_gap_transfer_at_the_anchor_read_time_keeps_the_batch_bound(self):
         # The anchor's wallet clock (30 s) shows it does not hold the 60 s
         # transfer yet, so that transfer is exact, not trading in between.
