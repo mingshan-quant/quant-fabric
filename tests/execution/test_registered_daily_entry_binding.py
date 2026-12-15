@@ -124,6 +124,9 @@ class RegisteredEntry(unittest.TestCase):
             self.refused(self.case(slot=SLOT - timedelta(days=1)))
         with self.subTest('other client'):
             self.refused(self.case(client_id='qf-dp-' + '0' * 24))
+        with self.subTest('same day, not the configured time'):
+            # Same business day, so the client still matches; only the slot time differs.
+            self.refused(self.case(slot=SLOT + timedelta(seconds=1)))
         with self.subTest('before the slot'):
             self.refused(self.case(now=SLOT - timedelta(seconds=1)))
         with self.subTest('command for the next slot'):
