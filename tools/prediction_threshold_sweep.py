@@ -12,8 +12,13 @@ clears k times the round-trip cost.
 Per trade net = sign * realized - cost. Rows of one horizon overlap when the
 horizon is longer than the row spacing, so stderr is a floor, not a test. It
 reads frozen rows only and changes no strategy, threshold or verdict.
+
+Each result carries the digest of its input and of this file, the number of
+arms judged on the test part (the trial denominator for any pick among them),
+every arm's mean at twice the stated cost, and which arms never traded.
 """
 import argparse
+import hashlib
 import importlib.util
 import json
 import math
@@ -72,13 +77,30 @@ def _rows(rows):
     return sorted(out)
 
 
-def _arm(trades):
-    n = len(trades)
+def _arm(gross, cost):
+    n = len(gross)
     if not n:
-        return dict(n=0, mean_net=None, total_net=None, stderr_floor=None)
+        return dict(n=0, mean_net=None, total_net=None, stderr_floor=None, mean_net_at_double_cost=None)
+    trades = [g - cost for g in gross]
     mean = sum(trades) / n
     sd = math.sqrt(sum((v - mean) ** 2 for v in trades) / (n - 1)) if n > 1 else None
-    return dict(n=n, mean_net=mean, total_net=sum(trades), stderr_floor=sd / math.sqrt(n) if sd else None)
+    return dict(n=n, mean_net=mean, total_net=sum(trades), stderr_floor=sd / math.sqrt(n) if sd else None,
+                mean_net_at_double_cost=mean - cost)
+
+
+def input_sha256(rows):
+    return hashlib.sha256(json.dumps(rows, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
+def _receipt(out, rows, multiples):
+    arms = dict(raw_breakeven=out['raw_breakeven'], **{'calibrated_' + k: v for k, v in out['calibrated'].items()})
+    untriggered = sorted(name for name, arm in arms.items() if not arm['n'])
+    out.update(input_sha256=input_sha256(rows), tool_sha256=hashlib.sha256(_HERE.read_bytes()).hexdigest(),
+               trials=dict(arms_judged_on_test=len(arms), calibrated_multiples_asked=len(multiples),
+                           note='picking the best arm afterwards is one pick out of arms_judged_on_test'),
+               evidence=dict(status='NO_TRIGGER' if len(untriggered) == len(arms) else 'MEASURED',
+                             untriggered_arms=untriggered, calibration=out['calibration']['status']))
+    return out
 
 
 def sweep(rows, *, cost, split=0.5, multiples=(1, 1.5, 2, 3)):
@@ -94,28 +116,28 @@ def sweep(rows, *, cost, split=0.5, multiples=(1, 1.5, 2, 3)):
     out = dict(schema=SCHEMA, cost=cost, split_at_ms=cut, fit_rows=len(fit), test_rows=len(test),
                kind='TEST_PART_ONLY_OVERLAPPING_LABELS_STDERR_IS_A_FLOOR')
     # The current rule: raw |pred| above the round-trip cost, sign of pred.
-    out['raw_breakeven'] = _arm([math.copysign(1, p) * y - cost for _t, _p, p, y in test if abs(p) > cost])
+    out['raw_breakeven'] = _arm([math.copysign(1, p) * y for _t, _p, p, y in test if abs(p) > cost], cost)
     try:
         a, b, n = N.calibrate_linear([Decimal(repr(p)) for _t, _p, p, _y in fit],
                                      [Decimal(repr(y)) for _t, _p, _x, y in fit])
     except ValueError as exc:
         out.update(calibration=dict(status='UNAVAILABLE', reason=str(exc)), calibrated={})
-        return out
+        return _receipt(out, rows, multiples)
     a, b = float(a), float(b)
     out['calibration'] = dict(status='FITTED', a=a, b=b, n=n)
     if b <= 0:
         out['calibration']['status'] = 'SLOPE_NOT_POSITIVE_NO_CALIBRATED_TRADE'
-        out['calibrated'] = {str(k): _arm([]) for k in multiples}
-        return out
+        out['calibrated'] = {str(k): _arm([], cost) for k in multiples}
+        return _receipt(out, rows, multiples)
     out['calibrated'] = {}
     for k in multiples:
         trades = []
         for _t, _p, p, y in test:
             expected = a + b * p
             if abs(expected) > k * cost:
-                trades.append(math.copysign(1, expected) * y - cost)
-        out['calibrated'][str(k)] = _arm(trades)
-    return out
+                trades.append(math.copysign(1, expected) * y)
+        out['calibrated'][str(k)] = _arm(trades, cost)
+    return _receipt(out, rows, multiples)
 
 
 def main(argv=None):

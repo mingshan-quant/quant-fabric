@@ -89,5 +89,40 @@ class Sweep(unittest.TestCase):
         self.assertEqual(json.loads(out.stdout), json.loads(json.dumps(S.sweep(data, cost=COST))))
 
 
+
+class Receipt(unittest.TestCase):
+    """What a recomputation on the research host must reproduce: pass, refuse, missing evidence."""
+
+    def test_qualifying_run_is_reproducible_and_charged_twice(self):
+        base = rows()
+        got, again = S.sweep(base, cost=COST), S.sweep([dict(r) for r in base], cost=COST)
+        self.assertEqual(got, again)
+        self.assertEqual(got['input_sha256'], S.input_sha256(base))
+        self.assertEqual(got['tool_sha256'], __import__('hashlib').sha256(
+            (ROOT / 'tools/prediction_threshold_sweep.py').read_bytes()).hexdigest())
+        self.assertEqual(got['trials']['arms_judged_on_test'], 5)
+        self.assertEqual(got['evidence'], {'status': 'MEASURED', 'untriggered_arms': [], 'calibration': 'FITTED'})
+        for arm in [got['raw_breakeven'], *got['calibrated'].values()]:
+            self.assertAlmostEqual(arm['mean_net_at_double_cost'], arm['mean_net'] - COST)
+        changed = [dict(r) for r in base]
+        changed[0]['realized'] += 1e-9
+        self.assertNotEqual(S.sweep(changed, cost=COST)['input_sha256'], got['input_sha256'])
+
+    def test_refused_inputs_produce_no_result(self):
+        dup = rows(10) + rows(10)[:1]
+        for bad, reason in ((dup, 'row_duplicate'), ([], 'rows_empty'),
+                            ([dict(t_ms=T0, pair='X', pred='nan', realized=0.0)], 'row_pred')):
+            with self.subTest(reason=reason), self.assertRaisesRegex(S.SweepError, reason):
+                S.sweep(bad, cost=COST)
+
+    def test_missing_evidence_is_named_not_zero(self):
+        inverted = S.sweep(rows(slope_sign=-1), cost=COST)
+        self.assertEqual(inverted['evidence']['untriggered_arms'], ['calibrated_1', 'calibrated_1.5',
+                                                                    'calibrated_2', 'calibrated_3'])
+        quiet = S.sweep([dict(r, pred=0.0) for r in rows(40)], cost=COST)
+        self.assertEqual(quiet['evidence']['status'], 'NO_TRIGGER')
+        self.assertEqual(quiet['evidence']['untriggered_arms'], ['raw_breakeven'])
+        self.assertIsNone(quiet['raw_breakeven']['mean_net_at_double_cost'])
+
 if __name__ == '__main__':
     unittest.main()
