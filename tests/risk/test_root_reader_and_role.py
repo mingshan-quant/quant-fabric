@@ -1,14 +1,14 @@
 """Root opens worker SQLite only read-only and runs only as the TEST bridge.
 
 connect_ro opens a database for Root only when its path is already resolved,
-it is a regular file with one link, owned by the given owner and writable
-by nobody else, and then only read-only.  native_time takes only text and
-gives UTC.  retained_scope names a run's account from its own scope, or for
-the two pinned legacy runs only from their exact record bytes.
-account_state_packages yields the packages of other started runs of the
-same account.  NativeAccountRoot itself starts only for a DRYRUN TEST
-bridge run in its own role.  Synthetic files and records only; no key,
-network or order.
+it is a regular file with one link, owned by the given owner and writable by
+nobody else, and then opens the file itself read-only. native_time takes
+only text and gives a UTC value with a zero offset. retained_scope names a
+run's account from its own scope, or for the two pinned legacy runs only
+from their exact record bytes. account_state_packages yields the packages of
+other started runs of the same account. NativeAccountRoot itself starts only
+for a DRYRUN TEST bridge run in its own role. Synthetic files and records
+only; no key, network or order.
 """
 import copy
 from datetime import datetime, timedelta, timezone
@@ -57,8 +57,15 @@ class Reader(base.OrdinaryBridge):
                     self.assertEqual(c.execute('PRAGMA trusted_schema').fetchone(), (0,))
                     with self.assertRaises(sqlite3.OperationalError):
                         c.execute('INSERT INTO t VALUES(2)')
+                    # The file itself is opened read-only: with query_only
+                    # turned off again, a write is still refused as such.
+                    c.execute('PRAGMA query_only=OFF')
+                    with self.assertRaisesRegex(sqlite3.OperationalError, 'readonly'):
+                        c.execute('INSERT INTO t VALUES(3)')
                 finally:
                     c.close()
+                with sqlite3.connect(path) as check:
+                    self.assertEqual(check.execute('SELECT x FROM t').fetchall(), [(1,)])
 
     def test_reader_refuses_a_file_others_may_write(self):
         for mode in (0o620, 0o602, 0o660, 0o666):
@@ -94,6 +101,13 @@ class Reader(base.OrdinaryBridge):
         self.assertEqual(R.native_time('2026-10-24T00:00:00Z'), datetime(2026, 10, 24, tzinfo=timezone.utc))
         self.assertEqual(R.native_time('2026-10-24 00:00:00'), datetime(2026, 10, 24, tzinfo=timezone.utc))
         self.assertEqual(R.native_time('2026-10-24T09:00:00+09:00'), datetime(2026, 10, 24, tzinfo=timezone.utc))
+        # Equal instants compare equal across offsets; the value itself is UTC.
+        for text in ('2026-10-24T09:00:00+09:00', '2026-10-23T19:00:00-05:00', '2026-10-24T00:00:00Z',
+                     '2026-10-24 00:00:00'):
+            with self.subTest(text):
+                value = R.native_time(text)
+                self.assertEqual(value.utcoffset(), timedelta(0))
+                self.assertEqual(value.isoformat(), '2026-10-24T00:00:00+00:00')
         for value in (None, 1792800000, datetime(2026, 10, 24, tzinfo=timezone.utc), b'2026-10-24'):
             with self.subTest(repr(value)):
                 self.refused('account_native_time_missing', lambda: R.native_time(value))
