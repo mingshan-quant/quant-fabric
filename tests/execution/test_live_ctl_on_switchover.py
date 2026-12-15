@@ -4,6 +4,7 @@ import copy
 from dataclasses import dataclass
 from datetime import datetime, timezone
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -154,6 +155,7 @@ class Switchover(unittest.TestCase):
         self.assertEqual([entry for entry in self.writes() if entry[1] != 'live-profile.json'], [])
 
     def test_a_clean_switchover_follows_the_fixed_order(self):
+        self.addCleanup(os.umask, os.umask(0o022))
         self.assertEqual(self.c.on(), 'STATUS')
         record = dict(self.selected, authoritative='research_live_consumer_v1')
         limits = Limits(uid=65532, release_root=str(self.release), collector_source_sha256=sha256(b'collector'))
