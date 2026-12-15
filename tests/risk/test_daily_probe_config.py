@@ -296,7 +296,9 @@ class ProtectedJson(unittest.TestCase):
         bad = [self.write('open.json', '{}', 0o640), self.write('big.json', '"' + 'a' * 16383 + '"')]
         link = self.dir / 'link.json'
         link.symlink_to(self.dir / 'a.json')
-        bad += [link, self.dir]
+        through = self.dir / 'through'
+        through.symlink_to(self.dir, target_is_directory=True)
+        bad += [link, self.dir, through / 'a.json']
         if os.getuid() == 0:
             other = self.write('other.json', '{}')
             os.chown(other, 1, -1)
