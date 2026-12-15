@@ -17,6 +17,7 @@ import time as real_time
 from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
+from urllib.error import HTTPError
 
 import executor.account_native_ordinary as L
 from executor.account_native_client import h
@@ -264,6 +265,148 @@ class DeadlineReader(unittest.TestCase):
                 with self.assertRaises(TimeoutError):
                     L._HistoryDeadlineReader(sock, self.clock.now + left).readinto(bytearray(2))
                 self.assertEqual(sock.timeouts, [])
+
+
+class Wire(FakeSocket):
+    def __init__(self, response):
+        super().__init__(response)
+        self.sent, self.closed = [], False
+
+    def sendall(self, raw):
+        self.sent.append(raw)
+
+    def close(self):
+        self.closed = True
+
+
+def http(status, headers, body=b'', version=b'HTTP/1.1'):
+    head = version + b' ' + str(status).encode() + b' X\r\n'
+    return head + b''.join(k + b': ' + v + b'\r\n' for k, v in headers) + b'\r\n' + body
+
+
+class PublicFetch(unittest.TestCase):
+    page = b'[[1,"2"]]'
+
+    def fetch(self, response, guard=None):
+        self.wire = Wire(response)
+        return L.ClosedHistoryPrefetch._public_fetch('BTCUSDT', 7, 3, prepared=(self.wire, None), send_guard=guard)
+
+    def refused(self, response, error, why=None):
+        with self.assertRaises(error) as caught:
+            self.fetch(response)
+        if why is not None:
+            self.assertEqual(str(caught.exception), why)
+        self.assertTrue(self.wire.closed)
+        return caught.exception
+
+    def test_one_plain_get_is_sent_and_the_page_is_parsed(self):
+        got = self.fetch(http(200, [(b'Content-Length', b'9')], self.page))
+        self.assertEqual(got, [[1, '2']])
+        self.assertEqual(self.wire.sent, [
+            b'GET /fapi/v1/klines?symbol=BTCUSDT&interval=1h&startTime=7&limit=3 HTTP/1.1\r\n'
+            b'Host: fapi.binance.com\r\nAccept: application/json\r\nAccept-Encoding: identity\r\n'
+            b'User-Agent: quant-fabric-history/1\r\nConnection: close\r\n\r\n'])
+        self.assertEqual(self.wire.timeouts[0], 2)
+        self.assertTrue(self.wire.closed)
+
+    def test_chunked_page_and_identity_encoding_are_accepted(self):
+        chunked = b'4\r\n[[1,\r\n5\r\n"2"]]\r\n0\r\n\r\n'
+        self.assertEqual(self.fetch(http(200, [(b'Transfer-Encoding', b'chunked')], chunked)), [[1, '2']])
+        self.assertEqual(self.fetch(http(200, [(b'Transfer-Encoding', b'Chunked')], chunked)), [[1, '2']])
+        for value in (b'identity', b' IDENTITY '):
+            with self.subTest(value=value):
+                self.assertEqual(self.fetch(http(200, [(b'Content-Encoding', value),
+                                                       (b'Content-Length', b'9')], self.page)), [[1, '2']])
+
+    def test_closed_send_window_sends_nothing(self):
+        with self.assertRaises(L._HistoryNotIssued):
+            self.fetch(http(200, [(b'Content-Length', b'9')], self.page), guard=lambda: False)
+        self.assertEqual(self.wire.sent, [])
+        self.assertTrue(self.wire.closed)
+        self.assertEqual(self.fetch(http(200, [(b'Content-Length', b'9')], self.page), guard=lambda: True), [[1, '2']])
+
+    def test_rate_statuses_are_raised_with_their_headers(self):
+        for status in (403, 418, 429):
+            with self.subTest(status=status):
+                error = self.refused(http(status, [(b'Retry-After', b'60'), (b'Content-Length', b'2')], b'{}'),
+                                     HTTPError)
+                self.assertEqual(error.code, status)
+                self.assertEqual(error.headers.get('Retry-After'), '60')
+
+    def test_other_status_keeps_only_length_and_retry_after(self):
+        error = self.refused(http(500, [(b'Retry-After', b'5'), (b'X-Other', b'y'),
+                                        (b'Content-Length', b'4')], b'oops'), Exception)
+        self.assertEqual(error.code, 500)
+        self.assertEqual(sorted(error.headers.keys()), ['Content-Length', 'Retry-After'])
+        self.assertEqual(error.headers['Content-Length'], '4')
+        self.assertEqual(error.read(), b'oops')
+
+    def test_other_status_body_is_bounded_at_64_kib(self):
+        error = self.refused(http(500, [(b'Content-Length', b'65536')], b'z' * 65536), Exception)
+        self.assertEqual(error.code, 500)
+        self.refused(http(500, [(b'Content-Length', b'65537')], b'z' * 65537), ValueError, 'history_body_limit')
+        self.refused(http(200, [(b'Content-Length', b'2000001')], b''), ValueError, 'history_body_limit')
+
+    def test_any_other_content_encoding_is_refused(self):
+        for headers in ([(b'Content-Encoding', b'gzip')],
+                        [(b'Content-Encoding', b'identity'), (b'Content-Encoding', b'identity')]):
+            with self.subTest(headers=headers):
+                self.refused(http(200, headers + [(b'Content-Length', b'9')], self.page),
+                             ValueError, 'history_content_encoding')
+        # A refusal page is not decoded, so its encoding does not matter.
+        error = self.refused(http(500, [(b'Content-Encoding', b'gzip'), (b'Content-Length', b'2')], b'no'),
+                             Exception)
+        self.assertEqual(error.code, 500)
+
+    def test_unprovable_framing_is_refused(self):
+        cases = {
+            'chunked and length': [(b'Transfer-Encoding', b'chunked'), (b'Content-Length', b'9')],
+            'other transfer': [(b'Transfer-Encoding', b'gzip')],
+            'two transfer': [(b'Transfer-Encoding', b'chunked'), (b'Transfer-Encoding', b'chunked')],
+            'no length': [],
+            'two lengths': [(b'Content-Length', b'9'), (b'Content-Length', b'9')],
+            'signed length': [(b'Content-Length', b'+9')],
+            'nine digits': [(b'Content-Length', b'000000009')],
+        }
+        for name, headers in cases.items():
+            with self.subTest(name):
+                self.refused(http(200, headers, self.page), ValueError, 'history_framing')
+        self.assertEqual(self.fetch(http(200, [(b'Content-Length', b'00000009')], self.page)), [[1, '2']])
+
+    def test_chunked_reply_from_http_1_0_is_refused(self):
+        chunked = b'9\r\n[[1,"2"]]\r\n0\r\n\r\n'
+        self.refused(http(200, [(b'Transfer-Encoding', b'chunked')], chunked, version=b'HTTP/1.0'),
+                     ValueError, 'history_framing')
+
+    def test_short_body_is_refused(self):
+        self.refused(http(200, [(b'Content-Length', b'12')], self.page), Exception)
+
+    def test_non_finite_number_is_refused(self):
+        self.refused(http(200, [(b'Content-Length', b'5')], b'[NaN]'), ValueError, 'nonfinite')
+
+    def test_send_budget_used_up_sends_nothing(self):
+        ticks = iter((100.0, 103.0))
+        with patch.object(L, 'time', SimpleNamespace(monotonic=lambda: next(ticks))):
+            self.refused(http(200, [(b'Content-Length', b'9')], self.page), TimeoutError, 'history_send_deadline')
+        self.assertEqual(self.wire.sent, [])
+
+    def test_name_lookup_problem_stops_before_any_connection(self):
+        connected = []
+        with patch.object(L._HISTORY_RESOLVER, 'resolve', return_value=(None, 'DNS_BUSY')), \
+                patch.object(L, '_history_connect', side_effect=lambda *a: connected.append(a)):
+            with self.assertRaises(RuntimeError) as caught:
+                L.ClosedHistoryPrefetch._public_fetch('BTCUSDT', 7, 3)
+        self.assertEqual(str(caught.exception), 'history_dns_DNS_BUSY')
+        self.assertEqual(connected, [])
+
+    def test_given_addresses_are_connected_without_a_lookup(self):
+        wire = Wire(http(200, [(b'Content-Length', b'9')], self.page))
+        with patch.object(L._HISTORY_RESOLVER, 'resolve', side_effect=AssertionError('lookup')), \
+                patch.object(L, '_history_connect', return_value=wire) as connect:
+            got = L.ClosedHistoryPrefetch._public_fetch('BTCUSDT', 7, 3, addresses=['a'])
+        self.assertEqual(got, [[1, '2']])
+        self.assertEqual(connect.call_args.args[0], ['a'])
+        self.assertTrue(wire.closed)
 
 
 class ClaimAlreadyUnavailable(unittest.TestCase):
