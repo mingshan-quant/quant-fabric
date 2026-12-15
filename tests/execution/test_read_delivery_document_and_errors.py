@@ -45,6 +45,7 @@ class FixedDocument(unittest.TestCase):
         for part in (self.root / 'configs', self.root / 'configs/feedback'):
             part.mkdir(exist_ok=True)
             part.chmod(0o755)
+        path.unlink(missing_ok=True)
         path.write_bytes(raw)
         path.chmod(mode)
         return path
