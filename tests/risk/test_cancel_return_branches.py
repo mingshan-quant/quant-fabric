@@ -107,3 +107,85 @@ class CancelReturnBranches(bridge.OrdinaryBridge):
         self.exchange.cancel_order(oid, PAIR)
         self.assertEqual(self.proof(), [])
         self.assertEqual(self.roots()[0][0], 'ORDER_KNOWN')
+
+    def stored(self):
+        oid = self.pending_entry()
+        self.exchange.cancel_order(oid, PAIR)
+        (_, raw), = self.proof()
+        return oid, json.loads(raw)
+
+    def clear(self):
+        with sqlite3.connect(self.guard.db) as c:
+            c.execute('DELETE FROM account_native_cancel_terminal')
+
+    def request(self, **changes):
+        with sqlite3.connect(self.guard.db) as c:
+            client, raw = c.execute('SELECT client_id,body FROM account_native_requests').fetchone()
+            body = json.loads(raw)
+            phase = changes.pop('phase', None)
+            body.update(changes)
+            c.execute('UPDATE account_native_requests SET body=? WHERE client_id=?', (json.dumps(body), client))
+            if phase:
+                c.execute('UPDATE account_native_requests SET phase=? WHERE client_id=?', (phase, client))
+
+    def test_a_paper_sell_over_a_long_entry_is_answered_without_waiting_for_the_ledger(self):
+        oid = self.pending_entry()
+        self.paper('long')
+        before = copy.deepcopy(self.exchange.cache[oid])
+        before['side'] = 'sell'
+        after = dict(copy.deepcopy(before), status='canceled')
+        holder = sqlite3.connect(self.guard.db, timeout=0)
+        self.addCleanup(holder.close)
+        holder.execute('BEGIN IMMEDIATE')
+        self.assertFalse(self.ordinary.account.cancel_return(oid, PAIR, before, after))
+        holder.rollback()
+        self.assertEqual(self.proof(), [])
+
+    def refused_identity(self, **changes):
+        oid, stored = self.stored()
+        self.clear()
+        self.request(**changes)
+        with self.assertRaisesRegex(Blocked, 'account_cancel_original_identity'):
+            self.ordinary.account.cancel_return(oid, PAIR, stored['before'], stored['after'])
+        self.assertEqual(self.proof(), [])
+
+    def test_a_request_that_never_returned_an_order_gets_no_receipt(self):
+        self.refused_identity(phase='CREATE_ATTEMPTED')
+
+    def test_a_rejected_request_gets_no_receipt(self):
+        self.refused_identity(phase='REJECTED_NO_ORDER')
+
+    def test_another_run_gets_no_receipt(self):
+        self.refused_identity(run_id='live-' + 'f' * 32)
+
+    def test_another_package_gets_no_receipt(self):
+        self.refused_identity(package_sha256='e' * 64)
+
+    def test_an_unknown_original_still_gets_a_receipt(self):
+        oid, stored = self.stored()
+        self.clear()
+        self.request(phase='UNKNOWN')
+        self.assertTrue(self.ordinary.account.cancel_return(oid, PAIR, stored['before'], stored['after']))
+        self.assertEqual(len(self.proof()), 1)
+
+    def test_the_receipt_is_bounded_at_14000_bytes(self):
+        oid, stored = self.stored()
+        before, after = copy.deepcopy(stored['before']), copy.deepcopy(stored['after'])
+        before['info'] = dict(before.get('info') or {}, pad='')
+        self.clear()
+        self.assertTrue(self.ordinary.account.cancel_return(oid, PAIR, before, after))
+        (_, raw), = self.proof()
+        room = 14000 - len(raw.encode())
+        self.assertGreater(room, 0)
+        for extra, ok in ((room, True), (room + 1, False)):
+            with self.subTest(extra=extra):
+                self.clear()
+                before['info']['pad'] = 'a' * extra
+                if ok:
+                    self.assertTrue(self.ordinary.account.cancel_return(oid, PAIR, before, after))
+                    (_, raw), = self.proof()
+                    self.assertEqual(len(raw.encode()), 14000)
+                else:
+                    with self.assertRaisesRegex(Blocked, 'account_cancel_receipt_bound'):
+                        self.ordinary.account.cancel_return(oid, PAIR, before, after)
+                    self.assertEqual(self.proof(), [])
