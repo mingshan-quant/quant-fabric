@@ -14,10 +14,10 @@ def comment(i, minute, body, thread=1, login="owner"):
 
 
 class CollabRulerTest(unittest.TestCase):
-    def run_measure(self, comments):
-        R.CUT = R.t("2026-12-15T12:00:00Z"); R.START = R.CUT - timedelta(days=1)
+    def run_measure(self, comments, pulls=(), cut="2026-12-15T12:00:00Z"):
+        R.CUT = R.t(cut); R.START = R.CUT - timedelta(days=1)
         with tempfile.TemporaryDirectory() as d:
-            for name, data in (("comments.json", comments), ("pulls.json", []), ("issues.json", []), ("runs.json", [])):
+            for name, data in (("comments.json", comments), ("pulls.json", list(pulls)), ("issues.json", []), ("runs.json", [])):
                 Path(d, name).write_text(json.dumps(data), encoding="utf-8")
             return R.measure(d)
 
@@ -37,6 +37,33 @@ class CollabRulerTest(unittest.TestCase):
         h = out["handoffs"]
         self.assertEqual((h["answered_in_thread"], h["never_answered_in_thread"], h["reping_before_answer"]), (1, 1, 1))
         self.assertEqual(h["answer_h_p50"], 0.5)  # measured from the first ask, not the re-ping
+
+    # #1409/7739225838 counterexample 2: a seat named inside the message must not take the signature.
+    def test_named_seat_in_text_does_not_override_signature(self):
+        c = comment(5, 0, "Claude 主聊天｜请 GPT 深审核对")
+        self.assertEqual(R.seat_of(c), "Claude主聊天")
+        h = self.run_measure([c])["handoffs"]
+        self.assertEqual((h["distinct_asks"], h["never_answered_in_thread"], h["answered_within_1h_share"]), (1, 1, 0.0))
+        self.assertEqual(R.seat_of(comment(6, 0, "随手提到 Main 与 GPT 深审，没有署名段")), "未识别")
+
+    # #1409/7739225838 counterexample 1: every column is cut at CUT; later states never leak backwards.
+    def test_columns_are_truncated_at_cut(self):
+        cut = "2026-12-15T14:45:00Z"
+        def pr(n, created, merged=None, closed=None, state="open"):
+            return {"number": n, "created_at": created, "merged_at": merged, "closed_at": closed, "state": state}
+        pulls = [pr(1401, "2026-12-15T12:45:00Z", "2026-12-15T14:47:58Z", "2026-12-15T14:47:58Z", "closed"),
+                 pr(1409, "2026-12-15T14:52:24Z"), pr(1410, "2026-12-15T15:00:00Z")]
+        go = {"id": 9, "created_at": "2026-12-15T14:44:00Z", "body": "GO `abc1234`｜GPT 主聊天｜复核",
+              "user": {"login": "owner"}, "issue_url": "https://api.github.com/repos/o/r/issues/1401"}
+        out = self.run_measure([go], pulls, cut=cut)["prs"]
+        self.assertEqual(out["merged_in_window"], 0)
+        self.assertIsNone(out["last_go_to_merge_h_p50"])
+        self.assertEqual(out["open_at_cut"], 1)
+        self.assertGreaterEqual(out["open_age_h_max"], 0)
+        # a PR created exactly at CUT is outside the window, and adding later data changes nothing
+        later = pulls + [pr(1411, cut)]
+        late_comment = dict(go, id=10, created_at="2026-12-15T15:30:00Z")
+        self.assertEqual(self.run_measure([go, late_comment], later, cut=cut)["prs"], out)
 
 
 if __name__ == "__main__":

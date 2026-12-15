@@ -18,13 +18,13 @@ from datetime import datetime, timezone, timedelta
 CUT = START = None
 def t(s): return datetime.fromisoformat(s.replace('Z','+00:00'))
 SEATS = [  # (seat, family, regex on head text)
- ('Main','O', r'^(?:[A-Z_-]+\s*`?[0-9a-f]{7,40}`?[^｜|\n]*[｜|]\s*)?Main[（(｜|\s]'),
+ ('Main','O', r'^Main(?:$|[（(\s])'),
  ('GPT深审','O', r'GPT\s*深审'),
  ('Claude深审','A', r'Claude\s*深审'),
- ('GPT主聊天','O', r'GPT\s*(?:主聊天|对话|独立审计|（OpenAI)|^GPT[｜|]'),
- ('Claude主聊天','A', r'Claude\s*主聊天|Claude·独立审计|Claude\s*独立审计|Claude\s*项目对话|^独立审计|^Claude[｜|（(]'),
- ('Duet','A', r'^(?:[#*\s]*)Duet'),
- ('Dots','O', r'^(?:[#*\s]*)Dots?[｜|（(\s]'),
+ ('GPT主聊天','O', r'GPT\s*(?:主聊天|对话|独立审计|（OpenAI)|^GPT$'),
+ ('Claude主聊天','A', r'Claude\s*主聊天|Claude·独立审计|Claude\s*独立审计|Claude\s*项目对话|^独立审计|^Claude(?:$|[（(])'),
+ ('Duet','A', r'^Duet'),
+ ('Dots','O', r'^Dots?(?:$|[（(\s])'),
  ('云端Claude施工','A', r'云端\s*Claude|迁移线程|Claude·云端|Claude·目录迁移'),
  ('MacminiClaude','A', r'Mac\s*mini\s*Claude'),
  ('MiniCodex','O', r'Mac\s*mini\s*Codex|Mini\s*Codex|Codex\s*审查|Codex\s*批量'),
@@ -35,11 +35,15 @@ def seat_of(c):
     b=c['body'].lstrip()
     if b.startswith('@codex review'): return 'codex触发'
     if b.startswith('<!--') and 'codex' in b[:40]: return 'Codex连接器'
-    head=b[:160]
-    head=re.sub(r'^(?:GO|NO-GO|NEEDS_EVIDENCE)\b[^｜|\n]*[｜|]\s*','',head)
-    head=re.sub(r'^[#*\s]+','',head)
-    for s,f,rx in SEATS:
-        if re.search(rx,head[:60]): return s
+    head=re.sub(r'^[#*\s]+','',b.split('\n',1)[0][:300])
+    segs=re.split(r'[｜|]',head)
+    if len(segs)<2: return '未识别'     # no signature segment: unknown, never guessed from the text
+    # Only the leading segments of the first line can sign (a verdict or a label may come first);
+    # seat names inside the message text never override the signature.
+    for sig in segs[:3]:
+        sig=sig.strip()
+        hits=[(mm.start(),k) for k,(s,f,rx) in enumerate(SEATS) for mm in [re.search(rx,sig)] if mm]
+        if hits: return SEATS[min(hits)[1]][0]
     return '未识别'
 FAM={s:f for s,f,_ in SEATS}; FAM.update({'Codex连接器':'O','codex触发':'?','未识别':'?'})
 def q(xs,p):
@@ -47,6 +51,8 @@ def q(xs,p):
     xs=sorted(xs); k=(len(xs)-1)*p; f=int(k); c=min(f+1,len(xs)-1)
     return round(xs[f]+(xs[c]-xs[f])*(k-f),2)
 def hrs(a,b): return (b-a).total_seconds()/3600
+def share(n,d): return round(n/d,3) if d else None
+def before(x): return bool(x) and t(x)<CUT
 TARGET = {'Main':r'Main','GPT':r'GPT','Claude主聊天':r'Claude\s*主聊天','Claude深审':r'Claude\s*深审',
           'MacminiClaude':r'Mac\s*mini\s*Claude','云端Claude施工':r'云端\s*Claude','Hermes':r'Hermes'}
 HANDOFF = re.compile(r'(?:请|交给?|转交?|点名|由|待)\s*(Main|GPT\s*(?:主聊天|深审)?|Claude\s*(?:主聊天|深审)|Mac\s*mini\s*Claude(?:\s*Code)?|云端\s*Claude(?:\s*施工位)?|Hermes)')
@@ -68,7 +74,9 @@ def measure(d):
     C=[c for c in L('comments.json') if START<=t(c['created_at'])<CUT]
     P=L('pulls.json'); I=L('issues.json'); RUNS=L('runs.json')
     for c in C: c['seat']=seat_of(c); c['thread']=int(c['issue_url'].rsplit('/',1)[1]); c['t']=t(c['created_at'])
-    out={'window_utc':[START.isoformat(),CUT.isoformat()],'comments':len(C)}
+    meta=os.path.join(d,'meta.json')
+    out={'window_utc':[START.isoformat(),CUT.isoformat()],'snapshot_utc':json.load(open(meta)).get('fetched_at') if os.path.exists(meta) else 'UNKNOWN',
+         'comments':len(C),'comments_edited_after_cut':sum(1 for c in C if c.get('updated_at') and t(c['updated_at'])>=CUT)}
     vol=collections.Counter(c['seat'] for c in C); out['volume_by_seat']=dict(vol.most_common())
     by=collections.defaultdict(list)
     for c in sorted(C,key=lambda x:x['t']): by[c['thread']].append(c)
@@ -81,7 +89,7 @@ def measure(d):
             total+=1
             if a['seat']==b['seat']: mono+=1; continue
             g=hrs(a['t'],b['t']); gaps.append(g); pair[(a['seat'],b['seat'])].append(g)
-    out['baton_gap_h']={'n':len(gaps),'p50':q(gaps,.5),'p90':q(gaps,.9),'same_seat_followups_share':round(mono/max(total,1),3)}
+    out['baton_gap_h']={'n':len(gaps),'p50':q(gaps,.5),'p90':q(gaps,.9),'same_seat_followups_share':share(mono,total)}
     out['baton_gap_top_pairs']={f'{a}->{b}':{'n':len(v),'p50':q(v,.5),'p90':q(v,.9)} for (a,b),v in sorted(pair.items(),key=lambda kv:-len(kv[1]))[:10]}
     # 2. explicit handoffs: named target responds in same thread?
     resp=[]; dropped=0; reping=0; hand=0; per_target=collections.defaultdict(lambda:[0,0,[]])
@@ -102,7 +110,7 @@ def measure(d):
             dropped+=1; per_target[name][1]+=1
     out['handoffs']={'asks':hand,'answered_in_thread':len(resp),'never_answered_in_thread':dropped,
                      'reping_before_answer':reping,'answer_h_p50':q(resp,.5),'answer_h_p90':q(resp,.9),
-                     'answered_within_1h_share':round(sum(1 for r in resp if r<=1)/max(len(resp)+dropped,1),3)}
+                     'answered_within_1h_share':share(sum(1 for r in resp if r<=1),len(resp)+dropped)}
     # per-target rows count every ask including re-pings; they do not add up to the deduplicated total
     out['handoffs']['distinct_asks']=len(resp)+dropped
     out['handoffs_by_target_name_as_written']={k:{'asks_incl_repings':v[0],'distinct_unanswered':v[1],'p50_h':q(v[2],.5),'p90_h':q(v[2],.9)} for k,v in sorted(per_target.items(),key=lambda kv:-kv[1][0])}
@@ -110,13 +118,15 @@ def measure(d):
     sup={}
     for s in ('Duet','Dots','Claude深审','GPT深审'):
         xs=[c for c in C if c['seat']==s]
-        sup[s]={'posts':len(xs),'no_change_marker_share':round(sum(1 for c in xs if NOCHANGE.search(c['body'][:600]))/max(len(xs),1),3)}
+        sup[s]={'posts':len(xs),'no_change_marker_share':share(sum(1 for c in xs if NOCHANGE.search(c['body'][:600])),len(xs))}
     out['scheduled_posts']=sup
     # 4. PR flow
+    # Every column is evaluated as of CUT: later merges, closes, opens and states never leak backwards.
+    def open_at_cut(p): return t(p['created_at'])<CUT and not before(p.get('merged_at')) and not before(p.get('closed_at'))
     prs=[p for p in P if START<=t(p['created_at'])<CUT]                       # arrivals
     merged_all=[p for p in P if p.get('merged_at') and START<=t(p['merged_at'])<CUT]  # completions
-    merged=[p for p in prs if p.get('merged_at') and t(p['merged_at'])<CUT]   # arrived and completed
-    censored=[p for p in prs if not (p.get('merged_at') and t(p['merged_at'])<CUT) and not (p.get('closed_at') and t(p['closed_at'])<CUT)]
+    merged=[p for p in prs if before(p.get('merged_at'))]                     # arrived and completed
+    censored=[p for p in prs if open_at_cut(p)]
     o2m=[hrs(t(p['created_at']),t(p['merged_at'])) for p in merged_all]
     verdict=re.compile(r'^\s*(GO|NO-GO|NEEDS_EVIDENCE)\b')
     first_v=[];go2m=[];nogo_rounds=[]
@@ -125,26 +135,34 @@ def measure(d):
         vs=[c for c in cs if verdict.match(c['body'])]
         if vs: first_v.append(hrs(t(p['created_at']),vs[0]['t']))
         nogo_rounds.append(sum(1 for c in vs if not c['body'].lstrip().startswith('GO')))
-        gos=[c for c in vs if c['body'].lstrip().startswith('GO') and (not p.get('merged_at') or c['t']<=t(p['merged_at']))]
-        if gos and p.get('merged_at'): go2m.append(hrs(gos[-1]['t'],t(p['merged_at'])))
-    openp=[p for p in P if p['state']=='open']
+        if before(p.get('merged_at')):
+            gos=[c for c in vs if c['body'].lstrip().startswith('GO') and c['t']<=t(p['merged_at'])]
+            if gos: go2m.append(hrs(gos[-1]['t'],t(p['merged_at'])))
+    openp=[p for p in P if open_at_cut(p)]
     out['prs']={'created_in_window':len(prs),'merged_in_window':len(merged_all),'created_and_merged_in_window':len(merged),
         'created_still_open_at_cut':len(censored),
-        'closed_unmerged':sum(1 for p in prs if p['state']=='closed' and not p.get('merged_at')),
+        'closed_unmerged':sum(1 for p in prs if before(p.get('closed_at')) and not before(p.get('merged_at'))),
         'open_to_merge_h_p50_all_merged':q(o2m,.5),'open_to_merge_h_p90_all_merged':q(o2m,.9),
         'with_verdict_comment':len(first_v),'open_to_first_verdict_h_p50':q(first_v,.5),'open_to_first_verdict_h_p90':q(first_v,.9),
         'last_go_to_merge_h_p50':q(go2m,.5),'last_go_to_merge_h_p90':q(go2m,.9),
         'nonGO_verdicts_per_pr_mean':round(statistics.mean(nogo_rounds),2) if nogo_rounds else None,
-        'open_now':len(openp),'open_age_h_p50':q([hrs(t(p['created_at']),CUT) for p in openp],.5),'open_age_h_max':q([hrs(t(p['created_at']),CUT) for p in openp],1)}
-    oi=[x for x in I if 'pull_request' not in x and x['state']=='open']
-    idle=[hrs(t(x['updated_at']),CUT) for x in oi]
-    out['issues_open_now']={'n':len(oi),'no_activity_24h':sum(1 for h in idle if h>24),'no_activity_72h':sum(1 for h in idle if h>72)}
+        'open_at_cut':len(openp),'open_age_h_p50':q([hrs(t(p['created_at']),CUT) for p in openp],.5),'open_age_h_max':q([hrs(t(p['created_at']),CUT) for p in openp],1)}
+    # Issue activity comes from in-window comments only; updated_at may move after CUT.
+    seen={}; oi=[]
+    for x in I:
+        if 'pull_request' in x or x['number'] in seen: continue
+        seen[x['number']]=1
+        if t(x['created_at'])<CUT and not before(x.get('closed_at')): oi.append(x)
+    last={th:cs[-1]['t'] for th,cs in by.items()}
+    idle=[hrs(last.get(x['number']) or max(t(x['created_at']),START),CUT) for x in oi]
+    out['issues_open_at_cut']={'n':len(oi),'no_comment_24h':sum(1 for h in idle if h>24),'no_comment_72h':sum(1 for h in idle if h>72)}
     # 5. CI
     R=[r for r in RUNS if START<=t(r['created_at'])<CUT]
-    concl=collections.Counter(r.get('conclusion') or r.get('status') for r in R)
-    mins=[hrs(t(r['run_started_at']),t(r['updated_at']))*60 for r in R if r.get('run_started_at') and r.get('updated_at')]
+    done=[r for r in R if before(r.get('updated_at'))]   # finished (last touched) before CUT; others unknown as of CUT
+    concl=collections.Counter(r.get('conclusion') or r.get('status') for r in done)
+    mins=[hrs(t(r['run_started_at']),t(r['updated_at']))*60 for r in done if r.get('run_started_at')]
     per_head=collections.Counter((r['head_sha'],r['name']) for r in R)
-    out['ci']={'runs':len(R),'by_conclusion':dict(concl),'wall_minutes_sum':round(sum(mins)),'cancelled_share':round(concl.get('cancelled',0)/max(len(R),1),3),
+    out['ci']={'runs':len(R),'state_unknown_at_cut':len(R)-len(done),'by_conclusion_finished':dict(concl),'wall_minutes_sum_finished':round(sum(mins)),'cancelled_share':share(concl.get('cancelled',0),len(done)),
                'same_head_same_workflow_reruns':sum(v-1 for v in per_head.values() if v>1),
                'by_event':dict(collections.Counter(r['event'] for r in R))}
     # 6. human relay proxy
@@ -167,11 +185,12 @@ def fetch(repo,d):
     def keep(p): return any((p.get(k) or '')>=since for k in ('created_at','merged_at','closed_at')) or p['state']=='open'
     data={'comments.json':gh_list(f'{R}/issues/comments?since={since}&per_page=100'),
           'pulls.json':[p for p in gh_list(f'{R}/pulls?state=all&sort=created&direction=desc&per_page=100') if keep(p)],
-          'issues.json':gh_list(f'{R}/issues?state=all&since={since}&per_page=100'),
+          'issues.json':gh_list(f'{R}/issues?state=all&since={since}&per_page=100')+gh_list(f'{R}/issues?state=open&per_page=100'),
           'runs.json':gh_list(f'{R}/actions/runs?created=%3E%3D{since}&per_page=100')}
+    data['meta.json']={'fetched_at':datetime.now(timezone.utc).isoformat(),'repo':repo}
     for n,v in data.items():
         with open(os.path.join(d,n),'w',encoding='utf-8') as f: json.dump(v,f)
-    return {n:len(v) for n,v in data.items()}
+    return {n:(len(v) if isinstance(v,list) else v) for n,v in data.items()}
 
 if __name__=='__main__':
     ap=argparse.ArgumentParser(); ap.add_argument('step',choices=('fetch','measure'))
