@@ -74,6 +74,45 @@ class Parameters(unittest.TestCase):
         refused(self, lambda: self.verify('OFFICIAL_SIDECAR', '2026.11'), 'loaded_strategy_parameter_value_mismatch')
         self.assertIsNone(self.verify('OFFICIAL_SIDECAR', '2026.9'))  # older engines keep metadata-only checks
 
+    VALIDATOR = (b"import json\n"
+                 b"class FrozenMetadataError(Exception):\n    pass\n"
+                 b"CHECKED = []\n"
+                 b"def projection(raw, source, name):\n"
+                 b"    value = json.loads(raw)\n"
+                 b"    if value.get('fail'):\n        raise FrozenMetadataError(value['fail'])\n"
+                 b"    return {'class': name, 'params': value, 'source_bytes': len(source)}\n"
+                 b"def check_loaded(strategy, metadata):\n    strategy.checked = metadata\n")
+
+    def frozen(self, raw=b'{"buy_period": 7}', **changes):
+        (self.root / 'params.json').write_bytes(raw)
+        (self.root / 'qf_source_frozen_params.py').write_bytes(self.VALIDATOR)
+        source = self.root / 'S.py'; source.write_bytes(b'class S: pass\n')
+        binding = {'params_mode': 'SOURCE_FROZEN_METADATA', 'strategy_class': 'S',
+                   'params_sha256': hashlib.sha256(raw).hexdigest(),
+                   'source_frozen_validator_sha256': hashlib.sha256(self.VALIDATOR).hexdigest(),
+                   'source_frozen_metadata': {'class': 'S', 'params': json.loads(raw), 'source_bytes': 14}}
+        binding.update(changes)
+        return lambda: B.verify_loaded_parameters(binding, self.strategy, source, input_root=self.root)
+
+    def test_source_frozen_metadata_inputs_are_pinned(self):
+        self.assertIsNone(self.frozen()())
+        self.assertEqual(self.strategy.checked['params'], {'buy_period': 7})
+        refused(self, self.frozen(params_sha256='f' * 64), 'source_frozen_input_hash_mismatch')
+        refused(self, self.frozen(source_frozen_validator_sha256='f' * 64), 'source_frozen_input_hash_mismatch')
+        refused(self, self.frozen(source_frozen_metadata={'class': 'S'}), 'source_frozen_binding_mismatch')
+        refused(self, self.frozen(raw=b'{"fail": "shape"}'), 'source_frozen_shape')
+        for name in ('params.json', 'qf_source_frozen_params.py'):
+            with self.subTest(link=name):
+                call = self.frozen()
+                path = self.root / name; real = self.root / ('real-' + name)
+                path.rename(real); path.symlink_to(real)
+                refused(self, call, 'source_frozen_input_hash_mismatch')
+                path.unlink(); path.mkdir()
+                refused(self, call, 'source_frozen_input_hash_mismatch')
+                path.rmdir(); real.unlink()
+        call = self.frozen(); self.side.write_text('{}')
+        refused(self, call, 'unexpected_parameter_sidecar')
+
     def test_parameter_values(self):
         check = lambda values: B.verify_parameter_values(self.strategy, values)
         self.assertIsNone(check({'buy': {'buy_period': 7}}))
@@ -139,11 +178,13 @@ class Forecast(unittest.TestCase):
             'BTC/USDT:USDT': (pd.DataFrame(), at),
             'XRP/USDT:USDT': (pd.DataFrame([{'date': at, 'qf_commission_quote_status': 'bad status!'}]), None),
             'ADA/USDT:USDT': (pd.DataFrame([{'date': at}]), at.replace(tzinfo=None)),
+            'DOT/USDT:USDT': (pd.DataFrame([{'date': at, 'qf_commission_quote_status': ''}]), at),
         }
         bot = NS(strategy=NS(timeframe='5m'), dataprovider=NS(get_analyzed_dataframe=lambda pair, tf: frames[pair]))
         out = B.analysis_cursor(bot, list(frames))
         self.assertEqual(out['timeframe'], '5m')
-        eth, sol, btc, xrp, ada = (out['pairs'][p] for p in frames)
+        eth, sol, btc, xrp, ada, dot = (out['pairs'][p] for p in frames)
+        self.assertNotIn('commission_signal_suppression', dot)  # an empty status suppresses nothing
         self.assertIsNone(ada['cache_updated_at'])
         self.assertEqual(eth, {'state': 'OBSERVED', 'candle_open_at': '2026-11-15T00:00:00Z',
                                'cache_updated_at': '2026-11-15T00:00:00Z', 'enter_long': 1, 'enter_short': 0,
@@ -194,6 +235,11 @@ class NativeMapping(unittest.TestCase):
                 if reason is None:
                     self.files['/proc/sys/kernel/overflowgid'] = text
                 refused(self, self.owner, reason or 'native_mapping_overflow_changed')
+        self.setUp(); self.files['/proc/self/uid_map'] = '65532 0 1' + ' ' * 4086 + '\n'
+        self.assertEqual(len(self.files['/proc/self/uid_map']), 4096)
+        self.assertEqual(self.owner(), 65534)
+        self.files['/proc/self/uid_map'] = '65532 0 1' + ' ' * 4087 + '\n'
+        refused(self, self.owner, 'native_mapping_bound')
         self.setUp(); self.files['/proc/self/mountinfo'] = '1 2 0:1 / /input ro - x\n2 2 0:1 / /control ro - x\n' + 'x' * 65537
         refused(self, self.owner, 'native_mapping_bound')
 
