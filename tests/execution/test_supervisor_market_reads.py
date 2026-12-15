@@ -31,6 +31,17 @@ def stamp(value):
     return value.isoformat().replace('+00:00', 'Z')
 
 
+def padded(value, size):
+    body = raw(value)
+    return body + b' ' * (size - len(body))
+
+
+class FixedNow(datetime):
+    @classmethod
+    def now(cls, tz=None):
+        return NOW
+
+
 def refused(case, fn, reason):
     with case.assertRaises(ContractError) as caught:
         fn()
@@ -85,6 +96,9 @@ class Filters(unittest.TestCase):
             with self.subTest(name):
                 refused(self, lambda: self.filters({**MARKET, **change}), 'live_limit_market_contract')
         self.assertEqual(self.filters({**MARKET, 'contractSize': '1'})['symbol'], 'ETHUSDT')
+        self.assertEqual(self.filters(extra=[{**MARKET, 'symbol': 'BTCUSDT'}])['symbol'], 'ETHUSDT')
+        many = raw({'symbols': [MARKET] + [{'symbol': 'X'}] * 4999})
+        self.assertEqual(S._limit_market_filters(many, 'ETH', 'ETHUSDT')['symbol'], 'ETHUSDT')  # 5000 rows are allowed
 
     def test_filter_rows(self):
         def changed(fn):
@@ -100,6 +114,14 @@ class Filters(unittest.TestCase):
             with self.subTest(name):
                 refused(self, lambda: self.filters(changed(fn)), 'live_limit_market_filters')
         self.assertEqual(len(self.filters(changed(lambda f: f.extend([{'filterType': 'X'}] * 61)))['filters']), 3)
+        got = self.filters(changed(lambda f: f[0].update(minPrice='0.01', maxPrice='0.01')))
+        self.assertEqual((got['minimum_price'], got['maximum_price']), ('0.01', '0.01'))  # a single price is a range
+        got = self.filters(changed(lambda f: f.append({'filterType': 'NOTIONAL', 'minNotional': '5', 'maxNotional': '5'})))
+        self.assertEqual((got['minimum_notional'], got['maximum_notional']), ('5', '5'))
+        with patch('executor.position_policy._order_quantity_limits',
+                   lambda rows, kind: NS(step=D('0.001'), minimum_quantity=D(0), maximum_quantity=D(1),
+                                         minimum_notional=D(0), maximum_notional=D(1))):
+            refused(self, lambda: self.filters(), 'live_limit_market_filters')  # a zero minimum quantity
         for name, fn in (('price sign', lambda f: f[0].update(minPrice='-0.01')), ('lot sign', lambda f: f[1].update(stepSize='-0.001')),
                          ('lot exponent', lambda f: f[1].update(maxQty='1e3')), ('notional text', lambda f: f[2].update(notional='five')),
                          ('max notional', lambda f: f[2].update(maxNotional='1e9'))):
@@ -144,6 +166,14 @@ class LimitQuote(unittest.TestCase):
                 self.now = now
                 refused(self, lambda: self.quote(metadata={**self.metadata, **change}), 'live_limit_market_metadata_stale')
         self.now = NOW
+        self.metadata['requested_at'] = self.metadata['received_at'] = stamp(NOW)
+        self.assertEqual(self.quote()['pair'], PAIR)  # requested, received and now may coincide
+        self.setUp()
+        edge = padded({'symbols': [MARKET]}, S._USD_M_METADATA_MAX_BYTES)
+        self.assertEqual(self.quote(metadata={**self.metadata, 'raw': edge, 'raw_sha256': sha256(edge)})['pair'], PAIR)
+        over = edge + b' '
+        refused(self, lambda: self.quote(metadata={**self.metadata, 'raw': over, 'raw_sha256': sha256(over)}),
+                'live_limit_market_metadata_binding')
 
     def test_batch_binding(self):
         refused(self, lambda: self.quote(batch=[]), 'live_limit_market_batch_binding')
@@ -156,6 +186,19 @@ class LimitQuote(unittest.TestCase):
         refused(self, lambda: self.quote(batch=self.batch(rows={'symbol': 'ETHUSDT'})), 'live_limit_market_batch_binding')
         refused(self, lambda: self.quote(batch=self.batch(rows=[BOOK, BOOK])), 'live_limit_market_symbol')
         refused(self, lambda: self.quote(batch=self.batch(rows=[{**BOOK, 'symbol': 'BTCUSDT'}])), 'live_limit_market_symbol')
+        self.assertEqual(self.quote(batch=self.batch(requested_at=stamp(NOW)))['pair'], PAIR)
+        edge = padded(self.rows, S._USD_M_BATCH_BOOK_BYTES)
+        self.assertEqual(self.quote(batch=dict(self.batch(), raw=edge, raw_sha256=sha256(edge)))['pair'], PAIR)
+        over = edge + b' '
+        refused(self, lambda: self.quote(batch=dict(self.batch(), raw=over, raw_sha256=sha256(over))),
+                'live_limit_market_batch_binding')
+
+    def test_single_book_read_must_name_the_symbol(self):
+        def read(book):
+            opener = NS(open=lambda url, timeout: Reply(url, raw(book)))
+            return S.live_limit_market(PAIR, self.metadata, clock=lambda: self.now, opener=opener)
+        self.assertEqual(read(BOOK)['symbol'], 'ETHUSDT')
+        refused(self, lambda: read({**BOOK, 'symbol': 'BTCUSDT'}), 'live_limit_market_symbol')
 
     def test_book_prices_and_time(self):
         for name, change in (('crossed', {'bidPrice': '2099.90'}), ('no bid size', {'bidQty': '0'}),
@@ -170,7 +213,13 @@ class LimitQuote(unittest.TestCase):
         self.setUp(floor)
         self.assertEqual(self.quote()['bid'], '2099.88')  # the minimum price itself is allowed
         refused(self, lambda: self.quote(batch=self.batch(rows=[{**BOOK, 'bidPrice': '2099.87'}])), 'live_limit_market_book_prices')
+        zero = copy.deepcopy(MARKET); zero['filters'][0]['minPrice'] = '0'
+        self.setUp(zero)
+        refused(self, lambda: self.quote(batch=self.batch(rows=[{**BOOK, 'bidPrice': '0', 'askPrice': '0.01'}])),
+                'live_limit_market_book_prices')  # a zero bid is refused even with a zero minimum price
         self.setUp()
+        at_now = int(NOW.timestamp() * 1000)
+        self.assertEqual(self.quote(batch=self.batch(rows=[{**BOOK, 'time': at_now}]))['observed_at'], '2026-12-04T00:00:00Z')
         for at in ('1', True, 0, 10_000_000_000_000):
             with self.subTest(time=at):
                 refused(self, lambda: self.quote(batch=self.batch(rows=[{**BOOK, 'time': at}])), 'quote_exchange_time_required')
@@ -206,6 +255,20 @@ class PublicQuotesAndHelpers(unittest.TestCase):
         refused(self, lambda: self.quotes(raw({**book, 'time': now_ms + 60_000})), 'quote_exchange_stale_or_future')
         refused(self, lambda: self.quotes(raw({**book, 'time': now_ms - 25_000})), 'quote_exchange_stale_or_future')
         refused(self, lambda: self.quotes(raw({**book, 'bidPrice': 'NaN'})), 'nonfinite_native_ledger')
+        self.assertEqual(self.quotes(padded(book, 50_000))[PAIR]['mark'], D(101))  # 50 000 bytes are allowed
+        refused(self, lambda: self.quotes(padded(book, 50_001)), 'quote_size')
+
+    def test_public_quote_age_edges(self):
+        at = int(NOW.timestamp() * 1000)
+        book = {'symbol': 'ETHUSDT', 'bidPrice': '100', 'askPrice': '102'}
+        with patch.object(S, 'datetime', FixedNow):
+            for age_ms, accepted in ((0, True), (20_000, True), (-1, False), (20_001, False)):
+                with self.subTest(age_ms=age_ms):
+                    call = lambda: self.quotes(raw({**book, 'time': at - age_ms}))
+                    if accepted:
+                        self.assertEqual(call()[PAIR]['mark'], D(101))
+                    else:
+                        refused(self, call, 'quote_exchange_stale_or_future')
 
     def test_helpers(self):
         self.assertEqual(S._decimal(None), D(0))
