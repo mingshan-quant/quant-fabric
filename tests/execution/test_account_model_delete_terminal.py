@@ -104,6 +104,17 @@ class Writes(Terminal):
             phase='BEFORE_ORIGINAL_DELETE'))
         self.assertEqual(raw, encoded(proof))
 
+    def test_the_model_digest_is_taken_from_the_model_at_delete(self):
+        self.seed()
+        current = dict(self.model, successful_entries=False)
+        self.assertEqual(current, self.context['model_before'])
+        self.assertNotEqual(client.h(current), client.h(self.model))
+        self.assertIs(self.write(current=current), True)
+        proof = json.loads(self.proofs()[0][2])
+        self.assertEqual(proof['model_sha256'], client.h(current))
+        self.assertIs(proof['model_delete']['successful_entries'], False)
+        self.assertIs(type(proof['model_before']['successful_entries']), int)
+
     def test_an_unknown_request_may_also_be_proven(self):
         self.seed('UNKNOWN')
         self.assertIs(self.write(), True)
