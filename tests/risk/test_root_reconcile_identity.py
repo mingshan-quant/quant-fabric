@@ -100,6 +100,20 @@ class RootEntryIdentity(base.OrdinaryBridge):
             entry['ft_order_side'] = 'sell'
         self.refused('account_original_UUID_conflict', edit)
 
+    def test_entry_order_other_than_the_worker_order_is_refused(self):
+        # The same swap with the worker still holding its order id and no
+        # signal binding left: the worker's own order id refuses the new entry.
+        with sqlite3.connect(self.guard.db) as c:
+            c.execute("DELETE FROM order_bindings WHERE kind='ENTRY'")
+            self.assertEqual(
+                c.execute('SELECT order_id FROM account_native_requests').fetchall(), [(self.oid,)])
+
+        def edit(snapshot):
+            entry = self.entry(snapshot)
+            snapshot['orders'].append(dict(entry, order_id='dry_run_other_entry'))
+            entry['ft_order_side'] = 'sell'
+        self.refused('account_original_UUID_conflict', edit)
+
     def test_entry_amount_and_fill_must_be_a_quantity_up_to_the_amount(self):
         cases = {
             'zero amount': ('0', '0'),
