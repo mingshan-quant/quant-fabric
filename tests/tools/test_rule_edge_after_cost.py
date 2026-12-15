@@ -115,5 +115,40 @@ class Replay(unittest.TestCase):
         self.assertEqual(json.loads(out.stdout), json.loads(json.dumps(run(rows))))
 
 
+
+class Receipt(unittest.TestCase):
+    """What a recomputation on the research host must reproduce: pass, refuse, missing evidence."""
+
+    def test_qualifying_run_is_reproducible_and_charged_twice(self):
+        trend = series([0.002] * 40)
+        first, again = run({'UP': trend}), run({'UP': [list(row) for row in trend]})
+        self.assertEqual(first, again)
+        self.assertEqual(first['evidence'], {'status': 'MEASURED', 'signals': first['pooled']['signals']['n'],
+                                             'skipped_for_missing_hours': 0})
+        self.assertEqual(first['input_sha256'], E.input_sha256({'UP': trend}))
+        self.assertEqual(first['tool_sha256'], __import__('hashlib').sha256(
+            (ROOT / 'tools/rule_edge_after_cost.py').read_bytes()).hexdigest())
+        single, double = first['pooled']['signals'], first['pooled']['double_cost']
+        self.assertEqual((double['n'], double['mean_gross']), (single['n'], single['mean_gross']))
+        self.assertAlmostEqual(double['mean_net'], single['mean_net'] - COST)
+        self.assertEqual(first['trials']['rules'], 1)
+        self.assertNotEqual(run({'UP': series([0.002] * 41)})['input_sha256'], first['input_sha256'])
+
+    def test_refused_inputs_produce_no_result(self):
+        for candles, reason in (({'X': [[T0, 1.0], [T0, 1.1]]}, 'candle_duplicate'),
+                                ({'X': [[T0 + 1, 1.0]]}, 'candle_value'), ({}, 'candles_empty')):
+            with self.subTest(reason=reason), self.assertRaisesRegex(E.RuleError, reason):
+                run(candles)
+
+    def test_missing_evidence_is_named_not_zero(self):
+        quiet = run({'FLAT': series([0.0] * 40)}, threshold=0.01)
+        self.assertEqual(quiet['evidence']['status'], 'NO_TRIGGER')
+        self.assertIsNone(quiet['pooled']['double_cost']['mean_net'])
+        gappy = series([0.002] * 40)
+        del gappy[20]
+        out = run({'UP': gappy})
+        self.assertEqual(out['evidence']['status'], 'MEASURED_WITH_MISSING_HOURS')
+        self.assertGreater(out['evidence']['skipped_for_missing_hours'], 0)
+
 if __name__ == '__main__':
     unittest.main()

@@ -12,10 +12,16 @@ closes through i - delay only, enters at close[i] and exits at close[i + hold];
 one position per pair, so trades never overlap. A trade whose
 window has a missing hour is skipped and counted, never filled with 0. It reads
 frozen data only and changes no strategy, plan, order or verdict.
+
+Every result carries the digest of its input and of this file, the number of
+arms it reports (the trial denominator), and the same trades charged twice the
+stated cost, so a recomputation elsewhere can be compared byte for byte.
 """
 import argparse
+import hashlib
 import json
 import math
+from pathlib import Path
 
 SCHEMA = 'qf.rule-edge-after-cost.v1'
 HOUR_MS = 3_600_000
@@ -55,6 +61,10 @@ def _stats(values, cost):
                 win_after_cost=sum(v > cost for v in values) / n)
 
 
+def input_sha256(candles):
+    return hashlib.sha256(json.dumps(candles, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
+
+
 def replay(candles, *, lookback, delay, threshold, hold, cost, multiples=(1, 1.5, 2, 3)):
     for name, value in (('lookback', lookback), ('hold', hold)):
         _need(type(value) is int and value >= 1, 'param_' + name)
@@ -90,12 +100,25 @@ def replay(candles, *, lookback, delay, threshold, hold, cost, multiples=(1, 1.5
         pooled += trades
         drift_pooled += drift
     signal = _stats(pooled, cost)
+    if not signal['n']:
+        status = 'NO_TRIGGER'
+    elif any(p['skipped_for_missing_hours'] for p in pairs.values()):
+        status = 'MEASURED_WITH_MISSING_HOURS'
+    else:
+        status = 'MEASURED'
     clears = {str(m): (signal['mean_gross'] > m * cost) if signal['n'] else None for m in multiples}
     lift = (signal['mean_gross'] - _stats(drift_pooled, cost)['mean_gross']) if signal['n'] and drift_pooled else None
     return dict(schema=SCHEMA, params=dict(lookback=lookback, delay=delay, threshold=threshold, hold=hold,
                                            round_trip_cost=cost),
+                input_sha256=input_sha256(candles),
+                tool_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
+                evidence=dict(status=status, signals=signal['n'],
+                              skipped_for_missing_hours=sum(p['skipped_for_missing_hours'] for p in pairs.values())),
+                trials=dict(rules=1, cost_multiples_reported=len(multiples),
+                            note='one registered rule; multiples are readings of the same trades, not new trials'),
                 pooled=dict(signals=signal, drift=_stats(drift_pooled, cost), lift_over_drift=lift,
-                            mean_gross_clears_cost_multiple=clears),
+                            mean_gross_clears_cost_multiple=clears,
+                            double_cost=_stats(pooled, 2 * cost)),
                 pairs=pairs, kind='GROSS_CLOSE_TO_CLOSE_NO_SPREAD_NO_FUNDING')
 
 
