@@ -107,7 +107,7 @@ class RootDayBasis(base.OrdinaryBridge):
             return None
         return super().poll()
 
-    def retained(self, trades, basis_day):
+    def retained(self, trades, basis_day, **gate):
         """A started run of this account with its own basis, dated basis_day."""
         self.serial += 1
         rid, package = 'dry-' + f'{self.serial:032x}', f'{self.serial:064x}'
@@ -120,7 +120,7 @@ class RootDayBasis(base.OrdinaryBridge):
         control.mkdir(mode=0o700)
         view = risk_control(collect_native(state, record), self.quotes([PAIR]), record, None, now=self.now)
         self.assertEqual(view['reconciliation'], 'PASS')
-        atomic(control / 'entry_gate.json', dict(view, risk_date=basis_day.date().isoformat()), mode=0o444)
+        atomic(control / 'entry_gate.json', dict(view, risk_date=basis_day.date().isoformat(), **gate), mode=0o444)
         with sqlite3.connect(self.consumer.db) as c:
             c.execute('INSERT INTO runs VALUES(?,?,?,?,?)', (
                 package, rid, 'RUNNING', base.NOW.isoformat(), json.dumps(record).encode()))
@@ -182,6 +182,22 @@ class RootDayBasis(base.OrdinaryBridge):
         account = self.peer.gate.snapshot()['account']
         self.assertEqual(account['risk_day'], self.now.date().isoformat())
         self.assertEqual(Decimal(account['day_start_equity']), seed + gain)
+
+    def test_cold_same_day_start_takes_the_retained_basis_s_day_start(self):
+        # Seed, the retained run's day start and its equity all differ, so
+        # only its recorded day start (not the seed, not its equity) passes.
+        self.at(base.NOW + timedelta(hours=2))
+        self.assertEqual(self.now.date(), base.NOW.date())
+        seed = Decimal(self.record['account_gate_scope'].get('simulation_wallet', '500'))
+        start = seed + 6
+        record = self.retained(self.closed_on_the_first_day, self.now, day_start_equity=str(start))
+        state = self.root / record['package_sha256'] / 'state'
+        run = risk_control(collect_native(state, record), self.quotes([PAIR]), record, None, now=self.now)
+        self.assertEqual(Decimal(run['equity']), seed + 12)
+        self.read()
+        account = self.peer.gate.snapshot()['account']
+        self.assertEqual(account['risk_day'], self.now.date().isoformat())
+        self.assertEqual(Decimal(account['day_start_equity']), start)
 
     def test_trade_closed_exactly_at_midnight_is_refused(self):
         self.at(base.NOW + DAY + timedelta(hours=12))
