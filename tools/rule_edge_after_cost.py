@@ -12,8 +12,12 @@ closes through i - delay only, enters at close[i] and exits at close[i + hold];
 one position per pair, so trades never overlap. A missing hour is never filled
 with 0: a signal window with a gap is counted as missing_signal_window, and a fired
 signal whose holding window has a gap or runs past the data is counted apart from
-signals that did not fire, so missing data is never reported as NO_TRIGGER. The
-drift baseline uses the same complete holding-window rule as the trades. It reads
+signals that did not fire, so missing data is never reported as NO_TRIGGER; a pair
+with too little history to evaluate the rule even once is NOT_EVALUABLE. Each pair
+carries its own status, and NO_TRIGGER for the run means every pair was evaluated
+on complete history and none fired. The drift baseline uses the same complete
+holding-window rule as the trades. Cost multiples are keyed canonically, and the
+same multiple twice is refused. It reads
 frozen data only and changes no strategy, plan, order or verdict.
 
 Every result carries the digest of its input and of this file, the number of
@@ -21,6 +25,7 @@ arms it reports (the trial denominator), and the same trades charged twice the
 stated cost, so a recomputation elsewhere can be compared byte for byte.
 """
 import argparse
+from decimal import Decimal
 import hashlib
 import json
 import math
@@ -64,6 +69,17 @@ def _stats(values, cost):
                 win_after_cost=sum(v > cost for v in values) / n)
 
 
+def multiple_keys(multiples):
+    """One canonical key per cost multiple; the same value twice is refused, not counted twice."""
+    _need(type(multiples) in (list, tuple) and multiples, 'param_multiples')
+    keys = []
+    for m in multiples:
+        _need(type(m) in (int, float) and type(m) is not bool and math.isfinite(m) and m > 0, 'param_multiples')
+        keys.append(format(Decimal(repr(float(m))).normalize(), 'f'))
+    _need(len(set(keys)) == len(keys), 'param_multiples_duplicate')
+    return keys
+
+
 def input_sha256(candles):
     return hashlib.sha256(json.dumps(candles, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
@@ -78,6 +94,7 @@ def replay(candles, *, lookback, delay, threshold, hold, cost, multiples=(1, 1.5
           'param_cost')
     _need(type(candles) is dict and candles, 'candles_empty')
     _need(type(trials_total) is int and trials_total >= 1, 'param_trials_total')
+    keys = multiple_keys(multiples)
     pooled, drift_pooled, pairs = [], [], {}
     for pair in sorted(candles):
         close = _series(candles[pair])
@@ -88,7 +105,7 @@ def replay(candles, *, lookback, delay, threshold, hold, cost, multiples=(1, 1.5
             return all(start + k * HOUR_MS in close for k in range((end - start) // HOUR_MS + 1))
 
         trades, drift, busy_until = [], [], None
-        count = dict(evaluated=0, untriggered=0, missing_signal_window=0,
+        count = dict(evaluated=0, untriggered=0, insufficient_history=0, missing_signal_window=0,
                      missing_hold_after_trigger=0, censored_at_end_after_trigger=0)
         for t in hours:
             exit_at = t + hold * HOUR_MS
@@ -99,7 +116,8 @@ def replay(candles, *, lookback, delay, threshold, hold, cost, multiples=(1, 1.5
                 continue
             seen_at, start_at = t - delay * HOUR_MS, t - (delay + lookback) * HOUR_MS
             if start_at < first:
-                continue  # Before the data starts the rule cannot be evaluated at all.
+                count['insufficient_history'] += 1  # Not enough history yet to evaluate the rule.
+                continue
             if not complete(start_at, t):
                 count['missing_signal_window'] += 1
                 continue
@@ -115,28 +133,48 @@ def replay(candles, *, lookback, delay, threshold, hold, cost, multiples=(1, 1.5
                 count['missing_hold_after_trigger'] += 1
             else:
                 trades.append(close[exit_at] / close[t] - 1)
-        pairs[pair] = dict(signals=_stats(trades, cost), drift=_stats(drift, cost),
+        skipped = count['missing_signal_window'] + count['missing_hold_after_trigger']
+        unmeasured = count['missing_hold_after_trigger'] + count['censored_at_end_after_trigger']
+        if trades:
+            state = 'MEASURED_WITH_MISSING_HOURS' if skipped else 'MEASURED'
+        elif skipped or unmeasured:
+            state = 'MISSING_EVIDENCE'
+        elif not count['evaluated']:
+            state = 'NOT_EVALUABLE'   # Too little history to evaluate the rule even once.
+        else:
+            state = 'NO_TRIGGER'   # Evaluated on complete history and never fired.
+        pairs[pair] = dict(status=state, signals=_stats(trades, cost), drift=_stats(drift, cost),
                            first_open_ms=first, last_open_ms=last, candles=len(hours),
-                           skipped_for_missing_hours=count['missing_signal_window']
-                           + count['missing_hold_after_trigger'], **count)
+                           skipped_for_missing_hours=skipped, **count)
         pooled += trades
         drift_pooled += drift
     signal = _stats(pooled, cost)
     total = {k: sum(p[k] for p in pairs.values()) for k in (
-        'evaluated', 'untriggered', 'missing_signal_window', 'missing_hold_after_trigger',
+        'evaluated', 'untriggered', 'insufficient_history', 'missing_signal_window', 'missing_hold_after_trigger',
         'censored_at_end_after_trigger', 'skipped_for_missing_hours')}
     fired_unmeasured = total['missing_hold_after_trigger'] + total['censored_at_end_after_trigger']
+    by_status = {}
+    for pair, body in pairs.items():
+        by_status.setdefault(body['status'], []).append(pair)
+    states = set(by_status)
     if signal['n']:
         # A signal still open when the data ends is not missing data; a gap is.
-        status = 'MEASURED_WITH_MISSING_HOURS' if total['skipped_for_missing_hours'] else 'MEASURED'
-    elif fired_unmeasured or total['missing_signal_window']:
-        status = 'MISSING_EVIDENCE'   # Never reported as "did not fire".
+        if total['skipped_for_missing_hours']:
+            status = 'MEASURED_WITH_MISSING_HOURS'
+        elif states <= {'MEASURED', 'NO_TRIGGER'}:
+            status = 'MEASURED'
+        else:
+            status = 'MEASURED_PARTIAL'   # Some pair could not be evaluated or measured.
+    elif states == {'NO_TRIGGER'}:
+        status = 'NO_TRIGGER'   # Only when every pair was evaluated and none fired.
+    elif states == {'NOT_EVALUABLE'}:
+        status = 'NOT_EVALUABLE'
     else:
-        status = 'NO_TRIGGER'
-    clears = {str(m): (signal['mean_gross'] > m * cost) if signal['n'] else None for m in multiples}
+        status = 'MISSING_EVIDENCE'   # Mixed: never reported as "did not fire"; see pairs_by_status.
+    clears = {k: (signal['mean_gross'] > m * cost) if signal['n'] else None for k, m in zip(keys, multiples)}
     lift = (signal['mean_gross'] - _stats(drift_pooled, cost)['mean_gross']) if signal['n'] and drift_pooled else None
     params = dict(lookback=lookback, delay=delay, threshold=threshold, hold=hold, round_trip_cost=cost,
-                  cost_multiples=[float(m) for m in multiples], trials_total=trials_total)
+                  cost_multiples=keys, trials_total=trials_total)
     digests = dict(input_sha256=input_sha256(candles),
                    tool_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
     run = hashlib.sha256(json.dumps(dict(params=params, **digests), sort_keys=True,
@@ -145,7 +183,8 @@ def replay(candles, *, lookback, delay, threshold, hold, cost, multiples=(1, 1.5
                 sample=dict(first_open_ms=min(p['first_open_ms'] for p in pairs.values()),
                             last_open_ms=max(p['last_open_ms'] for p in pairs.values()),
                             pairs=len(pairs), candles=sum(p['candles'] for p in pairs.values())),
-                evidence=dict(status=status, signals=signal['n'], fired_but_unmeasured=fired_unmeasured, **total),
+                evidence=dict(status=status, signals=signal['n'], fired_but_unmeasured=fired_unmeasured,
+                              pairs_by_status=by_status, **total),
                 trials=dict(rules=1, trials_total=trials_total, cost_multiples_reported=len(multiples),
                             note='trials_total is every parameter set tried for this question, stated by the '
                                  'caller; multiples are readings of the same trades, not new trials'),

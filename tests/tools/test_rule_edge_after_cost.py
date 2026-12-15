@@ -220,5 +220,44 @@ class ReviewReplay(unittest.TestCase):
                 run(rows, trials_total=bad)
 
 
+class ReviewEvaluable(unittest.TestCase):
+    """Second replay on #1335: too little history is not silence, and a mixed run names each pair's reason."""
+
+    SHORT = {'A': [[T0 + i * H, v] for i, v in enumerate([100, 102, 101, 104])]}
+
+    def test_too_little_history_is_not_evaluable_not_no_trigger(self):
+        out = run(self.SHORT, lookback=3, delay=1, threshold=0.01, hold=1, cost=0.00066)
+        ev = out['evidence']
+        self.assertEqual((ev['status'], ev['evaluated'], ev['untriggered'], ev['insufficient_history']),
+                         ('NOT_EVALUABLE', 0, 0, 4))
+        self.assertEqual(ev['pairs_by_status'], {'NOT_EVALUABLE': ['A']})
+
+    def test_a_mixed_run_names_each_pair_and_is_not_silence(self):
+        quiet = series([0.0] * 12)
+        mixed = run(dict(self.SHORT, B=quiet), lookback=3, delay=1, threshold=0.01, hold=1)
+        self.assertEqual(mixed['evidence']['status'], 'MISSING_EVIDENCE')
+        self.assertEqual(mixed['evidence']['pairs_by_status'], {'NOT_EVALUABLE': ['A'], 'NO_TRIGGER': ['B']})
+        self.assertEqual((mixed['pairs']['A']['status'], mixed['pairs']['B']['status']), ('NOT_EVALUABLE', 'NO_TRIGGER'))
+        silent = run({'B': quiet, 'C': [list(r) for r in quiet]}, threshold=0.01)['evidence']
+        self.assertEqual((silent['status'], silent['pairs_by_status']), ('NO_TRIGGER', {'NO_TRIGGER': ['B', 'C']}))
+
+    def test_signals_beside_an_unevaluable_pair_are_partial(self):
+        out = run(dict(self.SHORT, UP=series([0.002] * 40)), lookback=3, delay=1, threshold=0.0, hold=4)
+        self.assertGreater(out['evidence']['signals'], 0)
+        self.assertEqual(out['evidence']['status'], 'MEASURED_PARTIAL')
+        self.assertEqual(out['pairs']['UP']['status'], 'MEASURED')
+
+    def test_cost_multiples_have_one_key_each_and_no_repeats(self):
+        rows = {'UP': series([0.002] * 40)}
+        self.assertEqual(list(run(rows, multiples=(1, 1.5, 2.0))['pooled']['mean_gross_clears_cost_multiple']),
+                         ['1', '1.5', '2'])
+        for multiples in ((1, 1), (1, 1.0), (2, 2.00)):
+            with self.subTest(multiples=multiples), self.assertRaisesRegex(E.RuleError, 'param_multiples_duplicate'):
+                run(rows, multiples=multiples)
+        for multiples in ((), (0,), (True,), (math.nan,), (-1,), '12'):
+            with self.subTest(multiples=multiples), self.assertRaisesRegex(E.RuleError, 'param_multiples$'):
+                run(rows, multiples=multiples)
+
+
 if __name__ == '__main__':
     unittest.main()
