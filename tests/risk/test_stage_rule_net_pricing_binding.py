@@ -341,8 +341,8 @@ class StageRuleNetPricing(unittest.TestCase):
     def test_open_uses_its_initial_quote(self):
         quote = self.initial()
         request = self.stage()
-        self.assertEqual((request['quote'], request['initial_minimum'], request['valid_until']),
-                         (quote, True, at(25)))
+        self.assertEqual((request['quote'], request['valid_until']), (quote, at(25)))
+        self.assertIs(request['initial_minimum'], True)
         self.account._rule_limit_quote.assert_not_called()
         self.account._retain_rule_limit_originals.assert_called_once_with(())
 
@@ -425,7 +425,8 @@ class StageRuleNetPricing(unittest.TestCase):
         self.preprice(same)
         self.assertEqual(self.stage(), same)
         for over in ({'quote': dict(quote, rate='21'), 'initial_minimum': True},
-                     {'quote': quote}, {'quote': quote, 'initial_minimum': 'yes'}):
+                     {'quote': quote}, {'quote': quote, 'initial_minimum': 'yes'},
+                     {'quote': quote, 'initial_minimum': 1}):
             with self.subTest(over=over):
                 self.setUp()
                 quote = self.initial()
@@ -439,7 +440,13 @@ class StageRuleNetPricing(unittest.TestCase):
         self.preprice(old)
         self.preprice(new)
         # The newer row does not match, so a fresh request is priced even though the older one would.
-        self.assertNotIn(self.stage(), (old, new))
+        request = self.stage()
+        self.assertIsNotNone(request)
+        self.assertNotIn(request, (old, new))
+        body = {k: v for k, v in request.items() if k != 'pricing_sha256'}
+        self.assertEqual(request['pricing_sha256'], digest(body))
+        self.assertEqual(self.stored()[-1], (ETH, request['pricing_sha256'], encoded(request)))
+        self.assertEqual(len(self.stored()), 3)
 
     def test_tampered_request_is_refused(self):
         earlier = self.frozen_request(ETH)
@@ -449,6 +456,12 @@ class StageRuleNetPricing(unittest.TestCase):
                 'INSERT INTO live_rule_pricing_requests VALUES (?,?,?,?,?,?)',
                 (SCOPE, RUN, DECISION, ETH, earlier['pricing_sha256'], encoded(dict(earlier, leverage='3')))),
             'bytes': lambda: self.preprice(earlier, raw=encoded(earlier) + ' '),
+            # Body and row agree on the pin, but the request names another one inside.
+            'inner pin': lambda: self.preprice(earlier, raw=encoded(dict(earlier, pricing_sha256='9' * 64))),
+            # The request is self-consistent, but stored under another row pin.
+            'row pin': lambda: self.gate_db.execute(
+                'INSERT INTO live_rule_pricing_requests VALUES (?,?,?,?,?,?)',
+                (SCOPE, RUN, DECISION, ETH, '9' * 64, encoded(earlier))),
         }
         for name, change in changes.items():
             with self.subTest(change=name):
