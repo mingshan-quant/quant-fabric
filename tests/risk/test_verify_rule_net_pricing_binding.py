@@ -167,6 +167,21 @@ class VerifyRuleNetPricing(unittest.TestCase):
     def results(self):
         return self.gate_db.execute('SELECT state FROM live_rule_pricing_results').fetchall()
 
+    def assertVerified(self, result, state, archived_pin):
+        """One verify result, checked field by field.
+
+        quantity_sha256 names the archived original. A later implementation may
+        also report the current generation's pin; when it does, it must be
+        this proof's pin.
+        """
+        self.assertEqual(result['state'], state)
+        self.assertEqual(result['quantity_sha256'], archived_pin)
+        if 'endorsed_quantity_sha256' in result:
+            self.assertEqual(result['endorsed_quantity_sha256'], self.pin)
+
+    def archive(self):
+        return self.gate_db.execute('SELECT state, body FROM live_rule_pricing_results').fetchall()
+
     def assertRefused(self, error=None):
         if error is None:
             self.assertIsNone(self.verify())
@@ -176,8 +191,8 @@ class VerifyRuleNetPricing(unittest.TestCase):
         self.assertEqual(self.results(), [])
 
     def test_accepts_bound_quantity_and_records_it(self):
-        self.assertEqual(self.verify(), {'state': 'SDK_QUANTITY_VERIFIED', 'quantity_sha256': self.pin})
-        self.assertEqual(self.results(), [('READY',)])
+        self.assertVerified(self.verify(), 'SDK_QUANTITY_VERIFIED', self.pin)
+        self.assertEqual(self.archive(), [('READY', self.raw)])
         self.assertEqual(self.replayed, (self.lot, self.request['delta'], self.request['quote'], '1', False))
         args = self.account.require_decision_endorsed.call_args.args
         self.assertEqual(args[:2], (self.loaded, self.request))
@@ -188,8 +203,8 @@ class VerifyRuleNetPricing(unittest.TestCase):
     def test_non_ready_disposition_is_returned_as_is(self):
         self.disposition = 'BELOW_MINIMUM'
         self.receipt()['state'] = 'BELOW_MINIMUM'
-        self.assertEqual(self.verify(), {'state': 'BELOW_MINIMUM', 'quantity_sha256': self.pin})
-        self.assertEqual(self.results(), [('BELOW_MINIMUM',)])
+        self.assertVerified(self.verify(), 'BELOW_MINIMUM', self.pin)
+        self.assertEqual(self.archive(), [('BELOW_MINIMUM', self.raw)])
 
     def test_heartbeat_must_belong_to_this_process(self):
         for key, value in (('run_id', 'run-2'), ('process_start_ticks', TICKS + 1)):
@@ -412,9 +427,23 @@ class VerifyRuleNetPricing(unittest.TestCase):
         del earlier['quantity_sha256']
         pin = digest(earlier)
         body = encoded(dict(earlier, quantity_sha256=pin)).encode()
+        self.assertNotEqual(pin, self.pin)
         self.gate_db.execute('INSERT INTO live_rule_pricing_results VALUES (?,?,?,?,?)',
                              (SCOPE, RUN, self.request['pricing_sha256'], 'READY', body))
-        self.assertEqual(self.verify()['state'], 'SDK_QUANTITY_VERIFIED')
+        self.assertVerified(self.verify(), 'SDK_QUANTITY_VERIFIED', pin)
+        self.assertEqual(self.archive(), [('READY', body)])
+
+    def test_stored_result_from_an_earlier_process_must_hold_the_same_quantity(self):
+        # Same keys and a self-consistent pin, but another lot: still a changed quantity.
+        earlier = dict(self.proof, process_start_ticks=TICKS - 1, quantity={'amount': '0.004',
+                                                                         'minimum_amount': '0.002'})
+        del earlier['quantity_sha256']
+        body = encoded(dict(earlier, quantity_sha256=digest(earlier))).encode()
+        self.gate_db.execute('INSERT INTO live_rule_pricing_results VALUES (?,?,?,?,?)',
+                             (SCOPE, RUN, self.request['pricing_sha256'], 'READY', body))
+        with self.assertRaisesRegex(ContractError, 'live_net_pricing_quantity_changed'):
+            self.verify()
+        self.assertEqual(self.archive(), [('READY', body)])
 
 
 if __name__ == '__main__':
