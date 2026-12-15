@@ -5,6 +5,7 @@ Pure functions and a synthetic exchange object: no venue, keys or orders.
 from decimal import Decimal as D
 from types import SimpleNamespace as NS
 import copy, time, unittest
+from unittest import mock
 
 from ccxt import TICK_SIZE
 
@@ -92,6 +93,10 @@ class LotGrid(unittest.TestCase):
         tighter_first = self.limits([LOT, {'filterType': 'MIN_NOTIONAL', 'notional': '1', 'maxNotional': '50'},
                                      {'filterType': 'NOTIONAL', 'minNotional': '1', 'maxNotional': '900'}], 'limit')
         self.assertEqual(tighter_first[4], D('50'))
+        edges = self.limits([{**LOT, 'minQty': '0', 'maxQty': '0.002'},
+                             {'filterType': 'MIN_NOTIONAL', 'notional': '0'}], 'limit')
+        self.assertEqual(edges[1:4], (D('0'), D('0.002'), D('0')))  # zero minimum and zero notional are allowed
+        self.assertEqual(self.limits([{**LOT, 'minQty': '5', 'maxQty': '5'}, NOTIONAL], 'limit')[1:3], (D('5'), D('5')))
         mixed = self.limits([{**LOT, 'minQty': '0.003', 'stepSize': '0.003'}, MARKET_LOT, NOTIONAL])
         self.assertEqual(mixed[:2], (D('0.006'), D('0.01')))  # the common grid of 0.003 and 0.002
 
@@ -179,6 +184,19 @@ class VenueChecks(unittest.TestCase):
                 self.setUp(); self.ex.funding.update(change)
                 refused(self, lambda: P._minimum_price(self.ex, 'ETH/USDT:USDT', 'market', D(7), 60),
                         'dynamic_minimum_entry_mark_stale_or_unknown')
+
+    def test_mark_age_edges(self):
+        now = 1_800_000_000.0
+        with mock.patch.object(P.time, 'time', return_value=now):
+            for stamp, accepted in ((1_800_000_000_000, True), (1_799_999_940_000, True),
+                                    (1_800_000_000_001, False), (1_799_999_939_999, False)):
+                with self.subTest(age_ms=1_800_000_000_000 - stamp):
+                    self.ex.funding['timestamp'] = stamp
+                    call = lambda: P._minimum_price(self.ex, 'ETH/USDT:USDT', 'market', D(7), 60)
+                    if accepted:
+                        self.assertEqual(call(), D(100))
+                    else:
+                        refused(self, call, 'dynamic_minimum_entry_mark_stale_or_unknown')
 
     def test_engine_floor_and_submitted_amount(self):
         floor = [D('0.05')]
