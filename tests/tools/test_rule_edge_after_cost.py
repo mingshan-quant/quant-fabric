@@ -111,7 +111,8 @@ class Replay(unittest.TestCase):
             path.write_text(json.dumps(rows))
             out = subprocess.run([sys.executable, str(ROOT / 'tools/rule_edge_after_cost.py'), str(path),
                                   '--lookback', '3', '--delay', '1', '--threshold', '0', '--hold', '4',
-                                  '--cost', str(COST)], capture_output=True, text=True, check=True)
+                                  '--cost', str(COST), '--trials-total', '1'],
+                                 capture_output=True, text=True, check=True)
         self.assertEqual(json.loads(out.stdout), json.loads(json.dumps(run(rows))))
 
 
@@ -123,8 +124,9 @@ class Receipt(unittest.TestCase):
         trend = series([0.002] * 40)
         first, again = run({'UP': trend}), run({'UP': [list(row) for row in trend]})
         self.assertEqual(first, again)
-        self.assertEqual(first['evidence'], {'status': 'MEASURED', 'signals': first['pooled']['signals']['n'],
-                                             'skipped_for_missing_hours': 0})
+        self.assertEqual({k: first['evidence'][k] for k in ('status', 'signals', 'skipped_for_missing_hours')},
+                         {'status': 'MEASURED', 'signals': first['pooled']['signals']['n'],
+                          'skipped_for_missing_hours': 0})
         self.assertEqual(first['input_sha256'], E.input_sha256({'UP': trend}))
         self.assertEqual(first['tool_sha256'], __import__('hashlib').sha256(
             (ROOT / 'tools/rule_edge_after_cost.py').read_bytes()).hexdigest())
@@ -149,6 +151,74 @@ class Receipt(unittest.TestCase):
         out = run({'UP': gappy})
         self.assertEqual(out['evidence']['status'], 'MEASURED_WITH_MISSING_HOURS')
         self.assertGreater(out['evidence']['skipped_for_missing_hours'], 0)
+
+
+class ReviewReplay(unittest.TestCase):
+    """The independent replay on #1335: missing data is not "did not fire", one window rule, one run binding."""
+
+    GAP = [100, 102, 101, 104, 105, None, 108]
+
+    def gap(self):
+        return {'X': [[T0 + i * H, v] for i, v in enumerate(self.GAP) if v is not None]}
+
+    def test_fired_signal_with_missing_exit_is_missing_evidence_not_no_trigger(self):
+        out = run(self.gap(), lookback=3, delay=1, threshold=0.01, hold=1)
+        ev = out['evidence']
+        self.assertEqual(ev['status'], 'MISSING_EVIDENCE')
+        self.assertEqual((ev['signals'], ev['untriggered'], ev['missing_hold_after_trigger']), (0, 0, 1))
+        self.assertEqual(ev['fired_but_unmeasured'], 1)
+        self.assertIsNone(out['pooled']['signals']['mean_gross'])
+        quiet = run({'X': series([0.0] * 12)}, threshold=0.01)['evidence']
+        self.assertEqual((quiet['status'], quiet['untriggered'], quiet['skipped_for_missing_hours']),
+                         ('NO_TRIGGER', quiet['evaluated'], 0))
+        self.assertGreater(quiet['evaluated'], 0)
+
+    def test_signal_open_when_the_data_ends_is_counted_apart(self):
+        rows = series([0.0] * 5 + [0.02, 0.0])
+        out = run({'X': rows}, threshold=0.01, hold=4)
+        ev = out['evidence']
+        self.assertEqual((ev['signals'], ev['censored_at_end_after_trigger'], ev['status']),
+                         (0, 1, 'MISSING_EVIDENCE'))
+        trend = run({'X': series([0.002] * 40)})['evidence']
+        self.assertEqual((trend['status'], trend['censored_at_end_after_trigger']), ('MEASURED', 1))
+
+    def test_drift_and_trades_share_the_complete_window_rule(self):
+        out = run(self.gap(), lookback=3, delay=1, threshold=0.01, hold=2)
+        self.assertEqual(out['pooled']['drift']['n'], 3)    # (0,2) (1,3) (2,4); (4,6) crosses the gap
+        full = {'X': [[T0 + i * H, v] for i, v in enumerate([100, 102, 101, 104, 105, 106, 108])]}
+        self.assertEqual(run(full, hold=2)['pooled']['drift']['n'], 5)
+
+    def test_duplicate_json_keys_are_refused_at_every_level(self):
+        with tempfile.TemporaryDirectory() as folder:
+            for text in ('{"X": [[%d, 1.0]], "X": [[%d, 2.0]]}' % (T0, T0),
+                         '{"X": [[%d, 1.0]], "Y": {"a": 1, "a": 2}}' % T0):
+                path = Path(folder) / 'c.json'
+                path.write_text(text)
+                with self.subTest(text=text), self.assertRaisesRegex(E.RuleError, 'json_duplicate_key'):
+                    E.load_candles(path)
+                cli = subprocess.run([sys.executable, str(ROOT / 'tools/rule_edge_after_cost.py'), str(path),
+                                      '--lookback', '3', '--threshold', '0', '--hold', '1', '--cost', '0.001',
+                                      '--trials-total', '1'], capture_output=True, text=True)
+                self.assertNotEqual(cli.returncode, 0)
+                self.assertIn('json_duplicate_key', cli.stderr)
+
+    def test_one_run_binds_parameters_cost_sample_and_trial_count(self):
+        rows = {'UP': series([0.002] * 40)}
+        base = run(rows)
+        self.assertEqual(base['params']['trials_total'], 1)
+        self.assertEqual(base['sample'], dict(first_open_ms=T0, last_open_ms=T0 + 39 * H, pairs=1, candles=40))
+        dearer = run(rows, cost=0.003)
+        self.assertEqual((dearer['input_sha256'], dearer['tool_sha256']), (base['input_sha256'], base['tool_sha256']))
+        self.assertNotEqual(dearer['run_sha256'], base['run_sha256'])
+        self.assertEqual(dearer['cost_dependency']['breakeven_round_trip_cost'],
+                         base['pooled']['signals']['mean_gross'])
+        self.assertNotEqual(run(rows, trials_total=7)['run_sha256'], base['run_sha256'])
+        self.assertEqual(run(rows, trials_total=7)['trials']['trials_total'], 7)
+        self.assertEqual(run(rows)['run_sha256'], base['run_sha256'])
+        for bad in (0, True, 1.0):
+            with self.subTest(bad=bad), self.assertRaisesRegex(E.RuleError, 'param_trials_total'):
+                run(rows, trials_total=bad)
+
 
 if __name__ == '__main__':
     unittest.main()

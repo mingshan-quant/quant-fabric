@@ -9,8 +9,11 @@ for the same hours at any time (the drift baseline)?
 
 Times are candle open times. The decision is taken at the close of candle i, uses
 closes through i - delay only, enters at close[i] and exits at close[i + hold];
-one position per pair, so trades never overlap. A trade whose
-window has a missing hour is skipped and counted, never filled with 0. It reads
+one position per pair, so trades never overlap. A missing hour is never filled
+with 0: a signal window with a gap is counted as missing_signal_window, and a fired
+signal whose holding window has a gap or runs past the data is counted apart from
+signals that did not fire, so missing data is never reported as NO_TRIGGER. The
+drift baseline uses the same complete holding-window rule as the trades. It reads
 frozen data only and changes no strategy, plan, order or verdict.
 
 Every result carries the digest of its input and of this file, the number of
@@ -65,7 +68,7 @@ def input_sha256(candles):
     return hashlib.sha256(json.dumps(candles, sort_keys=True, separators=(',', ':')).encode()).hexdigest()
 
 
-def replay(candles, *, lookback, delay, threshold, hold, cost, multiples=(1, 1.5, 2, 3)):
+def replay(candles, *, lookback, delay, threshold, hold, cost, multiples=(1, 1.5, 2, 3), trials_total=1):
     for name, value in (('lookback', lookback), ('hold', hold)):
         _need(type(value) is int and value >= 1, 'param_' + name)
     _need(type(delay) is int and delay >= 0, 'param_delay')
@@ -74,52 +77,96 @@ def replay(candles, *, lookback, delay, threshold, hold, cost, multiples=(1, 1.5
     _need(type(cost) in (int, float) and type(cost) is not bool and math.isfinite(cost) and 0 <= cost < 1,
           'param_cost')
     _need(type(candles) is dict and candles, 'candles_empty')
+    _need(type(trials_total) is int and trials_total >= 1, 'param_trials_total')
     pooled, drift_pooled, pairs = [], [], {}
     for pair in sorted(candles):
         close = _series(candles[pair])
         hours = sorted(close)
-        trades, drift, skipped, busy_until = [], [], 0, None
+        first, last = hours[0], hours[-1]
+
+        def complete(start, end):
+            return all(start + k * HOUR_MS in close for k in range((end - start) // HOUR_MS + 1))
+
+        trades, drift, busy_until = [], [], None
+        count = dict(evaluated=0, untriggered=0, missing_signal_window=0,
+                     missing_hold_after_trigger=0, censored_at_end_after_trigger=0)
         for t in hours:
             exit_at = t + hold * HOUR_MS
-            if exit_at in close:
+            # Drift and trades use the same rule: every hour from entry to exit is present.
+            if exit_at <= last and complete(t, exit_at):
                 drift.append(close[exit_at] / close[t] - 1)
             if busy_until is not None and t < busy_until:
                 continue
             seen_at, start_at = t - delay * HOUR_MS, t - (delay + lookback) * HOUR_MS
-            window = [start_at + k * HOUR_MS for k in range((exit_at - start_at) // HOUR_MS + 1)]
-            if any(h not in close for h in window):
-                # Only count a gap where the rule could have been evaluated at all.
-                if start_at >= hours[0] and exit_at <= hours[-1]:
-                    skipped += 1
+            if start_at < first:
+                continue  # Before the data starts the rule cannot be evaluated at all.
+            if not complete(start_at, t):
+                count['missing_signal_window'] += 1
                 continue
-            if close[seen_at] / close[start_at] - 1 > threshold:
+            count['evaluated'] += 1
+            if not close[seen_at] / close[start_at] - 1 > threshold:
+                count['untriggered'] += 1
+                continue
+            # The rule fired; the position is held whether or not its exit is observed.
+            busy_until = exit_at
+            if exit_at > last:
+                count['censored_at_end_after_trigger'] += 1
+            elif not complete(t, exit_at):
+                count['missing_hold_after_trigger'] += 1
+            else:
                 trades.append(close[exit_at] / close[t] - 1)
-                busy_until = exit_at
         pairs[pair] = dict(signals=_stats(trades, cost), drift=_stats(drift, cost),
-                           skipped_for_missing_hours=skipped)
+                           first_open_ms=first, last_open_ms=last, candles=len(hours),
+                           skipped_for_missing_hours=count['missing_signal_window']
+                           + count['missing_hold_after_trigger'], **count)
         pooled += trades
         drift_pooled += drift
     signal = _stats(pooled, cost)
-    if not signal['n']:
-        status = 'NO_TRIGGER'
-    elif any(p['skipped_for_missing_hours'] for p in pairs.values()):
-        status = 'MEASURED_WITH_MISSING_HOURS'
+    total = {k: sum(p[k] for p in pairs.values()) for k in (
+        'evaluated', 'untriggered', 'missing_signal_window', 'missing_hold_after_trigger',
+        'censored_at_end_after_trigger', 'skipped_for_missing_hours')}
+    fired_unmeasured = total['missing_hold_after_trigger'] + total['censored_at_end_after_trigger']
+    if signal['n']:
+        # A signal still open when the data ends is not missing data; a gap is.
+        status = 'MEASURED_WITH_MISSING_HOURS' if total['skipped_for_missing_hours'] else 'MEASURED'
+    elif fired_unmeasured or total['missing_signal_window']:
+        status = 'MISSING_EVIDENCE'   # Never reported as "did not fire".
     else:
-        status = 'MEASURED'
+        status = 'NO_TRIGGER'
     clears = {str(m): (signal['mean_gross'] > m * cost) if signal['n'] else None for m in multiples}
     lift = (signal['mean_gross'] - _stats(drift_pooled, cost)['mean_gross']) if signal['n'] and drift_pooled else None
-    return dict(schema=SCHEMA, params=dict(lookback=lookback, delay=delay, threshold=threshold, hold=hold,
-                                           round_trip_cost=cost),
-                input_sha256=input_sha256(candles),
-                tool_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest(),
-                evidence=dict(status=status, signals=signal['n'],
-                              skipped_for_missing_hours=sum(p['skipped_for_missing_hours'] for p in pairs.values())),
-                trials=dict(rules=1, cost_multiples_reported=len(multiples),
-                            note='one registered rule; multiples are readings of the same trades, not new trials'),
+    params = dict(lookback=lookback, delay=delay, threshold=threshold, hold=hold, round_trip_cost=cost,
+                  cost_multiples=[float(m) for m in multiples], trials_total=trials_total)
+    digests = dict(input_sha256=input_sha256(candles),
+                   tool_sha256=hashlib.sha256(Path(__file__).read_bytes()).hexdigest())
+    run = hashlib.sha256(json.dumps(dict(params=params, **digests), sort_keys=True,
+                                    separators=(',', ':')).encode()).hexdigest()
+    return dict(schema=SCHEMA, params=params, run_sha256=run, **digests,
+                sample=dict(first_open_ms=min(p['first_open_ms'] for p in pairs.values()),
+                            last_open_ms=max(p['last_open_ms'] for p in pairs.values()),
+                            pairs=len(pairs), candles=sum(p['candles'] for p in pairs.values())),
+                evidence=dict(status=status, signals=signal['n'], fired_but_unmeasured=fired_unmeasured, **total),
+                trials=dict(rules=1, trials_total=trials_total, cost_multiples_reported=len(multiples),
+                            note='trials_total is every parameter set tried for this question, stated by the '
+                                 'caller; multiples are readings of the same trades, not new trials'),
+                cost_dependency=dict(round_trip_cost=cost,
+                                     breakeven_round_trip_cost=signal['mean_gross'] if signal['n'] else None,
+                                     note='the verdict holds only at the stated cost; run_sha256 binds it'),
                 pooled=dict(signals=signal, drift=_stats(drift_pooled, cost), lift_over_drift=lift,
                             mean_gross_clears_cost_multiple=clears,
                             double_cost=_stats(pooled, 2 * cost)),
                 pairs=pairs, kind='GROSS_CLOSE_TO_CLOSE_NO_SPREAD_NO_FUNDING')
+
+
+def _no_duplicate_keys(items):
+    keys = [k for k, _v in items]
+    _need(len(keys) == len(set(keys)), 'json_duplicate_key')
+    return dict(items)
+
+
+def load_candles(path):
+    with open(path, encoding='utf-8') as handle:
+        return json.load(handle, object_pairs_hook=_no_duplicate_keys)
 
 
 def main(argv=None):
@@ -130,11 +177,12 @@ def main(argv=None):
     parser.add_argument('--threshold', type=float, required=True)
     parser.add_argument('--hold', type=int, required=True)
     parser.add_argument('--cost', type=float, required=True, help='round-trip cost as a fraction, e.g. 0.00066')
+    parser.add_argument('--trials-total', type=int, required=True,
+                        help='every parameter set tried for this question, this one included')
     args = parser.parse_args(argv)
-    with open(args.candles, encoding='utf-8') as handle:
-        candles = json.load(handle)
-    print(json.dumps(replay(candles, lookback=args.lookback, delay=args.delay, threshold=args.threshold,
-                            hold=args.hold, cost=args.cost), sort_keys=True, indent=1))
+    print(json.dumps(replay(load_candles(args.candles), lookback=args.lookback, delay=args.delay,
+                            threshold=args.threshold, hold=args.hold, cost=args.cost,
+                            trials_total=args.trials_total), sort_keys=True, indent=1))
 
 
 if __name__ == '__main__':
