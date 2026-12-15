@@ -4,6 +4,8 @@ errors are retried, the 10 second deadline, and that the last error is the one r
 import base64
 from contextlib import closing, contextmanager
 import json
+import os
+import warnings
 from pathlib import Path
 import sqlite3
 import tempfile
@@ -13,6 +15,7 @@ from unittest.mock import Mock, call, patch
 
 from executor import freqtrade_native_supervisor as N
 from executor import live_selection_v1 as LS, native_test_rotation as NTR
+from executor.freqtrade_consumer import _ClosingConnection
 from producer.contract_v1 import ContractError
 
 DIGEST = '5' * 64
@@ -39,7 +42,9 @@ class Record(unittest.TestCase):
             c.execute('CREATE TABLE runs(digest TEXT PRIMARY KEY, record TEXT, status TEXT)')
             c.execute("INSERT INTO runs VALUES(?,?,'RUNNING')", (DIGEST, json.dumps(self.record)))
             c.execute("INSERT INTO runs VALUES(?,'{}','STOPPED')", (OLD,))
-        self.consumer = SimpleNamespace(directory=self.root, connect=lambda: sqlite3.connect(self.db),
+        # The consumer's own connection class closes on exit; a bare connection would stay open after each load.
+        self.consumer = SimpleNamespace(directory=self.root,
+                                        connect=lambda: sqlite3.connect(self.db, factory=_ClosingConnection),
                                         _authoritative=lambda record: ('authoritative', record))
         self.cfg = {'selected_package_sha256': DIGEST, 'preflight': {'schema': 'fixture'}, 'limits': {'uid': 65532}}
         self.transition = self.root / 'transition.json'
@@ -90,7 +95,28 @@ class Record(unittest.TestCase):
         return dict({'old': DIGEST, 'phase': 'WAIT_PACKAGE', 'reason': 'EXPIRED_PACKAGE_FLAT', 'rejected': []}, **change)
 
 
+def open_handles(path):
+    names = []
+    for fd in Path('/proc/self/fd').iterdir():
+        try:
+            names.append(Path(os.readlink(fd)))
+        except OSError:
+            pass
+    return sum(name == path for name in names)
+
+
 class ExistingRun(Record):
+    def test_each_load_releases_its_database_handle(self):
+        before = open_handles(self.db)
+        with warnings.catch_warnings():
+            warnings.simplefilter('error', ResourceWarning)
+            for _ in range(4):
+                self.assertEqual(self.load(), ('authoritative', self.record))
+                self.assertEqual(open_handles(self.db), before)
+            self.set_status(DIGEST, 'STOPPED')
+            self.refused('native_live_maintenance_existing_run_required')
+            self.assertEqual(open_handles(self.db), before)
+
     def test_the_open_run_row_is_returned_through_the_authoritative_check(self):
         for status in ('RUNNING', 'STARTING', 'UNVERIFIED'):
             with self.subTest(status=status):
