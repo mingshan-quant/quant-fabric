@@ -49,6 +49,14 @@ _FORWARD_POOL_PINS = {'pool_forward_plan_sha256', 'pool_forward_terminal_sha256'
 _FORWARD_CLASS = re.compile(r'QFForward[0-9a-f]{16}\Z')
 _REALIZED_DRAWDOWN_BASIS = 'SIMULTANEOUS_CLOSE_MS_V1'
 _REALIZED_DRAWDOWN_FIELD = 'pool_realized_drawdown'
+# Optional preregistered floor on rule exits (#1206). Window force exits are
+# already outside the admitted net; this also stops one or two trades passing.
+_RULE_EXIT_FLOOR_FIELD = 'pool_minimum_rule_exits'
+_RULE_EXIT_FLOOR_MAX = 100_000
+# Freqtrade's backtest reasons for the signal, ROI and stop rules a development
+# strategy carries; anything else (liquidation, custom text) is unclassified.
+_RULE_EXIT_REASONS = ('exit_signal', 'roi', 'stop_loss', 'trailing_stop_loss')
+_WINDOW_EXIT_REASONS = ('force_exit', 'force_sell')
 _SDK_PNL_UNIT = Decimal('0.00000001')
 _HOUR_MS = 3_600_000
 _SAMPLE_FIELDS = {'clock_ms', 'score', 'eligible', 'rebalance', 'long', 'short'}
@@ -122,6 +130,12 @@ def _holdout_freeze(freeze_raw):
               and comparison['baseline_report_sha256'] != comparison['candidate_report_sha256'],
               'live_development_realized_drawdown_freeze')
         fields.add(_REALIZED_DRAWDOWN_FIELD)
+    if _RULE_EXIT_FLOOR_FIELD in freeze:
+        floor = freeze[_RULE_EXIT_FLOOR_FIELD]
+        _need(development and _REALIZED_DRAWDOWN_FIELD in fields
+              and type(floor) is int and 1 <= floor <= _RULE_EXIT_FLOOR_MAX,
+              'live_development_rule_exit_floor_freeze')
+        fields.add(_RULE_EXIT_FLOOR_FIELD)
     _need(set(freeze) == fields and hub_engine_for(freeze.get('engine', _LEGACY_HOLDOUT_ENGINE)) is not None
           and _digest(freeze['candidate_sha256']) and _digest(freeze['cost_model_sha256'])
           and (not archived or _digest(freeze['history_sha256']))
@@ -434,7 +448,7 @@ def _sdk_profit(value):
     return amount
 
 
-def _realized_drawdown_report(original, pin, strategy, pairs, start, end, fee, capital):
+def _realized_drawdown_report(original, pin, strategy, pairs, start, end, fee, capital, *, strict_exits=False):
     document = _pool_pinned_json(original, pin, parse_float=Decimal)
     reports = document.get('strategy') if type(document) is dict else None
     _need(type(reports) is dict and set(reports) == {strategy}, 'live_development_realized_drawdown_strategy')
@@ -452,6 +466,7 @@ def _realized_drawdown_report(original, pin, strategy, pairs, start, end, fee, c
           and report['total_trades'] == len(trades), 'live_development_realized_drawdown_trades')
     settled = {}
     natural_net, natural_count = Decimal(0), 0
+    seen = set()
     for trade in trades:
         _need(type(trade) is dict and type(trade.get('open_timestamp')) is int
               and type(trade.get('close_timestamp')) is int
@@ -460,10 +475,18 @@ def _realized_drawdown_report(original, pin, strategy, pairs, start, end, fee, c
               and type(trade.get('exit_reason')) is str and bool(trade['exit_reason'])
               and trade.get('fee_open') == trade.get('fee_close') == fee,
               'live_development_realized_drawdown_trade')
+        if strict_exits:
+            # With a frozen rule-exit floor every trade must be a known rule or
+            # window exit, and one position may not be counted twice (#1206).
+            _need(trade['exit_reason'] in _RULE_EXIT_REASONS + _WINDOW_EXIT_REASONS,
+                  'live_development_rule_exit_unclassified')
+            position = (trade['pair'], trade['open_timestamp'])
+            _need(position not in seen, 'live_development_rule_exit_duplicate')
+            seen.add(position)
         profit = _sdk_profit(trade.get('profit_abs'))
         closed = trade['close_timestamp']
         settled[closed] = settled.get(closed, Decimal(0)) + profit
-        if trade['exit_reason'] not in ('force_exit', 'force_sell'):
+        if trade['exit_reason'] not in _WINDOW_EXIT_REASONS:
             natural_net += profit
             natural_count += 1
     # The report supplies a close timestamp, but no ordering inside that instant.
@@ -496,9 +519,11 @@ def _forward_realized_drawdown(freeze, diagnostics, packet, pairs, start, end):
             pairs, start, end, fee, capital)
         candidate, natural_net, natural_count = _realized_drawdown_report(
             originals['candidate_report'], frozen['candidate_report_sha256'], strategy,
-            pairs, start, end, fee, capital)
+            pairs, start, end, fee, capital, strict_exits=_RULE_EXIT_FLOOR_FIELD in freeze)
     _need(candidate <= baseline, 'live_development_realized_drawdown_regression')
     _need(natural_count > 0, 'live_development_realized_drawdown_natural_exits')
+    if _RULE_EXIT_FLOOR_FIELD in freeze:
+        _need(natural_count >= freeze[_RULE_EXIT_FLOOR_FIELD], 'live_development_rule_exits_below_floor')
     return {'basis': frozen['basis'], 'baseline_usdt': format(baseline, 'f'),
             'candidate_usdt': format(candidate, 'f')}, natural_net, natural_count
 
@@ -701,6 +726,8 @@ def verified_holdout_decision(freeze_raw, evaluation_raw, native_evaluation_raw,
         decision.update(economic_qualification='NOT_GRANTED', costs_to_measure=_COSTS[2:])
     if risk_comparison is not None:
         decision['realized_drawdown'] = realized_drawdown
+        if _RULE_EXIT_FLOOR_FIELD in freeze:
+            decision['rule_exits'] = {'count': natural_count, 'floor': freeze[_RULE_EXIT_FLOOR_FIELD]}
     return decision
 
 
@@ -865,6 +892,17 @@ def _registered_return_rule(files, strategy_class, plan, prereg):
                 sample_end=frozen['sample_end'], paper_end=frozen['paper_end'])
 
 
+def _same_typed(left, right):
+    """Equality that also keeps JSON types apart, so True never stands for 1 (#1206)."""
+    if type(left) is not type(right):
+        return False
+    if type(left) is dict:
+        return left.keys() == right.keys() and all(_same_typed(left[key], right[key]) for key in left)
+    if type(left) is list:
+        return len(left) == len(right) and all(map(_same_typed, left, right))
+    return left == right
+
+
 def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_original_sha256=None, holdout=None,
                           probe=None, signed_at=None):
     """Read one externally verified, exact Hub-owned first-entry receipt.
@@ -906,8 +944,8 @@ def protected_first_entry(raw, record, files, now, *, renewal=None, renewal_orig
         _need(holdout is not None, 'live_holdout_original_missing')
         originals, exposure_raw = holdout
         _need(sha256(originals[1]) == receipt['original_sha256'], 'live_holdout_original_missing')
-        _need(decision == verified_holdout_decision(*originals, files, now, strategy=record['strategy_class'],
-                                                    exposure_raw=exposure_raw, kind=kind),
+        _need(_same_typed(decision, verified_holdout_decision(*originals, files, now, strategy=record['strategy_class'],
+                                                              exposure_raw=exposure_raw, kind=kind)),
               'live_holdout_decision_changed')
     elif kind == PROBE:
         _need(type(decision) is dict and set(decision) == {'experiment_id'}

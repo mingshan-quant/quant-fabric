@@ -1192,6 +1192,15 @@ class LiveFirstPreparation(unittest.TestCase):
         receipt.write_bytes(canonical(dict(body, decision=dict(body['decision'], net_usdt='50'))))
         with self.assertRaisesRegex(ContractError, 'live_holdout_decision_changed'):
             self.prepare(digest)
+        # #1206: a receipt may not stand True in for a recomputed 1 (Python equality allows it).
+        import executor.live_first_entry_v1 as first_entry
+        recomputed = first_entry.verified_holdout_decision
+        counted = lambda *args, **kwargs: dict(recomputed(*args, **kwargs), rule_exits={'count': 1, 'floor': 1})
+        with patch.object(first_entry, 'verified_holdout_decision', counted):
+            receipt.write_bytes(canonical(dict(body, decision=dict(body['decision'],
+                                                                   rule_exits={'count': 1, 'floor': True}))))
+            with self.assertRaisesRegex(ContractError, 'live_holdout_decision_changed'):
+                self.prepare(digest)
         self.assertFalse((self.consumer.directory / digest).exists())
         receipt.write_bytes(canonical(body))
         record = self.prepare(digest)
