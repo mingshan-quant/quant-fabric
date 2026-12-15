@@ -5,6 +5,8 @@ request, not a queue or a claim mechanism. Unknown create/start outcomes are
 inspected under their original name/CID, never restarted from a timeout.
 """
 from copy import deepcopy
+from contextlib import contextmanager
+import os
 from datetime import datetime, timezone
 import io
 import json
@@ -313,6 +315,101 @@ def slot_policy(contract, maximum):
     return json.dumps(dict(maximum=maximum,memory_bytes=memory,nano_cpus=cpu),sort_keys=True,separators=(',',':'))
 
 
+@contextmanager
+def _history_start(root, pin):
+    """Hold the shared release-directory lock until Docker's start outcome is recorded."""
+    import fcntl
+    fd = os.open(root.parent, os.O_RDONLY | os.O_DIRECTORY | os.O_NOFOLLOW)
+    try:
+        def check():
+            st = os.fstat(fd)
+            release = root.lstat()
+            need(root.resolve(strict=True) == root and os.path.samestat(st, root.parent.lstat())
+                 and (release.st_dev, release.st_ino) == pin and st.st_uid == release.st_uid == os.getuid()
+                 and not (st.st_mode | release.st_mode) & 0o022, 'history_start_gate_changed')
+        check()
+        try:
+            fcntl.flock(fd, fcntl.LOCK_SH | fcntl.LOCK_NB)
+        except BlockingIOError:
+            yield None
+            return
+        check()
+        yield check
+    finally:
+        os.close(fd)
+
+
+def _engine_time(text):
+    """Compare the daemon's own clock without losing sub-microsecond order."""
+    error = 'history_child_exit_unknown'
+    match = re.fullmatch(r'(\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d)(?:\.(\d{1,9}))?Z', text or '')
+    need(match and not text.startswith('0001-'), error)
+    return datetime.fromisoformat(match[1]), int((match[2] or '').ljust(9, '0'))
+
+
+def _returned_start(value, slot, result):
+    """Record one returned command. This never settles the request or permits a second start."""
+    import hashlib
+    s = value['State']
+    zero = '0001-01-01T00:00:00Z'
+    cid, created = slot['container_id'], value.get('Created')
+    if not (type(result.returncode) is int and result.returncode == 1 and result.stdout == b''
+            and result.args[-2:] == ['start', cid] and value.get('Id') == cid
+            and type(created) is str and s.get('Status') == 'created'
+            and all(s.get(k) is False for k in ('Running', 'Dead', 'Restarting', 'Paused', 'OOMKilled'))
+            and s.get('StartedAt') == s.get('FinishedAt') == zero and s.get('Error') == ''
+            and all(type(v) is int and v == 0 for v in (s.get('Pid'), s.get('ExitCode'), value.get('RestartCount')))):
+        return None
+    _engine_time(created)
+    record = ['start', cid, slot['request_sha256'], slot['running_record_id'],
+              slot['start_source'], slot['start_intent_ns'], created, 1]
+    return hashlib.sha256((json.dumps(record, separators=(',', ':'))+'\n').encode()).hexdigest()
+
+
+def _retirement(call, slot, request):
+    """Only destruction fences a missing CID. Never infer a job result from disappearance."""
+    import hashlib
+    error = 'history_retirement_unconfirmed'
+    cid, name = slot['container_id'], child_name(request)
+    started, until = slot.get('start_intent_ns'), int(time.time())
+    need(type(started) is int and 0 < started < until * 10**9
+         and slot.get('name') == name and slot.get('request_sha256') == request['request']['sha256']
+         and slot.get('running_record_id') == request['running_record_id']
+         and slot.get('start_source') == request['source_manifest_sha256'], error)
+
+    def read(args):
+        result = call(args, timeout=2)
+        need(result.returncode == 0 and result.stderr == b''
+             and type(result.stdout) is bytes and len(result.stdout) <= 16384, error)
+        return result.stdout
+
+    info = ['info', '--format', '{{.ID}}']
+    daemon = read(info)
+    need(re.fullmatch(rb'[a-zA-Z0-9:_-]{12,128}\n', daemon), error)
+    raw = read(['events', '--since', str(started // 10**9), '--until', str(until),
+                '--filter', 'type=container', '--filter', 'event=destroy',
+                '--filter', 'container='+cid, '--format', '{{json .}}'])
+    try:
+        event = json.loads(raw, object_pairs_hook=lambda rows: unique_fields(rows, error))
+    except (ValueError, RecursionError):
+        raise ValueError(error) from None
+    need(type(event) is dict and event.get('Type') == 'container' and event.get('Action') == 'destroy'
+         and event.get('scope') == 'local' and type(event.get('Actor')) is dict, error)
+    actor, stamp = event['Actor'], event.get('timeNano')
+    attrs = actor.get('Attributes')
+    need(actor.get('ID') == cid and type(stamp) is int and started < stamp < until * 10**9
+         and event.get('time') == stamp // 10**9 and type(attrs) is dict and attrs.get('name') == name
+         and all(attrs.get(k) == v for k, v in child_labels(request).items()), error)
+    for key in ('id='+cid, 'name=^/'+name+'$'):
+        need(read(['ps', '-a', '--no-trunc', '--filter', key, '--format', '{{.ID}}']) == b'', error)
+    need(read(info) == daemon, error)
+    # Persist only the bound observation, never raw event attributes or daemon diagnostics.
+    record = ['destroy', daemon[:-1].decode('ascii'), cid, name, slot['running_record_id'],
+              slot['request_sha256'], slot['start_source'], started, stamp, until]
+    return dict(daemon=record[1], destroyed_ns=stamp, observed_until=until,
+                sha256=hashlib.sha256((json.dumps(record, separators=(',', ':'))+'\n').encode()).hexdigest())
+
+
 class Monitor:
     """One original Host's custody; original Loop/journal still own all claims."""
     def __init__(self, *, parent, contract, image, call, inspect, state, persist):
@@ -334,6 +431,25 @@ class Monitor:
         self.next_read = 0
         self.slot = 'native_history'
         self.slot_cursor = 0
+        self.next_retirement = {}
+        self.release = Path(__file__).absolute().parent
+        st = self.release.lstat()
+        self.release_pin = (st.st_dev, st.st_ino)
+        # An installed file alone cannot attest to a live controller.
+        import fcntl
+        import weakref
+        witness = os.open(__file__, os.O_RDONLY | os.O_NOFOLLOW)
+        weakref.finalize(self, os.close, witness)
+        # A backup without a live witness probes this inode briefly. Only retry
+        # that lock, never a Docker call or a business request.
+        for attempt in range(3):
+            try:
+                fcntl.flock(witness, fcntl.LOCK_SH | fcntl.LOCK_NB)
+                break
+            except BlockingIOError:
+                if attempt == 2:
+                    raise
+                time.sleep(.01)
 
     def _save(self, **changes):
         value = dict(self.state.get(self.slot, {}), **changes)
@@ -544,22 +660,65 @@ class Monitor:
             custody = self._save(container_id=cid, phase='CREATED')
         need(type(cid) is str and re.fullmatch('[a-f0-9]{64}', cid),
              'history_original_create_requires_inspection')
-        value = self.inspect(cid)
+        phase = custody['phase']
+        if phase == 'START_RETIRED':
+            return  # A destruction receipt never authorizes a replacement, retry or completion.
+        need(phase != 'START_REJECTED', 'history_legacy_refusal_requires_inspection')
+        try:
+            value = self.inspect(cid)
+        except (ValueError, FileNotFoundError):
+            if phase not in ('START_INTENT', 'START_REQUESTED'):
+                raise
+            now = time.monotonic()
+            if now < self.next_retirement.get(self.slot, 0):
+                raise ValueError('history_retirement_unconfirmed') from None
+            self.next_retirement[self.slot] = now + 60
+            proof = _retirement(self.call, custody, request)
+            with _history_start(self.release, self.release_pin) as check:
+                if check is None:
+                    self.next_retirement.pop(self.slot, None)
+                    return
+                check()
+                self._save(phase='START_RETIRED', retirement=proof,
+                           observation='CHILD_DESTROYED_RESULT_UNKNOWN_NO_RESTART', reason=None)
+            return
+        need(value.get('Id') == cid, 'history_container_identity')
         transitions = verify_container(value, expected, custody['name'], self.image)
         if transitions:self._save(descriptor_lifecycle_changes=transitions)
         observed = value['State']
         if observed['Status'] == 'created':
             need(custody['phase'] == 'CREATED', 'history_prior_start_unknown_no_repeat')
-            self._save(phase='START_INTENT')
-            result = self.call(['start', cid], timeout=20)
-            need(result.returncode == 0, 'history_start_outcome_requires_inspection')
-            self._save(phase='START_REQUESTED')
+            with _history_start(self.release, self.release_pin) as check:
+                if check is None:
+                    return  # Preserve CREATED and the original CID for the next monitor tick.
+                intent = self._save(phase='START_INTENT', start_intent_ns=time.time_ns(),
+                                    start_source=request['source_manifest_sha256'])
+                check()
+                result = self.call(['start', cid], timeout=20)
+                if result.returncode != 0:
+                    receipt = _returned_start(value, intent, result)
+                    if receipt:
+                        check()
+                        self._save(returned_start_sha256=receipt)
+                    raise ValueError('history_start_outcome_requires_inspection')
+                check()
+                self._save(phase='START_REQUESTED')
             return
         if observed['Running']:
+            need(observed['Status'] == 'running' and not observed['Restarting'] and not observed['Dead'],
+                 'history_child_running_unknown')
             self._save(observation='EXACT_CHILD_RUNNING')
             return
         need(observed['Status'] == 'exited' and not observed['Restarting']
              and not observed['Dead'], 'history_child_exit_unknown')
+        if phase == 'START_INTENT' and custody.get('observation') != 'EXACT_CHILD_RUNNING':
+            # A legacy intent has no host timestamp. The exact verified original
+            # container can still prove its own exit, even after a missed poll.
+            need(custody.get('running_record_id') == request['running_record_id']
+                 and custody.get('request_sha256') == identity and observed.get('Running') is False
+                 and type(observed.get('ExitCode')) is int and 0 <= observed['ExitCode'] <= 255
+                 and _engine_time(value.get('Created')) <= _engine_time(observed.get('StartedAt'))
+                 <= _engine_time(observed.get('FinishedAt')), 'history_child_exit_unknown')
         completion = dict(container_id=cid, container_name=custody['name'],
             request_sha256=identity, running_record_id=request['running_record_id'],
             source_manifest_sha256=request['source_manifest_sha256'],

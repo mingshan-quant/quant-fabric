@@ -208,7 +208,156 @@ def container_resources(c):
   and type(value['nano_cpus'])is int and 0<value['nano_cpus']<2**63,'NODE_RESOURCE_CONFIG')
  return value
 
-def selector(plist,allow_stopped=False):
+# The standalone controller and backup are installed as a reviewed pair.
+HISTORY_START_MODULE = "e560aa7a354f2d9f2af3e9354806583cb829a3e578961e1553aa513e1a392d8b"
+
+def history_probe(docker,args):
+ # Only read-only observations. Losing a reply here cannot create or start a helper.
+ code="HISTORY_START_UNCONFIRMED"
+ need(args[:2]in (["info","--format"],["ps","-a"],["inspect","--type"]),code)
+ try:r=docker.call(args,timeout=MINI_TRANSFER_IDENTITY_TIMEOUT)
+ except Refusal as error:
+  if error.code!="DOCKER_RESULT_UNKNOWN" or not isinstance(error.__cause__,(subprocess.TimeoutExpired,OSError)):raise
+  raise Refusal(code)from error
+ need(r.returncode==0 and r.stderr==b"" and type(r.stdout)is bytes,code)
+ return r.stdout
+
+def confirm_retirement(docker,slot):
+ # Independent verification of the original controller's destruction receipt.
+ code="HISTORY_START_UNCONFIRMED"
+ proof=slot.get("retirement")
+ cid=slot["container_id"];name="qf-native-history-"+slot["running_record_id"][:24]
+ need(type(proof)is dict and set(proof)=={"daemon","destroyed_ns","observed_until","sha256"}
+  and slot.get("name")==name and hexval(slot.get("start_source"))
+  and "completion"not in slot and "start_refusal_sha256"not in slot,code)
+ daemon,stamp,until=proof["daemon"],proof["destroyed_ns"],proof["observed_until"]
+ started=slot.get("start_intent_ns")
+ need(type(daemon)is str and re.fullmatch("[a-zA-Z0-9:_-]{12,128}",daemon)
+  and type(started)is type(stamp)is type(until)is int and 0<started<stamp<until*10**9<=time.time_ns(),code)
+ record=["destroy",daemon,cid,name,slot["running_record_id"],slot["request_sha256"],
+         slot["start_source"],started,stamp,until]
+ need(proof["sha256"]==sha(wire(record)),code)
+ info=["info","--format","{{.ID}}"]
+ def read(args,expected):
+  need(history_probe(docker,args)==expected,code)
+ read(info,(daemon+"\n").encode("ascii"))
+ for key in ("id="+cid,"name=^/"+name+"$"):
+  read(["ps","-a","--no-trunc","--filter",key,"--format","{{.ID}}"],b"")
+ read(info,(daemon+"\n").encode("ascii"))
+
+def history_busy(docker,slot):
+ # A failed empty-slot read contains no claim. Any partial identity is still ambiguous.
+ code="HISTORY_START_UNCONFIRMED"
+ need(type(slot)is dict,code)
+ if not slot or set(slot)=={"observation","reason"}and slot["observation"]=="INSPECT_ORIGINAL_NO_RESTART":
+  return False
+ phase=slot.get("phase")
+ if phase in ("CREATE_INTENT","CREATED","EXIT_PUBLISH_INTENT","EXITED_PUBLISHED"):return False
+ need(phase in ("START_INTENT","START_REQUESTED","START_RETIRED")and
+  all(hexval(slot.get(k))for k in ("container_id","request_sha256","running_record_id")),code)
+ if phase=="START_RETIRED":
+  confirm_retirement(docker,slot)
+  return False
+ cid=slot["container_id"]
+ fields=(".Id",".State.Status",".State.Running",".State.Restarting",".State.Dead",
+  '(index .Config.Labels "com.quant-fabric.native-history")',
+  '(index .Config.Labels "com.quant-fabric.native-history.running")',
+  '(index .Config.Labels "com.quant-fabric.native-history.request")')
+ returned=slot.get("returned_start_sha256") if phase=="START_INTENT"else None
+ if returned is not None:
+  need(hexval(returned)and hexval(slot.get("start_source"))and type(slot.get("start_intent_ns"))is int
+   and slot["start_intent_ns"]>0 and "completion"not in slot and "retirement"not in slot,code)
+  fields+=(".Name",".Created",'(index .Config.Labels "com.quant-fabric.native-history.source")',
+   ".State.Pid",".State.StartedAt",".State.FinishedAt",".State.Paused",".State.OOMKilled",".RestartCount",
+   ".HostConfig.RestartPolicy.Name",".HostConfig.AutoRemove",'(ne .State.Error "")',".State.ExitCode")
+  info=["info","--format","{{.ID}}"]
+  daemon=history_probe(docker,info)
+  need(re.fullmatch(rb"[A-Za-z0-9:_-]{12,128}\n",daemon),code)
+ fmt='['+','.join('{{json '+k+'}}' for k in fields)+']'
+ item=decode(history_probe(docker,["inspect","--type","container","--format",fmt,cid]))
+ need(type(item)is list and len(item)==len(fields)and item[0]==cid
+  and item[2]is(item[1]=="running")and item[3]is False and item[4]is False
+  and item[5:8]==["QF_NATIVE_HISTORY_HOST_V1",slot["running_record_id"],slot["request_sha256"]],code)
+ if returned is not None and item[1]=="created":
+  # A provisional observation is never idle. It must match again under
+  # the exclusive lock at the end of this particular protected interval.
+  name,created,source,pid,start,finish,paused,oom,restarts,policy,auto,error,exitcode=item[8:]
+  zero="0001-01-01T00:00:00Z"
+  record=["start",cid,slot["request_sha256"],slot["running_record_id"],slot["start_source"],
+          slot["start_intent_ns"],created,1]
+  need(slot.get("name")=="qf-native-history-"+slot["running_record_id"][:24]
+   and name=="/"+slot["name"]and type(created)is str and source==slot["start_source"]
+   and type(pid)is type(restarts)is type(exitcode)is int and pid==restarts==0
+   and 0<=exitcode<=255 and start==finish==zero and paused is False and oom is False
+   and policy=="no"and auto is False and type(error)is bool and returned==sha(wire(record))
+   and history_probe(docker,info)==daemon,code)
+  # A returned CLI error may precede a delayed engine response. Both
+  # observations must match, including the error flag and the exit code.
+  # Never use this interval proof to settle the request or retry start.
+  return (daemon,sha(wire(item)))
+ if phase=="START_INTENT" and item[1]=="exited":
+  need(slot.get("observation")=="EXACT_CHILD_RUNNING",code)
+ need(item[1]in("running","exited"),code)
+ return item[1]=="running"
+
+def read_history_state(root):
+ # An atomic replacement of the custody ledger may race with a read.
+ # A changed archive is deliberately not covered by this retry path.
+ try:return decode(read_file(root/"runtime-state/HOST_STATE.json",65536))
+ except Refusal as exc:
+  if exc.code!="FILE_CHANGED":raise
+  raise Refusal("HISTORY_START_GATE_CHANGED")from exc
+
+def admit_history(stack,selected,docker,plist):
+ # The parent directory spans sibling releases. A moved release invalidates the gate.
+ if "_history_release" not in selected:return lambda:None
+ path,dev,ino=selected["_history_release"]
+ root=physical(path)
+ fd=os.open(root.parent,os.O_RDONLY|os.O_DIRECTORY|os.O_NOFOLLOW)
+ stack.callback(os.close,fd)
+ def check():
+  st=os.fstat(fd);release=physical(root).lstat()
+  need(os.path.samestat(st,root.parent.lstat())and(release.st_dev,release.st_ino)==(dev,ino)
+   and st.st_uid==release.st_uid==os.getuid()and not(st.st_mode|release.st_mode)&0o022,"HISTORY_START_GATE_CHANGED")
+  # Pin the actual loader and module again, including the final pre-publication check.
+  latest=selector(plist,allow_stopped=True,capture_gate=True)
+  need(all(latest.get(k)==selected.get(k)for k in ("_history_release","config_pin","cid","capture_mode")),
+   "HISTORY_START_GATE_CHANGED")
+  if selected.get("capture_mode")!="OFFLINE_NO_WRITERS":
+   witness=os.open(root/"native_history_host.py",os.O_RDONLY|os.O_NOFOLLOW)
+   try:
+    try:fcntl.flock(witness,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    except BlockingIOError:pass
+    else:raise Refusal("HISTORY_MONITOR_NOT_BOUND")
+   finally:os.close(witness)
+ check()
+ try:fcntl.flock(fd,fcntl.LOCK_EX|fcntl.LOCK_NB)
+ except BlockingIOError:return None
+ check()
+ current=read_history_state(root)
+ need(current.get("container_id")==selected["cid"],"HISTORY_GATE_INSTANCE")
+ def identity(slot):
+  need(type(slot)is dict,"HISTORY_START_UNCONFIRMED")
+  return {k:v for k,v in slot.items()if k not in ("reason","observation")}
+ bound={};active=False
+ for key,slot in current.items():
+  if not re.fullmatch("native_history(?:_[1-9][0-9]*)?",key):continue
+  result=history_busy(docker,slot)
+  if result is True:active=True
+  elif result is not False or slot.get("phase")=="START_RETIRED":
+   bound[key]=(identity(slot),result)
+ def recheck():
+  check()
+  if bound:
+   latest=read_history_state(root)
+   need(latest.get("container_id")==selected["cid"],"HISTORY_GATE_INSTANCE")
+   for key,(prior,proof)in bound.items():
+    slot=latest.get(key)
+    need(identity(slot)==prior and history_busy(docker,slot)==proof,"HISTORY_START_UNCONFIRMED")
+   check()
+ return None if active else recheck
+
+def selector(plist,allow_stopped=False,*,capture_gate=False):
  raw=read_file(plist,65536);v=plistlib.loads(raw);a=v.get("ProgramArguments",[])
  need(v.get("Label")=="com.quant-fabric.research01"and len(a)==7 and all(type(x)is str for x in a)
   and a[1:3]==["-I","-B"]and a[4:6]==["run","--config-sha256"]and hexval(a[6]),"AGENT_SHAPE")
@@ -220,7 +369,11 @@ def selector(plist,allow_stopped=False):
  need(sha(read_file(host,262144))==c["host_tool_sha256"],"HOST_PIN")
  need(Path(c["docker"]).is_absolute(),"DOCKER_PATH")
  adopted_raw=read_file(host.parent/"ADOPTED_CONTAINER.json",65536);adopted=decode(adopted_raw)
- state_raw=read_file(host.parent/"runtime-state/HOST_STATE.json",65536);state=decode(state_raw)
+ try:state_raw=read_file(host.parent/"runtime-state/HOST_STATE.json",65536)
+ except Refusal as exc:
+  if exc.code!="FILE_CHANGED"or not capture_gate:raise
+  raise Refusal("HISTORY_START_GATE_CHANGED")from exc
+ state=decode(state_raw)
  stopped=(re.fullmatch(r"known_container_exit_([1-9][0-9]*)_original_loop_recovery_required",str(state.get("reason","")))
   if allow_stopped and state.get("state")=="BOUNDED_RESTART_PENDING"
   and adopted.get("state")=="PREPARED_NOT_STARTED" else None)
@@ -239,6 +392,15 @@ def selector(plist,allow_stopped=False):
   config_pin=sha(c_raw),host_pin=c["host_tool_sha256"],mounts=c["mount_contract"],subpaths=c["mount_subpaths"],
   resources=container_resources(c),research_only=c.get("research_only"),
   source_env={k:c["guest_env"].get(k)for k in("QF_NATIVE_SOURCE_COMMIT","QF_NODE_SOURCE_MANIFEST_SHA256","QF_RESEARCH_RESOURCES")})
+ if capture_gate and (c.get("native_history")is not None or c["guest_env"].get("QF_NATIVE_HISTORY_HOST")=="1"):
+  policy=c.get("native_history")
+  mod=policy.get("module")if type(policy)is dict else None
+  need(c["guest_env"].get("QF_NATIVE_HISTORY_HOST")=="1"and type(mod)is dict
+   and mod.get("filename")=="native_history_host.py"and mod.get("sha256")==HISTORY_START_MODULE,"HISTORY_START_PAIR")
+  module=read_file(host.parent/mod["filename"],65536)
+  need(mod.get("bytes")==len(module)and sha(module)==HISTORY_START_MODULE,"HISTORY_START_PAIR")
+  st=host.parent.lstat()
+  result["_history_release"]=(str(host.parent),st.st_dev,st.st_ino)
  if stopped:result.update(capture_mode="OFFLINE_NO_WRITERS",adopted_pin=sha(adopted_raw),
   host_state_pin=sha(state_raw),exit_code=int(stopped.group(1)))
  return result
@@ -2090,7 +2252,7 @@ def same_guest_data_scope(capture,current,restored_model):
 def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_prospective=None,unsigned_journal_volume=None,
          model_source_manifest=None,resume_capture=None,guest_stage=False):
  directory=private_dir(directory)
- with backup_lock(directory):
+ with backup_lock(directory),contextlib.ExitStack()as starts:
   statepath=directory/"RUN_STATE.json"
   prior_raw=None;continuing=False;retained_complete=False
   if statepath.exists():
@@ -2117,7 +2279,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    prior.update(state="VERIFIED",last_verified=published,guest_cleanup_pending=True,at_epoch=time.time())
    cas(statepath,wire(prior),sha(prior_raw))
    return prior
-  selected=selector(plist,allow_stopped=True)
+  selected=selector(plist,allow_stopped=True,capture_gate=guest_stage)
   docker=Docker(selected,runner,lambda run,phase,d:phase_stderr(directory,run,phase,d),model_source_manifest)
   if prior_raw is not None and prior.get("guest_cleanup_pending"):
    need(prior.get("state")=="VERIFIED"and index["history"]and index["history"][0]["run_id"]==prior.get("run_id"),
@@ -2125,7 +2287,11 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    cleanup_guest_volume(docker,prior["run_id"])
    prior["guest_cleanup_pending"]=False
    cleaned=wire(prior);cas(statepath,cleaned,sha(prior_raw));prior_raw=cleaned
+  if guest_stage:
+   check_start=admit_history(starts,selected,docker,plist)
+   if check_start is None:return dict(state="WAIT_BUSY",reason="HISTORY_START_ACTIVE")
   before=docker.current(selected)
+  if continuing:check_start();starts.close()
   trials=docker.paper_trials_source(before)
   formal=docker.formal_sources(before)
   if trials and paper_volume is None:paper_volume=before['mounts']['/papers'][0]
@@ -2281,6 +2447,7 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
     if guest_stage:
      state["guest_archive"]=decode(r.stdout)
      verify_current('INSTANCE_CHANGED_CAPTURE',exact=True)
+     check_start();starts.close()  # Restore and transfer do not hold back history starts.
      r=docker.helper(run,"restore",before["image"],[restore_mount,cm,deps]+model_mounts,
       helper_source("restore",source_check,model_source_root=model_source_root,model_source_manifest=model_source_manifest,
        staged=True,guest_pin=state["guest_archive"]))
@@ -2320,6 +2487,9 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    need(meta.get("paper_volume")==paper_volume and meta.get("paper_prospective")==prospective,"PAPER_CAPTURE_SCOPE")
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
    if prospective:need(docker.paper_source(prospective['volume'],before,prospective['cohort'])==prospective_source,"PAPER_VOLUME_CHANGED")
+   if guest_stage:
+    check_start=admit_history(starts,selector(plist,allow_stopped=True,capture_gate=True),docker,plist)
+    if check_start is None:return transfer_pending("HISTORY_START_ACTIVE")
    verify_current('INSTANCE_CHANGED_CAPTURE',yield_writer=guest_stage)
    if local_archive==partial:os.rename(partial,captured);fsync_dir(directory)
    if not guest_stage:
@@ -2360,7 +2530,9 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
      'UNSIGNED_JOURNAL_VOLUME_CHANGED')
    if paper:need(docker.paper_source(paper_volume,before)==paper,"PAPER_VOLUME_CHANGED")
    if prospective:need(docker.paper_source(prospective['volume'],before,prospective['cohort'])==prospective_source,"PAPER_VOLUME_CHANGED")
+   if guest_stage:check_start()
    state["last_verified"]=promote(directory,state,proof,state['instance'],index_pin,index,seed,captured_pin)
+   if guest_stage:starts.close()
    if guest_stage:
     state.pop("transfer_alert",None)
     state.pop("transfer_blocked_by",None)
@@ -2378,7 +2550,11 @@ def once(plist,directory,runner=None,seed_receipt=None,paper_volume=None,paper_p
    if state.get("state")=="GUEST_TRANSFERRING":
     # A competing writer blocks promotion. Keep the already restored archive
     # and checkpoint so the next attempt can recheck the original identities.
-    transient=code in {"DOCKER_RESULT_UNKNOWN","GUEST_VOLUME_UNAVAILABLE","WAIT_DEPENDENCY","SOURCE_UNVERIFIED",
+    # Retain a validated guest archive across a controller restart. Admission still
+    # requires fresh proof before any future use of the same run.
+    transient=code in {"HISTORY_START_PAIR","HISTORY_START_GATE_CHANGED",
+     "HISTORY_MONITOR_NOT_BOUND","HISTORY_START_UNCONFIRMED","HISTORY_GATE_INSTANCE",
+     "DOCKER_RESULT_UNKNOWN","GUEST_VOLUME_UNAVAILABLE","WAIT_DEPENDENCY","SOURCE_UNVERIFIED",
      "DATA_WRITER_LIST_UNKNOWN","DATA_WRITER_MOUNTS_UNKNOWN","OTHER_DATA_WRITER","PAPER_VOLUME_MISSING",
      "UNSIGNED_JOURNAL_VOLUME_MISSING","RESTORE_VOLUME_INSPECT","DATA_VOLUME_UNAVAILABLE"}
     if transient or isinstance(error,OSError) and error.errno in {errno.EIO,errno.EINTR,errno.ENOSPC,errno.EAGAIN,errno.ETIMEDOUT}:
