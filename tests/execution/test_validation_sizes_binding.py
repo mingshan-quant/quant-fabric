@@ -59,6 +59,16 @@ class ValidationSizes(unittest.TestCase):
                            method=N.NET_VALIDATION_ENVELOPE, idle=(PAIR,))
         self.assertEqual(sizes, {A: {PAIR: '2'}, B: {PAIR: '2'}, C: {PAIR: '1'}})
 
+    def test_netted_remainder_keeps_the_net_size_exact(self):
+        # Two longs against one short net to one unit; the long side's odd
+        # subunit goes to its first package so the net stays exactly 1.
+        sizes = self.sizes('1', (A, B, C), [(A, 'long'), (B, 'long'), (C, 'short')],
+                           method=N.NET_VALIDATION_ENVELOPE, idle=(PAIR,))
+        self.assertEqual(sizes, {A: {PAIR: '0.666666666667'}, B: {PAIR: '0.666666666666'},
+                                 C: {PAIR: '0.333333333333'}})
+        net = Decimal(sizes[A][PAIR]) + Decimal(sizes[B][PAIR]) - Decimal(sizes[C][PAIR])
+        self.assertEqual(net, 1)
+
     def test_envelope_quantity_must_be_positive(self):
         for quantity in ('0', '-1'):
             with self.subTest(quantity=quantity):
