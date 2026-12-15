@@ -1,8 +1,9 @@
 #!/bin/bash
 # Per-call model override for money-path reviews. Does NOT change any global setting.
 # Usage:
-#   model_review.sh claude "<prompt>"   -> claude -p with the top tier, effort set per call
-#   model_review.sh codex  "<prompt>"   -> codex exec resume/exec with high reasoning effort
+#   model_review.sh claude "<prompt>"   -> claude -p, Opus 5.5 at the top effort (max), set per call
+#   model_review.sh codex  "<prompt>"   -> codex exec, GPT-6.3 Astra at the top effort (ultra), read-only
+# Constitution 23: money path, review and architecture use the highest tier (#1161, docs/MODEL_TIERS.md).
 set -euo pipefail
 TOOL="${1:?claude|codex}"; PROMPT="${2:?prompt}"
 # precheck: refuse a money-path claude review when user-level settings carry hooks, plugins or MCP servers
@@ -24,9 +25,9 @@ if [ "$TOOL" = claude ]; then
   cat "$ROOT/AGENTS.md" > "$RULES"
 fi
 case "$TOOL" in
-  claude) claude -p "$PROMPT" --model claude-opus-5-5 --effort high --tools "Read,Grep,Glob" --strict-mcp-config \
+  claude) claude -p "$PROMPT" --model claude-opus-5-5 --effort max --tools "Read,Grep,Glob" --strict-mcp-config \
             --no-session-persistence --setting-sources user --append-system-prompt-file "$RULES" ;;
-  codex)  exec codex exec --skip-git-repo-check --ephemeral -c 'model_reasoning_effort="high"' \
+  codex)  exec codex exec --skip-git-repo-check --ephemeral -m gpt-6.3-astra -c 'model_reasoning_effort="ultra"' \
             -c 'sandbox_mode="read-only"' "$PROMPT" < /dev/null ;;
   *) echo "unknown tool: $TOOL" >&2; exit 2 ;;
 esac

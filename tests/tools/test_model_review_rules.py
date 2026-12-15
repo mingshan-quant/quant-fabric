@@ -45,5 +45,33 @@ class ModelReviewRules(unittest.TestCase):
             self.assertIn("review rules not loaded", out.stderr)
 
 
+class ModelReviewTiers(unittest.TestCase):
+    """#1161 / constitution 23: money-path reviews request the highest tier of each CLI per call."""
+
+    def args(self, tool):
+        with tempfile.TemporaryDirectory() as d:
+            bin_dir, cfg = Path(d) / "bin", Path(d) / "cfg"
+            bin_dir.mkdir(); cfg.mkdir()
+            fake = bin_dir / tool
+            fake.write_text('#!/bin/bash\nfor a in "$@"; do echo "ARG:$a"; done\n')
+            fake.chmod(0o755)
+            env = dict(os.environ, PATH=f"{bin_dir}:{os.environ['PATH']}", CLAUDE_CONFIG_DIR=str(cfg))
+            out = subprocess.run(["bash", str(ROOT / "tools" / "model_review.sh"), tool, "review"],
+                                 cwd=d, env=env, capture_output=True, text=True)
+            self.assertEqual(out.returncode, 0, out.stderr)
+            return [line[4:] for line in out.stdout.splitlines() if line.startswith("ARG:")]
+
+    def test_claude_review_uses_opus_at_max_effort(self):
+        args = self.args("claude")
+        self.assertEqual(args[args.index("--model") + 1], "claude-opus-5-5")
+        self.assertEqual(args[args.index("--effort") + 1], "max")
+
+    def test_codex_review_uses_gpt_6_3_at_ultra_effort_read_only(self):
+        args = self.args("codex")
+        self.assertEqual(args[args.index("-m") + 1], "gpt-6.3-astra")
+        self.assertIn('model_reasoning_effort="ultra"', args)
+        self.assertIn('sandbox_mode="read-only"', args)
+
+
 if __name__ == "__main__":
     unittest.main()
