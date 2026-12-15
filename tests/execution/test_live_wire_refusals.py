@@ -16,7 +16,7 @@ import tempfile
 import unittest
 from types import SimpleNamespace as NS
 
-from executor.live_orders_v1 import WireError, WireJournal, amount, target_trade_identity
+from executor.live_orders_v1 import WireError, WireJournal, WireRejected, amount, encoded, target_trade_identity
 
 PAIR = 'ETH/USDT:USDT'
 BIND = {'mode': 'LIVE', 'run_id': 'live-' + 'a' * 32,
@@ -85,6 +85,15 @@ class TargetTradeIdentity(unittest.TestCase):
             with self.subTest(changes=changes):
                 with self.assertRaisesRegex(WireError, 'live_target_original_trade_required'):
                     target_trade_identity(self.trade(**changes))
+
+    def test_trade_id_must_be_positive_even_when_its_entry_matches(self):
+        for trade_id in (0, -1):
+            entry = NS(id=1, ft_order_side='buy', ft_trade_id=trade_id, ft_pair=PAIR, order_id='8389765432')
+            with self.subTest(trade_id=trade_id):
+                with self.assertRaisesRegex(WireError, 'live_target_original_trade_required'):
+                    target_trade_identity(self.trade(id=trade_id, orders=[entry]))
+        entry = NS(id=1, ft_order_side='buy', ft_trade_id=1, ft_pair=PAIR, order_id='8389765432')
+        self.assertEqual(target_trade_identity(self.trade(id=1, orders=[entry]))['id'], 1)
 
 
 class Journal(unittest.TestCase):
@@ -165,6 +174,27 @@ class Journal(unittest.TestCase):
                     self.post(client=client)
         self.api.reply = vendor(client='qf-ok', info={'pad': 'x' * 130000})
         self.assertEqual(self.post(client='qf-ok')['id'], '101')
+
+    def test_the_response_bound_is_131072_encoded_bytes(self):
+        base = len(encoded(vendor('qf-edge0', info={'pad': ''})).encode())
+        self.api.reply = vendor('qf-edge0', info={'pad': 'x' * (131072 - base)})
+        self.assertEqual(self.post(client='qf-edge0')['id'], '101')
+        self.api.reply = vendor('qf-edge1', info={'pad': 'x' * (131073 - base)})
+        with self.assertRaisesRegex(WireError, 'live_wire_response_bound'):
+            self.post(client='qf-edge1')
+
+    def test_mixed_target_and_retirement_authority_never_posts(self):
+        cases = (('qf-mixed', {'kind': 'EXIT', 'live_target_order': {}, 'retirement_sha256': 'a' * 64},
+                  'live_wire_mixed_order_authority_no_order'),
+                 ('qf-retire', {'kind': 'EXIT', 'retirement_sha256': 'a' * 64},
+                  'live_wire_retirement_authority_closed_no_order'))
+        for client, seed, reason in cases:
+            with self.subTest(reason=reason):
+                with self.assertRaisesRegex(WireRejected, '^' + reason + '$'):
+                    with self.j.operation(client, seed):
+                        self.api.create_order(PAIR, 'market', 'sell', .01, None, {'reduceOnly': True})
+        self.assertEqual(self.api.posts, [])
+        self.assertEqual(sorted(self.rows()), [('qf-mixed', 'REJECTED_NO_ORDER'), ('qf-retire', 'REJECTED_NO_ORDER')])
 
     def test_a_returned_order_is_never_replaced_or_rebound(self):
         self.post()
