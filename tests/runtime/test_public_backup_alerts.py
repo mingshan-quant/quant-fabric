@@ -14,7 +14,7 @@ def sha(data):
 def exercise(hub,kind,reply):
  with tempfile.TemporaryDirectory(prefix='PRIVATE_PATH_')as where:
   root=P(where).resolve();folder=root/'hub'if hub else root
-  folder.mkdir(exist_ok=True)
+  folder.mkdir(mode=0o700, exist_ok=True)
   fake=P('/fixture/never-launch');t=90000;source='Hub'if hub else'Mini'
   kind_busy=kind=='busy'
   path=folder/('WAIT_BUSY_ALERT.json'if kind_busy else'LAST_FAILURE.json')
