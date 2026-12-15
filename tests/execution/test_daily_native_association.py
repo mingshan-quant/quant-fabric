@@ -10,6 +10,7 @@ lets the journal gate the create and binds the returned order. Synthetic
 classes and SQLite only; no exchange client, key or order.
 """
 import hashlib
+import importlib.util
 import json
 from pathlib import Path
 import sqlite3
@@ -135,6 +136,24 @@ class Association(unittest.TestCase):
                 with self.hashes(), mock.patch('executor.account_native_client.model_sdk_files', return_value=sdk):
                     self.refused('native_installed_source_mismatch',
                                  lambda: install_association(exchange, bot, self.journal, activate=True))
+
+    def test_each_hash_is_of_its_own_method_s_file(self):
+        # The bot method lives in a second file, so each hash names one file.
+        path = self.dir / 'synthetic_bot_source.py'
+        path.write_text('def execute_entry(self, pair):\n    return True\n')
+        spec = importlib.util.spec_from_file_location('synthetic_bot_source', path)
+        module = importlib.util.module_from_spec(spec)
+        spec.loader.exec_module(module)
+        bot_hash = hashlib.sha256(path.read_bytes()).hexdigest()
+        self.assertNotEqual(bot_hash, HERE)
+        exchange, bot = self.classes(entry=module.execute_entry)
+        with self.hashes(exchange=bot_hash, bot=HERE):
+            self.refused('native_installed_source_mismatch',
+                         lambda: install_association(exchange, bot, self.journal, activate=True))
+        self.assertIs(exchange.create_order, Exchange.create_order)
+        with self.hashes(exchange=HERE, bot=bot_hash):
+            result = install_association(exchange, bot, self.journal, activate=True)
+        self.assertEqual(result['source_sha256'], {'exchange': HERE, 'bot': bot_hash})
 
     def test_create_order_keeps_freqtrade_s_prototype(self):
         def renamed(self, pair, ordertype, side, amount, rate, leverage, time_in_force, reduce_only, initial_order):
