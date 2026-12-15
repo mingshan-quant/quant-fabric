@@ -137,6 +137,10 @@ class PreProtectionEntries(unittest.TestCase):
         prev = self.previous(p1={S: '2026-12-15T00:00:00Z'}, p2={S: '2026-12-15T01:00:00.000001Z'})
         self.assertIs(N._pre_protection_entries(prev, S, CLOSED), False)
 
+    def test_a_later_first_holder_fails_even_when_the_last_is_on_time(self):
+        prev = self.previous(p1={S: '2026-12-15T01:00:00.000001Z'}, p2={S: '2026-12-15T00:00:00Z'})
+        self.assertIs(N._pre_protection_entries(prev, S, CLOSED), False)
+
     def test_a_missing_boundary_fails(self):
         self.assertIs(N._pre_protection_entries(self.previous(p1={S: '2026-12-15T00:00:00Z'}), S, CLOSED), False)
         self.assertIs(N._pre_protection_entries(self.previous(p1={S: '2026-12-15T00:00:00Z'}, p2={}), S, CLOSED), False)
@@ -202,6 +206,11 @@ class FreshNetAfterProtection(unittest.TestCase):
         got = N._fresh_net_after_protection(targets, S, CLOSED)
         self.assertEqual(got, Decimal('1.0'))
         self.assertIsInstance(got, Decimal)
+
+    def test_an_entry_one_second_before_protection_is_not_fresh(self):
+        targets = {'contributions': {'p1': {S: '2'}, 'p2': {S: '3'}},
+                   'entry_boundaries': {'p1': {S: '2026-12-15T00:59:59Z'}, 'p2': {S: '2026-12-15T01:00:01Z'}}}
+        self.assertEqual(N._fresh_net_after_protection(targets, S, CLOSED), Decimal('3'))
 
     def test_symbol_missing_from_a_later_rule_counts_zero(self):
         targets = {'contributions': {'p1': {T: '3'}},
