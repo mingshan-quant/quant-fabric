@@ -121,7 +121,8 @@ class Command(unittest.TestCase):
             'schema as true': dict(value, schema_version=True),
             'schema two': dict(value, schema_version=2),
             'enabled as one': dict(value, enabled=1),
-            'id in upper case': dict(value, command_id=value['command_id'].upper()),
+            # A generated id may hold only digits, so its upper case can equal it.
+            'id in upper case': dict(value, command_id='A' + '0' * 31),
             'id of 31': dict(value, command_id=value['command_id'][:31]),
             'id of 33': dict(value, command_id=value['command_id'] + 'a'),
             'id not text': dict(value, command_id=7),
