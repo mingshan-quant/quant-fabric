@@ -12,7 +12,24 @@ from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 
 ROOT=next(path for path in Path(__file__).resolve().parents if (path/'AGENTS.md').is_file())
-spec=importlib.util.spec_from_file_location('entry_r55',ROOT/'tools/repository_checks/validate_current_entry.py')
+
+def committed(name):
+    """Current-layout bytes. The CI compatibility view keeps old names on disk
+    over the real commit, so a missing new name is read from that commit (#1220)."""
+    path=ROOT/name
+    if path.is_file():return path.read_bytes()
+    return subprocess.run(['git','-C',str(ROOT),'show','HEAD:'+name],capture_output=True,check=True).stdout
+
+def committed_dir(name):
+    path=ROOT/name
+    if path.exists():return path.is_dir()
+    p=subprocess.run(['git','-C',str(ROOT),'cat-file','-t','HEAD:'+name],capture_output=True,text=True)
+    return p.returncode==0 and p.stdout.strip()=='tree'
+
+VALIDATOR='tools/repository_checks/validate_current_entry.py'
+_loaded=tempfile.TemporaryDirectory()
+(Path(_loaded.name)/'entry_r55.py').write_bytes(committed(VALIDATOR))
+spec=importlib.util.spec_from_file_location('entry_r55',Path(_loaded.name)/'entry_r55.py')
 E=importlib.util.module_from_spec(spec);spec.loader.exec_module(E)
 
 class CurrentEntry(unittest.TestCase):
@@ -21,23 +38,23 @@ class CurrentEntry(unittest.TestCase):
         self.root=Path(self.tmp.name)
         for name in E.CURRENT_DOCS:
             dst=self.root/name;dst.parent.mkdir(parents=True,exist_ok=True)
-            shutil.copyfile(ROOT/name,dst)
+            dst.write_bytes(committed(name))
         for name in E.CURRENT_DOCS:
-            for target in re.findall(r'\[[^\]]+\]\(([^)]+)\)',(ROOT/name).read_text()):
+            for target in re.findall(r'\[[^\]]+\]\(([^)]+)\)',committed(name).decode()):
                 u=urlsplit(target)
                 if u.scheme or not u.path:continue
-                src=((ROOT/name).parent/unquote(u.path)).resolve()
-                dst=self.root/src.relative_to(ROOT)
-                if src.is_dir():dst.mkdir(parents=True,exist_ok=True)
+                rel=((ROOT/name).parent/unquote(u.path)).resolve().relative_to(ROOT).as_posix()
+                dst=self.root/rel
+                if committed_dir(rel):dst.mkdir(parents=True,exist_ok=True)
                 else:
-                    dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,dst)
+                    dst.parent.mkdir(parents=True,exist_ok=True);dst.write_bytes(committed(rel))
     def issues(self):return E.validate(self.root,check_record=False)['issues']
     def test_current_works_without_retired_api_or_authority_files(self):
         with patch.object(E,'source_file',wraps=E.source_file) as reader:
             self.assertFalse(self.issues())
         self.assertEqual([call.args[1] for call in reader.call_args_list],list(E.CURRENT_DOCS))
         # A standalone import without r53_sop_authority.py must work.
-        script=self.root/'entry.py';shutil.copyfile(ROOT/'tools/repository_checks/validate_current_entry.py',script)
+        script=self.root/'entry.py';script.write_bytes(committed(VALIDATOR))
         p=subprocess.run([sys.executable,'-I','-B',str(script),'--root',str(self.root)],capture_output=True,text=True)
         self.assertEqual(p.returncode,0,p.stderr+p.stdout)
         value=json.loads(p.stdout);self.assertFalse(value['business_or_consumer_adoption'])
