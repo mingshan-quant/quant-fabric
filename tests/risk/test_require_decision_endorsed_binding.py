@@ -76,17 +76,24 @@ class RequireDecisionEndorsed(unittest.TestCase):
         self.consumer_path = Path(work.name) / 'consumer.sqlite3'
         self.gate_db = sqlite3.connect(':memory:', isolation_level=None)
         self.addCleanup(self.gate_db.close)
-        for db in (self.gate_db, sqlite3.connect(self.consumer_path, isolation_level=None)):
+        consumer_db = sqlite3.connect(self.consumer_path, isolation_level=None)
+        # Register every close before any statement can fail.
+        self.addCleanup(consumer_db.close)
+        for db in (self.gate_db, consumer_db):
             db.executescript('''
                 CREATE TABLE live_rule_validation_inputs(scope TEXT, run_id TEXT, validation_sha256 TEXT, body TEXT);
                 CREATE TABLE live_rule_net_targets(scope TEXT, run_id TEXT, targets_sha256 TEXT, body TEXT);
             ''')
-            if db is not self.gate_db:
-                db.close()
+        consumer_db.close()
+
+        def connect():
+            connection = sqlite3.connect(self.consumer_path)
+            self.addCleanup(connection.close)
+            return connection
 
         account = LiveAccountRoot.__new__(LiveAccountRoot)
         account.gate = SimpleNamespace(scope=SCOPE)
-        account.consumer = SimpleNamespace(connect=lambda: sqlite3.connect(self.consumer_path))
+        account.consumer = SimpleNamespace(connect=connect)
         account.base = Path(work.name)
         account.owner = 0
         account.uid = 65532
@@ -125,12 +132,14 @@ class RequireDecisionEndorsed(unittest.TestCase):
 
     def archive(self, db=None, *, pairs=PAIRS, basis=BASIS, envelopes=AMOUNTS, targets=TARGETS, run=RUN):
         connection = db or sqlite3.connect(self.consumer_path, isolation_level=None)
-        connection.execute('INSERT INTO live_rule_validation_inputs VALUES (?,?,?,?)',
-                           (SCOPE, run, basis, json.dumps({'pairs': pairs})))
-        connection.execute('INSERT INTO live_rule_net_targets VALUES (?,?,?,?)',
-                           (SCOPE, run, targets, json.dumps({'validation_envelopes': envelopes})))
-        if db is None:
-            connection.close()
+        try:
+            connection.execute('INSERT INTO live_rule_validation_inputs VALUES (?,?,?,?)',
+                               (SCOPE, run, basis, json.dumps({'pairs': pairs})))
+            connection.execute('INSERT INTO live_rule_net_targets VALUES (?,?,?,?)',
+                               (SCOPE, run, targets, json.dumps({'validation_envelopes': envelopes})))
+        finally:
+            if db is None:
+                connection.close()
 
     def endorse(self, connection=None, **kwargs):
         return self.account.require_decision_endorsed(self.loaded, self.plan, connection, **kwargs)
