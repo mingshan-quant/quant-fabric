@@ -641,6 +641,10 @@ class PaperTerminalSelection(unittest.TestCase):
         case = Cancel('test_cancel_durable_before_delete_settles_and_repeat_preserves_receipt')
         self.addCleanup(case.doCleanups)
         case.setUp()
+        # The borrowed fixture stubs freqtrade in sys.modules and patches the
+        # bootstrap in setUp and undoes it only in tearDown; without this every
+        # later test in the same process inherits the stubs.
+        self.addCleanup(case.tearDown)
         oid, before = case.cancel_delete()
         case.now += timedelta(seconds=1)
         case.poll()
@@ -663,6 +667,18 @@ class PaperTerminalSelection(unittest.TestCase):
         self.assertTrue(_terminal_without_fill(case.peer,item,body,receipt,retained))
         retained['orders'][0] = dict(order,filled='.001')
         self.assertFalse(_terminal_without_fill(case.peer,item,body,receipt,retained))
+
+
+class BorrowedFixtureLeavesNoState(unittest.TestCase):
+    def test_paper_terminal_selection_restores_modules_and_patches(self):
+        from unittest import mock
+        before_modules = {k: v for k, v in sys.modules.items() if k.split('.')[0] == 'freqtrade'}
+        before_patches = list(mock._patch._active_patches)
+        result = unittest.TestResult()
+        PaperTerminalSelection('test_original_zero_fill_cancel_is_not_a_closed_round').run(result)
+        self.assertEqual(result.errors + result.failures, [])
+        self.assertEqual({k: v for k, v in sys.modules.items() if k.split('.')[0] == 'freqtrade'}, before_modules)
+        self.assertEqual(mock._patch._active_patches, before_patches)
 
 
 if __name__ == '__main__':
