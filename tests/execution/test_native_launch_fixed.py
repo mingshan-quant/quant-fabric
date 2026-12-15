@@ -1,8 +1,12 @@
 """Native supervisor launch_fixed with every privileged step replaced by a stand-in: the prepared record, the
 reviewed collector pin, the launcher's own memory cgroup (legacy swap cap write), the UID and capability drop
 checks, and, for LIVE, the owner switch and the in-memory credential pipe onto stdin. Nothing here drops a
-privilege, execs, reads a real credential, or reaches an engine, venue or order."""
-from contextlib import contextmanager
+privilege, execs, reads a real credential, or reaches an engine, venue or order.
+
+The LIVE cases need Linux: the code under test sizes its pipe with fcntl.F_GETPIPE_SZ. They check that the
+two ends of this launch's own pipe were closed, not a process-wide descriptor count, which garbage
+collection of unrelated objects can change."""
+from contextlib import closing, contextmanager
 import fcntl
 import json
 import os
@@ -22,6 +26,8 @@ UID = 65532
 UNIT = 'qf-native-launch.service'
 EXPECTED = '/system.slice/' + UNIT
 REAL_PATH = N.Path
+REAL_PIPE = os.pipe
+REAL_CLOSE = os.close
 STATUS = 'Name:\tpython\nCapPrm:\t0000000000000000\nCapEff:\t0000000000000000\nNoNewPrivs:\t1\n'
 
 
@@ -39,7 +45,7 @@ class Launch(unittest.TestCase):
                        'account_gate_scope': {'live_switch_file': '/fixture/switch', 'source_commit': 'a' * 40,
                                               'credentials_file': '/fixture/credentials',
                                               'credentials_identity': 'fixture-identity'}}
-        with sqlite3.connect(self.db) as c:
+        with closing(sqlite3.connect(self.db)) as c, c:
             c.execute('CREATE TABLE runs(digest TEXT PRIMARY KEY, record TEXT)')
             c.execute('INSERT INTO runs VALUES(?,?)', (PACKAGE, json.dumps(self.record)))
         self.cfg = {'selected_package_sha256': PACKAGE, 'preflight': {'schema': 'fixture'}, 'limits': {}}
@@ -84,8 +90,20 @@ class Launch(unittest.TestCase):
         self.credentials = {'apiKey': 'fixture-key', 'secret': 'fixture-secret'}
         self.stdin = []
 
+        self.pipes = []
+        self.closed = []
+
         def dup2(fd, target, inheritable=True):
             self.stdin.append((os.read(fd, 1 << 20), target, inheritable))
+
+        def pipe():
+            ends = REAL_PIPE()
+            self.pipes.append(ends)
+            return ends
+
+        def close(fd):
+            self.closed.append((fd, len(self.events)))
+            REAL_CLOSE(fd)
         stand_ins = (
             (N, '_configuration', lambda: self.cfg), (N, '_PreparedReadOnly', Prepared),
             (N, '_configured_supervisor', lambda consumer, cfg: rec('configured') or self.supervisor),
@@ -101,7 +119,7 @@ class Launch(unittest.TestCase):
             (os, 'setresuid', lambda *ids: rec(('setresuid',) + ids)),
             (os, 'getresuid', lambda: self.ids[0]), (os, 'getresgid', lambda: self.ids[1]),
             (os, 'umask', lambda mask: rec(('umask', mask))), (os, 'chdir', lambda path: rec(('chdir', path))),
-            (os, 'dup2', dup2),
+            (os, 'dup2', dup2), (os, 'pipe', pipe), (os, 'close', close),
             (os, 'execve', lambda path, argv, env: rec(('execve', path, tuple(argv), env))))
         for target, name, value in stand_ins:
             p = patch.object(target, name, value)
@@ -119,6 +137,13 @@ class Launch(unittest.TestCase):
 
     def names(self):
         return [e if isinstance(e, str) else e[0] for e in self.events]
+
+    def assert_pipe_closed_once(self):
+        self.assertEqual(len(self.pipes), 1)
+        ends = set(self.pipes[0])
+        closes = [(fd, at) for fd, at in self.closed if fd in ends]
+        self.assertEqual(sorted(fd for fd, _ in closes), sorted(ends))
+        return closes
 
 
 class Dryrun(Launch):
@@ -144,7 +169,7 @@ class Dryrun(Launch):
         self.cfg = dict(self.cfg, selected_package_sha256='2' * 64)
         self.refused('native_prepared_record_missing')
         self.cfg = dict(self.cfg, selected_package_sha256=PACKAGE)
-        with sqlite3.connect(self.db) as c:
+        with closing(sqlite3.connect(self.db)) as c, c:
             c.execute('UPDATE runs SET record=?', (json.dumps(dict(self.record, pad='x' * 50000)),))
         self.refused('native_prepared_record_missing')
         self.assertNotIn('configured', self.events)
@@ -241,11 +266,11 @@ class LegacyMemory(Launch):
         self.assertNotIn('cgroup', self.names())
 
 
+@unittest.skipUnless(hasattr(fcntl, 'F_GETPIPE_SZ'), 'Linux pipe size interface')
 class Live(Launch):
     mode = 'LIVE'
 
     def test_the_credentials_reach_stdin_only_through_a_bounded_pipe(self):
-        fds = len(os.listdir('/proc/self/fd'))
         self.launch()
         self.assertEqual(self.stdin, [(json.dumps({'exchange': self.credentials}, separators=(',', ':')).encode(),
                                        0, True)])
@@ -253,7 +278,8 @@ class Live(Launch):
         self.assertIn(('credentials', '/fixture/credentials', 'fixture-identity'), self.events)
         self.assertLess(self.names().index('credentials'), self.names().index('sandbox_paths'))
         self.assertGreater(self.names().index('credentials'), self.names().index('cgroup'))
-        self.assertEqual(len(os.listdir('/proc/self/fd')), fds)
+        execve = self.names().index('execve')
+        self.assertTrue(all(at <= execve for _, at in self.assert_pipe_closed_once()))
         self.assertNotIn('previous', self.names())
         self.supervisor._maintenance_owner.assert_not_called()
 
@@ -291,11 +317,10 @@ class Live(Launch):
         self.assertEqual(len(self.stdin[0][0]), size - 1)
 
     def test_a_payload_that_does_not_fit_the_pipe_is_refused_with_no_fd_left(self):
-        fds = len(os.listdir('/proc/self/fd'))
         self.credentials = {'pad': 'x' * (1 << 20)}
         self.refused('live_credential_pipe_bound')
         self.assertEqual(self.stdin, [])
-        self.assertEqual(len(os.listdir('/proc/self/fd')), fds)
+        self.assert_pipe_closed_once()
 
 
 if __name__ == '__main__':
