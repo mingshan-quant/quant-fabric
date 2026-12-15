@@ -311,6 +311,7 @@ class PermitTest(WorkerCreate):
     def test_permit_must_name_this_request(self):
         cases = {
             'schema as text': dict(schema_version='1'),
+            'schema as true': dict(schema_version=True),
             'other schema': dict(schema_version=2),
             'other scope': dict(scope='other'),
             'other request body': dict(intent_sha256='f' * 64),
@@ -322,6 +323,7 @@ class PermitTest(WorkerCreate):
         }
         for name, change in cases.items():
             with self.subTest(name):
+                self.put()
                 self.permit(**change)
                 self.refused('account_permit_binding', self.create)
 
