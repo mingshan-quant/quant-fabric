@@ -151,6 +151,27 @@ class Association(unittest.TestCase):
             self.refused('native_installed_source_mismatch',
                          lambda: install_association(exchange, bot, self.journal, activate=True))
         self.assertIs(exchange.create_order, Exchange.create_order)
+        # Both entries naming one file must refuse the method in the other file.
+        for both in (HERE, bot_hash):
+            with self.subTest(both=both), self.hashes(exchange=both, bot=both):
+                self.refused('native_installed_source_mismatch',
+                             lambda: install_association(exchange, bot, self.journal, activate=True))
+        self.assertIs(exchange.create_order, Exchange.create_order)
+        self.journal.binding['freqtrade_version_required'] = '2026.11'
+        for sdk in ({'exchange/exchange.py': HERE, 'freqtradebot.py': HERE},
+                    {'exchange/exchange.py': bot_hash, 'freqtradebot.py': HERE}):
+            with self.subTest(sdk=sdk), self.hashes(), \
+                    mock.patch('executor.account_native_client.model_sdk_files', return_value=sdk):
+                self.refused('native_installed_source_mismatch',
+                             lambda: install_association(exchange, bot, self.journal, activate=True))
+        self.assertIs(exchange.create_order, Exchange.create_order)
+        sdk = {'exchange/exchange.py': HERE, 'freqtradebot.py': bot_hash}
+        with self.hashes('0' * 64, '0' * 64), \
+                mock.patch('executor.account_native_client.model_sdk_files', return_value=sdk):
+            result = install_association(exchange, bot, self.journal, activate=True)
+        self.assertEqual(result['source_sha256'], {'exchange': HERE, 'bot': bot_hash})
+        exchange, bot = self.classes(entry=module.execute_entry)
+        del self.journal.binding['freqtrade_version_required']
         with self.hashes(exchange=HERE, bot=bot_hash):
             result = install_association(exchange, bot, self.journal, activate=True)
         self.assertEqual(result['source_sha256'], {'exchange': HERE, 'bot': bot_hash})
