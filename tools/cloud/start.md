@@ -2,7 +2,8 @@
 
 Use the existing isolated checkout at `/workspace/quant-fabric`. If further
 isolation is needed, choose it within the current task and write-domain boundaries.
-Read the checkout's AGENTS.md, ROLES_SCOREBOARD.md and docs/ENGINEERING_CORE.md.
+Read the checkout's AGENTS.md first; it is the only rule source. Then read
+docs/ENGINEERING_CORE.md for code locations.
 Keep existing user changes and do not automatically pull/reset/clean the checkout.
 
 ## Runtime initialization
@@ -12,8 +13,10 @@ workflow is offline development and deterministic tests, including real in-memor
 ASGI requests, temporary SQLite databases and synthetic Ed25519 signatures. It
 needs no daemon, listener, production ledger, external API key or trading key.
 Do not start the cloned deploy/systemd units or Hub/worker/trading/cron services.
-Main handles production adoption through the existing authorization and release
-rules in SOP.md. This cloud development workflow grants no Mini or Hub write access.
+Main handles production adoption through the authorization and release rules in
+AGENTS.md. This cloud development workflow grants no Mini or Hub write access.
+A cloud slice works only on the exclusive candidate Main assigns and hands it back
+to Main; it does not act as Main and does not write shared entry files directly.
 
 Run commands from `/workspace/quant-fabric`. Set these variables for uv operations
 because the default home cache is read-only in this environment:
@@ -55,16 +58,16 @@ for this offline workflow. GitHub read access uses existing platform auth.
 ## Relevant validation
 
 Run affected named suites from the repository root. Use the source interpreter for
-`test_r55_entry_docs` and `test_repository_budget`, and the dev interpreter for
+`tests/tools/test_entry_docs.py` and `tests/tools/test_repository_budget.py`, and the dev interpreter for
 ASGI and numerical tests. For example, to check a research API change:
 
 ```sh
 QF_REQUIRE_ASGI=1 OPENBLAS_NUM_THREADS=2 OMP_NUM_THREADS=2 \
-    .work/dev-venv/bin/python -I -B tests/test_research_api_v1.py -v
+    .work/dev-venv/bin/python -I -B tests/runtime/test_research_api_v1.py -v
 ```
 
-For entry navigation, run `.work/source-venv/bin/python -I -B tools/validate_current_entry.py`.
-For a PR delta, run `.work/source-venv/bin/python -I -B tools/check_repository_budget.py --base BASE_SHA --head HEAD_SHA`
+For entry navigation, run `.work/source-venv/bin/python -I -B tools/repository_checks/validate_current_entry.py`.
+For a PR delta, run `.work/source-venv/bin/python -I -B tools/repository_checks/check_repository_budget.py --base BASE_SHA --head HEAD_SHA`
 with the full, distinct commit SHAs. Responsibility byte changes are observations,
 not an acceptance gate. Existing content, path and file checks still apply; the
 result proves neither semantic approval nor automatic CI adoption.
