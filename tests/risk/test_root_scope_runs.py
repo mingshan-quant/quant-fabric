@@ -4,7 +4,7 @@ NativeAccountRoot.full_scope reads at most 128 runs; every run needs a
 lower-case package hash; a run of this account must be a DRYRUN of its own
 id, and unless it was only prepared it must have its trade database; every
 snapshot must come from the native read-only collector; the runs may name
-at most 32 pairs together; and the current run must be among them.  Runs
+at most 32 pairs together, counted across the runs; and the current run must be among them.  Runs
 of another account are skipped.  Each case adds or edits rows in the
 synthetic consumer database before a poll and checks Root's refusal.
 Synthetic SQLite only; no key, network or order.
@@ -15,6 +15,7 @@ import json
 from pathlib import Path
 import sqlite3
 import sys
+import tempfile
 
 # The shared fixtures sit in the view's top tests folder; put it and the view
 # root on the path so this file also collects when it runs alone.
@@ -30,8 +31,27 @@ from producer.contract_v1 import ContractError  # noqa: E402
 PAIR = base.PAIR
 
 
+def empty_database_bytes():
+    """The fixture's trade database before any trade."""
+    donor = base.OrdinaryBridge('setUp')
+    donor.setUp()
+    try:
+        with tempfile.TemporaryDirectory() as tmp:
+            copy = Path(tmp) / 'copy.sqlite'
+            with sqlite3.connect(donor.db) as source, sqlite3.connect(copy) as target:
+                source.backup(target)
+            return copy.read_bytes()
+    finally:
+        donor.tearDown()
+
+
 class RootScopeRuns(base.OrdinaryBridge):
     locals().update({n: None for n in dir(base.OrdinaryBridge) if n.startswith('test')})
+
+    @classmethod
+    def setUpClass(cls):
+        super().setUpClass()
+        cls.empty = empty_database_bytes()
 
     def setUp(self):
         super().setUp()
@@ -138,6 +158,27 @@ class RootScopeRuns(base.OrdinaryBridge):
         self.booked()
         name_pairs(33)
         self.refused('account_scope_pair_bound')
+
+    def test_32_pairs_count_across_the_runs_read(self):
+        # The current run names 32 pairs; a started run of this account with
+        # an empty history adds its one pair.  One shared pair keeps the
+        # union at 32, a 33rd different pair is refused.
+        pairs = [PAIR] + [f'C{i:02d}/USDT:USDT' for i in range(31)]
+        with sqlite3.connect(self.consumer.db) as c:
+            c.execute('UPDATE runs SET record=? WHERE run_id=?',
+                      (json.dumps(dict(self.record, pairs=pairs)).encode(), self.record['run_id']))
+        for pair, why in (('C30/USDT:USDT', None), ('NEW/USDT:USDT', 'account_scope_pair_bound')):
+            with self.subTest(pair):
+                record = self.run_record(pairs=[pair])
+                state = self.root / record['package_sha256'] / 'state'
+                state.mkdir(parents=True, mode=0o700)
+                (state / 'trades.dryrun.sqlite').write_bytes(self.empty)
+                self.add_run(record, status='RUNNING')
+                if why is None:
+                    self.now += timedelta(seconds=1)
+                    self.assertIn(record['run_id'], self.poll()['scope_run_ids'])
+                else:
+                    self.refused(why)
 
     def test_current_run_must_be_in_the_scope(self):
         # Its row now names another account, so Root skips it as not its own.
