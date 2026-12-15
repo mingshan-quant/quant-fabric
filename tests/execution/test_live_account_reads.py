@@ -54,6 +54,9 @@ class CommissionPolicy(unittest.TestCase):
             'ref path': lambda c: c['source_refs'][0].update(path=''),
             'ref bytes': lambda c: c['source_refs'][0].update(bytes=0),
             'ref sha': lambda c: c['source_refs'][0].update(sha256='B' * 64),
+            'coverage keys': lambda c: c.update(extra=1),
+            'pairs tuple': lambda c: c.update(pairs=tuple(PAIRS)),
+            'pairs text': lambda c: c.update(pairs=PAIRS[0]),
         }
         for name, change in coverage.items():
             with self.subTest(name):
@@ -61,6 +64,16 @@ class CommissionPolicy(unittest.TestCase):
                 code(self, lambda: A.commission_policy(p), 'commission_source_coverage')
         p = copy.deepcopy(POLICY)
         p['coverage']['source_refs'] = [{'path': 'x' * 1000, 'bytes': 1, 'sha256': 'b' * 64}] * 60
+        code(self, lambda: A.commission_policy(p), 'commission_source_policy_bound')
+
+    def test_policy_bound_is_50000_encoded_bytes(self):
+        p = copy.deepcopy(POLICY)
+        p['coverage']['source_refs'][0]['path'] = ''
+        base = len(A.encoded({**p, 'coverage': {**p['coverage'], 'source_refs': [{**p['coverage']['source_refs'][0], 'path': 'x'}]}}).encode()) - 1
+        p['coverage']['source_refs'][0]['path'] = 'x' * (50_000 - base)
+        self.assertEqual(len(A.encoded(p).encode()), 50_000)
+        self.assertEqual(A.commission_policy(p), p)
+        p['coverage']['source_refs'][0]['path'] += 'x'
         code(self, lambda: A.commission_policy(p), 'commission_source_policy_bound')
 
     def test_provider_flags(self):
@@ -114,7 +127,12 @@ class Capture(unittest.TestCase):
         self.now = NOW + timedelta(seconds=3599)
         self.assertEqual(self.provider.capture(RECORD)['observed_at'], '2026-11-15T00:00:00Z')
         self.received['SOLUSDT'] = '2026-11-15T00:10:00Z'  # validity runs from the oldest rate
-        self.assertEqual(self.provider.capture(RECORD)['packet']['valid_until'], '2026-11-15T01:00:00Z')
+        out = self.provider.capture(RECORD)
+        self.assertEqual((out['packet']['valid_until'], out['observed_at']), ('2026-11-15T01:00:00Z', '2026-11-15T00:00:00Z'))
+        self.now = NOW + timedelta(seconds=599)  # the newest rate must not be in the future either
+        code(self, lambda: self.provider.capture(RECORD), 'commission_source_observation_time')
+        self.now = NOW + timedelta(seconds=600)
+        self.assertEqual(self.provider.capture(RECORD)['observed_at'], '2026-11-15T00:00:00Z')
 
     def test_error_names_and_capacity(self):
         self.rows['ETHUSDT'] = ReadError('Not A Code')
@@ -135,6 +153,36 @@ class Capture(unittest.TestCase):
         code(self, lambda: self.provider.capture(RECORD), 'commission_source_capacity')
         self.assertEqual(self.calls, ['ETHUSDT', 'SOLUSDT'])  # stops at the read that overflows
 
+    def padded(self, pads, policy=POLICY):
+        orig = self.provider.reader_factory
+
+        def wide(path, *, credential_identity):
+            reader = orig(path, credential_identity=credential_identity)
+            inner = reader.commission
+            reader.commission = lambda s: {**inner(s), 'sources': [{'received_at': '2026-11-15T00:00:00Z', 'pad': 'x' * pads[s]}]}
+            return reader
+        return A.CommissionProvider(self.tmp.name, policy, reader_factory=wide, clock=lambda: self.now)
+
+    def test_source_bound_is_50000_encoded_bytes(self):
+        # Sources of exactly 50 000 bytes keep reading; one byte more stops at that read.
+        two = len(A.encoded([{'received_at': '2026-11-15T00:00:00Z', 'pad': ''}] * 2).encode())
+        rest = 50_000 - two - 10
+        policy = copy.deepcopy(POLICY); policy['coverage']['pairs'] = PAIRS + ['BTC/USDT:USDT']
+        for pad, calls in ((rest, ['ETHUSDT', 'SOLUSDT', 'BTCUSDT']), (rest + 1, ['ETHUSDT', 'SOLUSDT'])):
+            with self.subTest(pad=pad - rest):
+                self.calls.clear()
+                provider = self.padded({'ETHUSDT': 10, 'SOLUSDT': pad, 'BTCUSDT': 0}, policy)
+                code(self, lambda: provider.capture(RECORD), 'commission_source_capacity')
+                self.assertEqual(self.calls, calls)
+
+    def test_packet_bound_is_50000_encoded_bytes(self):
+        probe = self.padded({'ETHUSDT': 0, 'SOLUSDT': 0}).capture(RECORD)
+        pad = 50_000 - len(probe['raw'])
+        out = self.padded({'ETHUSDT': 0, 'SOLUSDT': pad}).capture(RECORD)
+        self.assertEqual(len(out['raw']), 50_000)
+        self.assertLessEqual(len(A.encoded(out['packet']['original_sources']).encode()), 50_000)
+        code(self, lambda: self.padded({'ETHUSDT': 0, 'SOLUSDT': pad + 1}).capture(RECORD), 'commission_source_capacity')
+
 
 class SmallHelpers(unittest.TestCase):
     def test_asset_clock_and_source_capacity(self):
@@ -148,6 +196,10 @@ class SmallHelpers(unittest.TestCase):
             path = Path(d) / 'LATEST.json'
             code(self, lambda: A.save_source(path, 'x' * A.LIVE_SOURCE_BYTES), 'live_source_capacity')
             self.assertFalse(path.exists())
+            edge = 'x' * (A.LIVE_SOURCE_BYTES - len(A.encoded('').encode()))
+            A.save_source(path, edge)
+            self.assertEqual(path.stat().st_size, A.LIVE_SOURCE_BYTES)
+            code(self, lambda: A.save_source(Path(d) / 'OVER.json', edge + 'x'), 'live_source_capacity')
 
 
 class VenueOrderAndFunding(unittest.TestCase):
@@ -209,6 +261,20 @@ class VenueOrderAndFunding(unittest.TestCase):
         self.replies['/fapi/v1/order']['orderId'] = 9  # a complete stored receipt is not read again
         self.assertEqual(self.order(), first)
 
+    def test_fill_ids_must_be_distinct_non_negative_integers(self):
+        for ids, complete in (([0, 1], True), ([-1, 1], False), (['1', 2], False), ([True, 2], False), ([1.0, 2], False)):
+            with self.subTest(ids=ids):
+                self.db.execute('DELETE FROM live_venue_orders_v1')
+                self.replies['/fapi/v1/userTrades'] = [self.fill(ids[0], '1', 100), self.fill(ids[1], '1', 200)]
+                self.assertIs(self.order()['complete'], complete)
+
+    def test_an_incomplete_stored_receipt_is_read_again(self):
+        self.replies['/fapi/v1/order']['status'] = 'NEW'
+        self.assertFalse(self.order()['complete'])
+        self.replies['/fapi/v1/order']['status'] = 'FILLED'
+        self.assertTrue(self.order()['complete'])
+        self.assertEqual(self.reader.sources.count('/fapi/v1/order'), 2)
+
     def test_funding_binding(self):
         orders = [{'complete': True, 'fills': [self.fill(1, '1', 100), self.fill(2, '1', 200)]}]
         trade = {'id': 3, 'pair': 'ETH/USDT:USDT', 'funding_fees': '-0.5'}
@@ -231,6 +297,12 @@ class VenueOrderAndFunding(unittest.TestCase):
                 self.db.execute('DELETE FROM live_funding_v1')
                 value = funding()
                 self.assertEqual((value['amount'], value['start_time'], value['end_time']), ('-0.5', 100, 200))
+        for native, kept in (('-0.50000001', True), ('-0.49999999', True), ('-0.50000002', False)):
+            with self.subTest(native=native):
+                self.replies['/fapi/v1/income'] = [income]
+                self.db.execute('DELETE FROM live_funding_v1')
+                value = A.LiveAccountRoot._funding(self.root, self.reader, {**trade, 'funding_fees': native}, orders)
+                self.assertIs(value is not None, kept)
 
 
 if __name__ == '__main__':
