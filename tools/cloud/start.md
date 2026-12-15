@@ -15,6 +15,8 @@ needs no daemon, listener, production ledger, external API key or trading key.
 Do not start the cloned deploy/systemd units or Hub/worker/trading/cron services.
 Main handles production adoption through the authorization and release rules in
 AGENTS.md. This cloud development workflow grants no Mini or Hub write access.
+A cloud slice works only on the exclusive candidate Main assigns and hands it back
+to Main; it does not act as Main and does not write shared entry files directly.
 
 Run commands from `/workspace/quant-fabric`. Set these variables for uv operations
 because the default home cache is read-only in this environment:
