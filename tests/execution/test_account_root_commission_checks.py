@@ -156,6 +156,17 @@ class QuoteCheck(unittest.TestCase):
             ('retain', 'CONN', 's' * 64, b'ORIGINAL'),
             ('check', r.record, QUOTE, 'BTC/USDT', '2026-12-01T11:00:00Z', CLOCK, '0.001')])
 
+    def test_each_clock_use_takes_a_fresh_reading(self):
+        log = Log()
+        readings = iter([CLOCK, CLOCK + timedelta(seconds=3)])
+        r = root(log, clock=lambda: next(readings))
+        self.assertIsNone(self.run_check(log, r))
+        self.assertEqual([event for event in log.events if event[0] in ('quotes', 'check')], [
+            ('check', r.record, QUOTE, 'BTC/USDT', '2026-12-01T11:00:00Z', NOW, '0.001'),
+            ('quotes', b'ORIGINAL', {'policy': 'p'}, CLOCK_Z),
+            ('check', r.record, QUOTE, 'BTC/USDT', '2026-12-01T11:00:00Z', CLOCK + timedelta(seconds=3), '0.001')])
+        self.assertRaises(StopIteration, next, readings)
+
     def test_only_the_own_record_writer_may_check(self):
         log = Log()
         r = root(log)
