@@ -10,6 +10,7 @@ verified quantity that should have been refused.
 The replay itself and the endorsement step are stand-ins; the gate database is
 a small in-memory sqlite with the real publication, run and pricing tables.
 """
+import inspect
 import json
 import sqlite3
 import sys
@@ -28,6 +29,10 @@ import executor.live_account_v1 as L  # noqa: E402
 from executor.account_gate_v1 import digest, encoded, stamp  # noqa: E402
 from executor.live_account_v1 import LiveAccountRoot  # noqa: E402
 from producer.contract_v1 import ContractError, sha256  # noqa: E402
+
+# The interface that passes priced=(disposition, pin) to the endorsement step
+# also reports endorsed_quantity_sha256 (#1331); with it, the key is required.
+REPORTS_ENDORSED = 'priced' in inspect.signature(LiveAccountRoot.require_decision_endorsed).parameters
 
 PAIR = 'ETH/USDT:USDT'
 RUN, SCOPE, TICKS = 'run-1', 'scope-a', 4242
@@ -170,13 +175,18 @@ class VerifyRuleNetPricing(unittest.TestCase):
     def assertVerified(self, result, state, archived_pin):
         """One verify result, checked field by field.
 
-        quantity_sha256 names the archived original. A later implementation may
-        also report the current generation's pin; when it does, it must be
-        this proof's pin.
+        quantity_sha256 names the archived original. The interface that endorses
+        with priced= must also report the current generation's pin, and both
+        must be this proof's pin; an older interface may report it or not.
         """
         self.assertEqual(result['state'], state)
         self.assertEqual(result['quantity_sha256'], archived_pin)
-        if 'endorsed_quantity_sha256' in result:
+        if REPORTS_ENDORSED:
+            self.assertEqual(result['endorsed_quantity_sha256'], self.pin)
+            disposition = 'READY' if state == 'SDK_QUANTITY_VERIFIED' else state
+            self.assertEqual(self.account.require_decision_endorsed.call_args.kwargs['priced'],
+                             (disposition, self.pin))
+        elif 'endorsed_quantity_sha256' in result:
             self.assertEqual(result['endorsed_quantity_sha256'], self.pin)
 
     def archive(self):
