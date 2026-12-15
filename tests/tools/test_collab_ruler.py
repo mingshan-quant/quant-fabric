@@ -14,10 +14,10 @@ def comment(i, minute, body, thread=1, login="owner"):
 
 
 class CollabRulerTest(unittest.TestCase):
-    def run_measure(self, comments, pulls=(), cut="2026-12-15T12:00:00Z"):
+    def run_measure(self, comments, pulls=(), cut="2026-12-15T12:00:00Z", runs=()):
         R.CUT = R.t(cut); R.START = R.CUT - timedelta(days=1)
         with tempfile.TemporaryDirectory() as d:
-            for name, data in (("comments.json", comments), ("pulls.json", list(pulls)), ("issues.json", []), ("runs.json", [])):
+            for name, data in (("comments.json", comments), ("pulls.json", list(pulls)), ("issues.json", []), ("runs.json", list(runs))):
                 Path(d, name).write_text(json.dumps(data), encoding="utf-8")
             return R.measure(d)
 
@@ -64,6 +64,34 @@ class CollabRulerTest(unittest.TestCase):
         later = pulls + [pr(1411, cut)]
         late_comment = dict(go, id=10, created_at="2026-12-15T15:30:00Z")
         self.assertEqual(self.run_measure([go, late_comment], later, cut=cut)["prs"], out)
+
+    # #1409/7739730231 case 1: a body edited at or after CUT is unknown as of CUT and is never used.
+    def test_body_edited_at_or_after_cut_is_not_used(self):
+        cut = "2026-12-15T14:45:00Z"
+        for edited_at in (cut, "2026-12-15T14:50:00Z"):
+            ask = dict(comment(1, 0, "Claude 主聊天｜请 Main 复核"), created_at="2026-12-15T14:00:00Z", updated_at=edited_at)
+            other = dict(comment(2, 0, "Main（Codex）｜另一件事"), created_at="2026-12-15T14:05:00Z", updated_at="2026-12-15T14:05:00Z")
+            out = self.run_measure([ask, other], cut=cut)
+            self.assertEqual(out["handoffs"]["distinct_asks"], 0)
+            self.assertIsNone(out["handoffs"]["answer_h_p50"])
+            self.assertEqual(out["comments_body_unknown_at_cut"], 1)
+            self.assertEqual(out["volume_by_seat"].get("正文未知"), 1)
+
+    # #1409/7739730231 case 2: a run counts as finished only when completed with a conclusion before CUT.
+    def test_in_progress_run_is_not_finished(self):
+        run = {"created_at": "2026-12-15T11:00:00Z", "run_started_at": "2026-12-15T11:01:00Z",
+               "updated_at": "2026-12-15T11:02:00Z", "status": "in_progress", "conclusion": None,
+               "head_sha": "a" * 40, "name": "ci", "event": "pull_request"}
+        ci = self.run_measure([], runs=[run])["ci"]
+        self.assertEqual((ci["by_conclusion_finished"], ci["wall_minutes_sum_finished"], ci["pending_or_unknown_at_cut"]), ({}, 0, 1))
+        self.assertIsNone(ci["cancelled_share"])
+
+    # #1409/7739730231 case 3: a label that is not a known label stops the signature search.
+    def test_addressee_after_unknown_label_does_not_sign(self):
+        c = comment(7, 0, "交接｜请 GPT 深审核对")
+        self.assertEqual(R.seat_of(c), "未识别")
+        self.assertEqual(R.seat_of(comment(8, 0, "NO-GO `abc1234`｜GPT 主聊天｜复核")), "GPT主聊天")
+        self.assertEqual(R.seat_of(comment(9, 0, "交叉期，不是施工令｜Claude 主聊天（Anthropic）｜x")), "Claude主聊天")
 
 
 if __name__ == "__main__":

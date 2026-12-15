@@ -25,7 +25,7 @@ SEATS = [  # (seat, family, regex on head text)
  ('Claude主聊天','A', r'Claude\s*主聊天|Claude·独立审计|Claude\s*独立审计|Claude\s*项目对话|^独立审计|^Claude(?:$|[（(])'),
  ('Duet','A', r'^Duet'),
  ('Dots','O', r'^Dots?(?:$|[（(\s])'),
- ('云端Claude施工','A', r'云端\s*Claude|迁移线程|Claude·云端|Claude·目录迁移'),
+ ('云端Claude施工','A', r'云端\s*Claude|Cloud\s*Claude|迁移线程|Claude·云端|Claude·目录迁移'),
  ('MacminiClaude','A', r'Mac\s*mini\s*Claude'),
  ('MiniCodex','O', r'Mac\s*mini\s*Codex|Mini\s*Codex|Codex\s*审查|Codex\s*批量'),
  ('Hermes','O', r'Hermes'),
@@ -36,15 +36,17 @@ def seat_of(c):
     if b.startswith('@codex review'): return 'codex触发'
     if b.startswith('<!--') and 'codex' in b[:40]: return 'Codex连接器'
     head=re.sub(r'^[#*\s]+','',b.split('\n',1)[0][:300])
-    segs=re.split(r'[｜|]',head)
+    segs=[x.strip() for x in re.split(r'[｜|]',head)]
     if len(segs)<2: return '未识别'     # no signature segment: unknown, never guessed from the text
-    # Only the leading segments of the first line can sign (a verdict or a label may come first);
-    # seat names inside the message text never override the signature.
-    for sig in segs[:3]:
-        sig=sig.strip()
-        hits=[(mm.start(),k) for k,(s,f,rx) in enumerate(SEATS) for mm in [re.search(rx,sig)] if mm]
-        if hits: return SEATS[min(hits)[1]][0]
+    # A seat signs only at the very start of a segment. The next segment is read only after a
+    # verdict or a known label; a seat named anywhere else (e.g. the addressee) never signs.
+    for k,sig in enumerate(segs[:3]):
+        for s,f,rx in SEATS:
+            if re.match(rx,sig): return s
+        if not (VERDICT_SEG.match(sig) or sig in LABELS): break
     return '未识别'
+VERDICT_SEG=re.compile(r'^(?:GO|NO-GO|NEEDS_EVIDENCE)\b')
+LABELS={'交叉期，不是施工令'}
 FAM={s:f for s,f,_ in SEATS}; FAM.update({'Codex连接器':'O','codex触发':'?','未识别':'?'})
 def q(xs,p):
     if not xs: return None
@@ -68,15 +70,22 @@ def tseat(name):
     if name.startswith('云端'): return {'云端Claude施工'}
     if name.startswith('Hermes'): return {'Hermes'}
     return set()
+SKIP={'未识别','codex触发','正文未知'}
 NOCHANGE = re.compile(r'无变化|无新(?:证|增|事件|发现|问题|进展)?|未变|同上轮|无需新增|no change|nothing new|保持原观察|无需动作')
 def measure(d):
     L=lambda n: json.load(open(os.path.join(d,n),encoding='utf-8'))
     C=[c for c in L('comments.json') if START<=t(c['created_at'])<CUT]
     P=L('pulls.json'); I=L('issues.json'); RUNS=L('runs.json')
-    for c in C: c['seat']=seat_of(c); c['thread']=int(c['issue_url'].rsplit('/',1)[1]); c['t']=t(c['created_at'])
+    edited=0
+    for c in C:
+        c['thread']=int(c['issue_url'].rsplit('/',1)[1]); c['t']=t(c['created_at'])
+        if c.get('updated_at') and t(c['updated_at'])>=CUT:
+            # The as-of-CUT text is not recoverable from REST: keep the record, never use its body.
+            edited+=1; c['seat']='正文未知'; c['body']=''
+        else: c['seat']=seat_of(c)
     meta=os.path.join(d,'meta.json')
     out={'window_utc':[START.isoformat(),CUT.isoformat()],'snapshot_utc':json.load(open(meta)).get('fetched_at') if os.path.exists(meta) else 'UNKNOWN',
-         'comments':len(C),'comments_edited_after_cut':sum(1 for c in C if c.get('updated_at') and t(c['updated_at'])>=CUT)}
+         'comments':len(C),'comments_body_unknown_at_cut':edited}
     vol=collections.Counter(c['seat'] for c in C); out['volume_by_seat']=dict(vol.most_common())
     by=collections.defaultdict(list)
     for c in sorted(C,key=lambda x:x['t']): by[c['thread']].append(c)
@@ -85,7 +94,7 @@ def measure(d):
     gaps=[]; pair=collections.defaultdict(list); mono=0; total=0
     for th,cs in by.items():
         for a,b in zip(cs,cs[1:]):
-            if a['seat'] in('未识别','codex触发') or b['seat'] in('未识别','codex触发'): continue
+            if a['seat'] in SKIP or b['seat'] in SKIP: continue
             total+=1
             if a['seat']==b['seat']: mono+=1; continue
             g=hrs(a['t'],b['t']); gaps.append(g); pair[(a['seat'],b['seat'])].append(g)
@@ -158,11 +167,12 @@ def measure(d):
     out['issues_open_at_cut']={'n':len(oi),'no_comment_24h':sum(1 for h in idle if h>24),'no_comment_72h':sum(1 for h in idle if h>72)}
     # 5. CI
     R=[r for r in RUNS if START<=t(r['created_at'])<CUT]
-    done=[r for r in R if before(r.get('updated_at'))]   # finished (last touched) before CUT; others unknown as of CUT
-    concl=collections.Counter(r.get('conclusion') or r.get('status') for r in done)
+    # Finished = completed with a terminal conclusion, evidenced before CUT; everything else is pending as of CUT.
+    done=[r for r in R if r.get('status')=='completed' and r.get('conclusion') and before(r.get('updated_at'))]
+    concl=collections.Counter(r['conclusion'] for r in done)
     mins=[hrs(t(r['run_started_at']),t(r['updated_at']))*60 for r in done if r.get('run_started_at')]
     per_head=collections.Counter((r['head_sha'],r['name']) for r in R)
-    out['ci']={'runs':len(R),'state_unknown_at_cut':len(R)-len(done),'by_conclusion_finished':dict(concl),'wall_minutes_sum_finished':round(sum(mins)),'cancelled_share':share(concl.get('cancelled',0),len(done)),
+    out['ci']={'runs':len(R),'pending_or_unknown_at_cut':len(R)-len(done),'by_conclusion_finished':dict(concl),'wall_minutes_sum_finished':round(sum(mins)),'cancelled_share':share(concl.get('cancelled',0),len(done)),
                'same_head_same_workflow_reruns':sum(v-1 for v in per_head.values() if v>1),
                'by_event':dict(collections.Counter(r['event'] for r in R))}
     # 6. human relay proxy
