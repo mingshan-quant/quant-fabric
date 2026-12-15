@@ -19,6 +19,7 @@ from producer.contract_v1 import ContractError
 REL = 'configs/feedback/policy.json'
 RAW = b'{"schema_version":1}\n'
 REAL_READ = os.read
+REAL_OPEN = os.open
 REAL_FSTAT = os.fstat
 REAL_LSTAT = Path.lstat
 FIELDS = ('st_mode', 'st_ino', 'st_dev', 'st_nlink', 'st_uid', 'st_gid', 'st_size', 'st_mtime_ns', 'st_ctime_ns')
@@ -161,11 +162,35 @@ class FixedDocument(unittest.TestCase):
         self.write(b'')
         self.refused('feedback_policy_protection', raw=b'')
 
-    def test_a_fifo_is_refused_without_blocking(self):
+    def test_a_fifo_is_opened_without_blocking_and_refused(self):
         path = self.root / REL
         path.unlink()
         os.mkfifo(path, 0o600)
-        self.refused('feedback_policy_protection')
+        flags = []
+
+        def guarded(target, flag, *rest):
+            flags.append(flag)
+            # Checked before the real open: a FIFO opened without it would wait for a writer instead of failing.
+            if not flag & os.O_NONBLOCK:
+                raise AssertionError('opened without O_NONBLOCK')
+            return REAL_OPEN(target, flag, *rest)
+        with patch('executor.read_delivery_v1.os.open', guarded):
+            self.refused('feedback_policy_protection')
+        self.assertEqual(len(flags), 1)
+        self.assertTrue(flags[0] & os.O_NOFOLLOW)
+
+    def test_only_the_file_type_differs(self):
+        def as_type(kind):
+            def fstat(fd):
+                result = REAL_FSTAT(fd)
+                fields = {name: getattr(result, name) for name in FIELDS}
+                return SimpleNamespace(**dict(fields, st_mode=kind | stat.S_IMODE(result.st_mode)))
+            return fstat
+        with patch('executor.read_delivery_v1.os.fstat', as_type(stat.S_IFREG)):
+            self.assertEqual(self.read(), RAW)
+        for kind in (stat.S_IFIFO, stat.S_IFCHR, stat.S_IFSOCK):
+            with self.subTest(kind=oct(kind)), patch('executor.read_delivery_v1.os.fstat', as_type(kind)):
+                self.refused('feedback_policy_protection')
 
     def test_a_file_that_grows_while_read_is_refused(self):
         def read(fd, size):
