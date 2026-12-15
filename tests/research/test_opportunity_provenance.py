@@ -3,11 +3,12 @@ from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace as NS
 from unittest.mock import patch
-import json, tempfile, unittest
+import hashlib, json, sys, tempfile, unittest
+import freqtrade
 import pandas as pd
 from freqtrade.optimize import backtesting as B
 from freqtrade.persistence import LocalTrade, Order
-from producer.backtest_observation import observe_backtests, read_observation
+from producer.backtest_observation import observation_engine, observe_backtests, read_observation
 
 PAIR = "ETH/USDT:USDT"
 OTHER = "BTC/USDT:USDT"
@@ -15,6 +16,12 @@ START = datetime(2025, 2, 1, tzinfo=timezone.utc)
 HOUR = timedelta(hours=1)
 END = START + 2*HOUR
 BINDING = {"source_commit": "a"*40, "strategy_sha256": "b"*64, "input_sha256": "c"*64}
+if freqtrade.__version__ == "2026.11":
+    # The 2026.11 observer only runs from its frozen source; bind it as test_backtest_observation does.
+    _observer = Path(sys.modules[observe_backtests.__module__].__file__).resolve()
+    _content = _observer.read_bytes()
+    BINDING["backtest_observation"] = {"engine": "2026.11", "path": str(_observer),
+        "bytes": len(_content), "sha256": hashlib.sha256(_content).hexdigest()}
 
 def noop(*a, **kw): pass
 
@@ -39,6 +46,7 @@ def trace(flags, *, members=(PAIR,), detail=False, skew=False, dynamic=True, byp
     engine.available_pairs=[PAIR, OTHER] if other else [PAIR]
     engine.pairlists=NS(whitelist=list(members),refresh_pairlist=noop)
     engine._set_progress_step=engine.check_abort=engine._increment_progress=engine._capture_wallet=noop
+    engine._is_backtest_runmode=False  # 2026.11 wallet/pair captures are outside this fixture
     config=dict(stake_currency="USDT",dry_run=True,margin_mode="isolated",trading_mode="futures",dry_run_wallet=1000)
     engine.strategy=NS(config=config,bot_loop_start=noop,ignore_expired_candle=lambda *a:False)
     engine.dataprovider=NS(_set_dataframe_max_index=noop,_set_dataframe_max_date=noop)
@@ -89,7 +97,8 @@ def trace(flags, *, members=(PAIR,), detail=False, skew=False, dynamic=True, byp
         records=[json.loads(line) for line in path.read_text().splitlines()]
         if not detail:
             # Native grid evidence can be sparse when pair is absent.
-            read_observation(path,binding=BINDING,initial_capital=1000,final_balance=1000)
+            read_observation(path,binding=BINDING,initial_capital=1000,final_balance=1000,
+                             engine=observation_engine(BINDING))
         return records
 
 class DecisionProvenance(unittest.TestCase):
