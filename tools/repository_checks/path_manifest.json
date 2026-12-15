@@ -648,6 +648,13 @@
    "why": "AGENTS.md 第⑤章引用的分歧试运行表（E1–E12）"
   },
   {
+   "path": "docs/decisions/INDEX.md",
+   "goal": "O1",
+   "owner": "docs",
+   "status": "keep",
+   "why": "AGENTS.md 第⑤章引用的决定索引：双核结论只追加登记，重复请求先查"
+  },
+  {
    "path": "docs/HISTORY.md",
    "goal": "G2",
    "owner": "docs",
