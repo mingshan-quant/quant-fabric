@@ -6,7 +6,8 @@ execution releases with pinned metadata and members, the original start
 attempt and the state quota. Nothing here starts, mounts, probes or orders:
 release files live in a temporary tree and the fixed root is pointed at it.
 """
-import copy, sys, tempfile, unittest
+import copy, json, os, sys, tempfile, unittest
+from types import SimpleNamespace
 from dataclasses import asdict
 from pathlib import Path
 from unittest.mock import patch
@@ -225,6 +226,186 @@ class PolicyBinding(unittest.TestCase):
         rows = mounts(); rows[0]['lowerdirs'][0]['mode'] = '0o755'
         self.refused('official_layer_identity', self.changed(readonly_mounts=rows))
 
+
+
+class StateBacking(unittest.TestCase):
+    """_verify_state_mount: the restored state must be the original image on its own loop device."""
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory(); self.addCleanup(tmp.cleanup)
+        self.base = Path(tmp.name).resolve() / ('1' * 64)
+        (self.base / 'state').mkdir(parents=True)
+        self.image = self.base / 'state.ext4'; self.image.write_bytes(b'\0' * 4096); self.image.chmod(0o600)
+        st = self.image.stat()
+        self.expected = {'bytes': 4096, 'dev': st.st_dev, 'inode': st.st_ino}
+        self.row = {'type': 'ext4', 'source': '/dev/loop7', 'root': '/', 'flags': ['rw', 'nosuid', 'nodev', 'noexec',
+                                                                                   'relatime'], 'super': ['rw']}
+        self.host_row = None
+        self.loop = {'name': '/dev/loop7', 'back-file': str(self.image), 'offset': '0', 'sizelimit': '0', 'autoclear': '1'}
+        self.blocks = (1, 4096)
+        self.loop_rc = 0
+        self.ismount = True
+        self.uid = os.stat(self.base / 'state').st_uid
+        self.commands = []
+
+        def rows(*, host=False):
+            row = self.host_row if host and self.host_row is not None else self.row
+            return {str(self.base / 'state'): [row] if row else []}
+
+        def command(argv, **_):
+            self.commands.append(argv)
+            out = R.encoded({'loopdevices': [self.loop] if self.loop else []})
+            return SimpleNamespace(returncode=self.loop_rc, stdout=out, stderr=b'')
+        for target, name, value in ((N, '_physical', lambda *a, **k: None), (R, '_mount_rows', rows),
+                                    (R, '_command', command),
+                                    (R.os.path, 'ismount', lambda p: self.ismount),
+                                    (R.os, 'statvfs', lambda p: SimpleNamespace(f_blocks=self.blocks[0],
+                                                                                  f_frsize=self.blocks[1]))):
+            p = patch.object(target, name, value); p.start(); self.addCleanup(p.stop)
+
+    def verify(self, *, current=False, uid=None):
+        return R._verify_state_mount(self.base, self.expected, self.uid if uid is None else uid, current=current)
+
+    def refused(self, reason, **kw):
+        with self.assertRaisesRegex(ContractError, reason):
+            self.verify(**kw)
+
+    def test_original_image_on_its_own_loop_is_accepted(self):
+        got = self.verify(current=True)
+        self.assertEqual(got, {'backing': str(self.image), 'bytes': 4096, 'mount': self.row, 'loop': self.loop})
+        self.assertEqual(self.commands, [['/usr/sbin/losetup', '--json', '--list', '--output',
+                                          'NAME,BACK-FILE,OFFSET,SIZELIMIT,AUTOCLEAR', '/dev/loop7']])
+
+    def test_backing_file_must_be_the_original_private_image(self):
+        for name, change in {'bytes': dict(bytes=4097), 'dev': dict(dev=self.expected['dev'] + 1),
+                             'inode': dict(inode=self.expected['inode'] + 1)}.items():
+            with self.subTest(name):
+                self.expected = dict(self.expected, **change)
+                self.refused('original_state_backing_changed')
+                self.setUp()
+        for mode in (0o640, 0o400):
+            with self.subTest(mode=oct(mode)):
+                self.image.chmod(mode); self.refused('original_state_backing_changed'); self.image.chmod(0o600)
+        os.link(self.image, self.base / 'second')
+        self.refused('original_state_backing_changed')
+
+    def test_mount_must_exist_and_be_the_same_in_the_host_view(self):
+        self.ismount = False; self.refused('host_state_mount_dependency_not_ready'); self.ismount = True
+        self.host_row = dict(self.row, source='/dev/loop8'); self.refused('state_mount_visible_only_in_parent_namespace')
+        self.host_row = None; self.row = None; self.refused('unique_mount_required')
+
+    def test_mount_is_writable_ext4_without_setuid_devices_or_exec_on_a_loop(self):
+        row = self.row
+        for name, change in {'type': dict(type='xfs'), 'root': dict(root='/sub'), 'source': dict(source='/dev/sda1'),
+                             'ro': dict(flags=['ro', 'nosuid', 'nodev', 'noexec']),
+                             'suid': dict(flags=['rw', 'nodev', 'noexec']), 'dev': dict(flags=['rw', 'nosuid', 'noexec']),
+                             'exec': dict(flags=['rw', 'nosuid', 'nodev'])}.items():
+            with self.subTest(name):
+                self.row = dict(row, **change); self.loop = dict(self.loop, name=self.row['source'])
+                self.refused('original_state_mount_changed')
+        self.row = dict(row, flags=['noexec', 'nodev', 'nosuid', 'rw']); self.loop = dict(self.loop, name=row['source'])
+        self.assertEqual(self.verify()['mount']['flags'], ['noexec', 'nodev', 'nosuid', 'rw'])
+
+    def test_only_the_current_run_requires_the_dedicated_owner(self):
+        other = self.uid + 1
+        self.assertEqual(self.verify(current=False, uid=other)['bytes'], 4096)
+        self.refused('original_state_mount_changed', current=True, uid=other)
+
+    def test_filesystem_may_not_exceed_the_image_quota(self):
+        self.blocks = (2, 2048); self.assertTrue(self.verify())
+        self.blocks = (2, 2049); self.refused('original_state_filesystem_quota')
+
+    def test_loop_device_must_point_at_this_image_without_offset_and_clear_itself(self):
+        loop = self.loop
+        for name, change in {'name': dict(name='/dev/loop8'), 'file': dict(**{'back-file': str(self.image) + '.old'}),
+                             'offset': dict(offset='512'), 'size': dict(sizelimit='4096'),
+                             'autoclear': dict(autoclear='0')}.items():
+            with self.subTest(name):
+                self.loop = dict(loop, **change); self.refused('original_loop_backing_changed')
+        self.loop = None; self.refused('original_loop_backing_changed')
+        self.loop = loop; self.loop_rc = 1; self.refused('loop_inspection_failed')
+
+
+class FixedCommands(unittest.TestCase):
+    """_command runs only fixed binaries, bounds output, and _record_command never hides an unknown result."""
+
+    def run_with(self, argv, *, input_data=None, out=b'', err=b'', rc=0):
+        calls = []
+
+        def run(a, **kw):
+            calls.append((a, kw)); return SimpleNamespace(returncode=rc, stdout=out, stderr=err)
+        with patch.object(R.subprocess, 'run', run):
+            return R._command(argv, input_data=input_data), calls
+
+    def test_only_fixed_binaries_and_fixed_firewall_transactions_run(self):
+        for binary in ('/usr/sbin/losetup', '/usr/bin/systemd-run', '/usr/bin/systemctl', '/usr/bin/ps',
+                       '/usr/sbin/iptables', '/usr/sbin/ip6tables'):
+            self.assertEqual(self.run_with([binary, 'x'])[0].returncode, 0)
+        _r, calls = self.run_with(['/usr/sbin/iptables-restore', '-w', '3', '--noflush'], input_data=b'*filter\n')
+        self.assertEqual(calls[0][1]['env'], {'PATH': '/usr/sbin:/usr/bin:/sbin:/bin', 'LANG': 'C.UTF-8'})
+        self.assertEqual(calls[0][1]['input'], b'*filter\n')
+        for argv in (['/bin/sh', '-c', 'x'], ['/usr/sbin/iptables-restore', '-w', '3', '--noflush'], ['losetup']):
+            with self.subTest(argv=argv), self.assertRaisesRegex(ContractError, 'fixed_binary'):
+                self.run_with(argv)
+        for argv in (['/usr/sbin/iptables', '-w', '3', '--noflush'], ['/usr/sbin/ip6tables-restore', '-w', '3'],
+                     ['/usr/sbin/iptables-restore', '-w', '3', '--noflush', '-T', 'nat']):
+            with self.subTest(argv=argv), self.assertRaisesRegex(ContractError, 'fixed_firewall_transaction'):
+                self.run_with(argv, input_data=b'x')
+
+    def test_output_is_bounded_at_exactly_its_limits(self):
+        self.run_with(['/usr/bin/ps'], out=b'x' * 250000, err=b'y' * 50000)
+        for out, err in ((b'x' * 250001, b''), (b'', b'y' * 50001)):
+            with self.assertRaisesRegex(ContractError, 'command_output_bound'):
+                self.run_with(['/usr/bin/ps'], out=out, err=err)
+
+    def test_recorded_command_keeps_intent_result_or_unknown(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            work = Path(tmp)
+            with patch.object(R, '_command', return_value=SimpleNamespace(returncode=0, stdout=b'ok', stderr=b'')):
+                R._record_command(work, 'a', ['/usr/bin/systemctl', 'reset-failed', 'u'])
+            self.assertEqual(json.loads((work / 'a.intent.json').read_bytes()), {'argv': ['/usr/bin/systemctl', 'reset-failed', 'u']})
+            self.assertEqual(json.loads((work / 'a.result.json').read_bytes())['stdout'], R.pin(b'ok'))
+            with patch.object(R, '_command', return_value=SimpleNamespace(returncode=2, stdout=b'', stderr=b'no')):
+                with self.assertRaisesRegex(ContractError, 'command_failed_inspect_only'):
+                    R._record_command(work, 'b', ['/usr/bin/systemctl'])
+            self.assertEqual(json.loads((work / 'b.result.json').read_bytes())['returncode'], 2)
+            with patch.object(R, '_command', side_effect=TimeoutError):
+                with self.assertRaises(TimeoutError):
+                    R._record_command(work, 'c', ['/usr/bin/systemctl'])
+            self.assertEqual(json.loads((work / 'c.unknown.json').read_bytes()), {'state': 'UNKNOWN_INSPECT_ONLY'})
+            self.assertFalse((work / 'c.result.json').exists())
+            with self.assertRaises(FileExistsError):  # the same intent is never written twice
+                R._record_command(work, 'a', ['/usr/bin/systemctl'])
+
+    def test_mount_inventory_rows_and_bound(self):
+        line = ('36 25 7:3 / /opt/s rw,nosuid,nodev,noexec,relatime shared:1 - ext4 /dev/loop3 rw\n'
+                '37 25 0:5 /sub /opt/s ro - overlay overlay ro,lowerdir=/a:/b,index=off\n').encode()
+        reads = []
+
+        class FakePath:
+            def __init__(self, p): self.p = p
+            def read_bytes(self): reads.append(self.p); return self.raw
+        FakePath.raw = line
+        with patch.object(R, 'Path', FakePath):
+            rows = R._mount_rows(host=True)
+            self.assertEqual(rows['/opt/s'][0], {'type': 'ext4', 'source': '/dev/loop3', 'root': '/',
+                                                 'flags': ['rw', 'nosuid', 'nodev', 'noexec', 'relatime'], 'super': ['rw']})
+            self.assertEqual(rows['/opt/s'][1]['super'], ['ro', 'lowerdir=/a:/b', 'index=off'])
+            R._mount_rows()
+            self.assertEqual(reads, ['/proc/1/mountinfo', '/proc/self/mountinfo'])
+            with self.assertRaisesRegex(ContractError, 'unique_mount_required'):
+                R._unique_mount('/opt/s')
+            with self.assertRaisesRegex(ContractError, 'unique_mount_required'):
+                R._unique_mount('/absent')
+            FakePath.raw = line.split(b'\n')[0] + b'\n'
+            self.assertEqual(R._unique_mount('/opt/s')['source'], '/dev/loop3')
+            FakePath.raw = b'x' * 2000000
+            with self.assertRaises(ValueError) as at_bound:  # at the bound it is parsed (and this junk is not a row)
+                R._mount_rows()
+            self.assertNotIsInstance(at_bound.exception, ContractError)
+            FakePath.raw = b'x' * 2000001
+            with self.assertRaisesRegex(ContractError, 'mount_inventory_bound'):
+                R._mount_rows()
 
 if __name__ == '__main__':
     unittest.main()
