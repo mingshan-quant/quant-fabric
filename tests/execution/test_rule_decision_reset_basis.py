@@ -62,8 +62,11 @@ class RuleDecisionCase(unittest.TestCase):
 
     def apply(self, sizes=None, **kwargs):
         with patch.object(N, '_validation_sizes', return_value={}):
-            return N.apply_rule_decision(self.revision, self.decision(), sizes, kwargs.pop('previous', self.previous),
-                                         now=NOW, **kwargs)
+            return self.apply_unpatched(sizes, **kwargs)
+
+    def apply_unpatched(self, sizes=None, **kwargs):
+        return N.apply_rule_decision(self.revision, self.decision(), sizes, kwargs.pop('previous', self.previous),
+                                     now=NOW, **kwargs)
 
     def envelope_inputs(self, **changes):
         inputs = dict(validation_envelopes={PAIR: {}}, validation_basis_sha256='e' * 64,
@@ -89,6 +92,12 @@ class ProtectionResetBasis(RuleDecisionCase):
         self.assertEqual(self.apply(**self.reset(trade_id=1))['protection_resets'][PAIR]['trade_id'], 1)
         self.assertIn(PAIR, self.apply(**self.reset(closed_at=stamp(BOUNDARY - timedelta(seconds=1))))
                       ['protection_resets'])
+
+    def test_reset_is_still_sized_against_the_revision_weights(self):
+        # The fixture's revision names the net method but freezes no shares,
+        # so the real sizing step must refuse the reset this case otherwise accepts.
+        with self.assertRaisesRegex(ContractError, 'live_net_validation_weights_changed'):
+            self.apply_unpatched(**self.reset())
 
     def test_reset_needs_previous_targets(self):
         self.assertRefused('live_net_validation_protection_basis', previous=None, **self.reset())
@@ -118,6 +127,10 @@ class ExpiredQuoteResetBasis(RuleDecisionCase):
 
     def test_quote_that_ran_out_by_the_boundary_is_cleared(self):
         self.assertEqual(self.quote_reset()['expired_quote_resets'], [PAIR])
+
+    def test_quote_reset_is_still_sized_against_the_revision_weights(self):
+        with self.assertRaisesRegex(ContractError, 'live_net_validation_weights_changed'):
+            self.apply_unpatched(**self.envelope_inputs(expired_quote_resets=[PAIR]))
 
     def test_quote_ending_exactly_at_the_boundary_has_run_out(self):
         self.previous = self.rebound(valid_until=stamp(BOUNDARY))
