@@ -212,7 +212,17 @@ class CancelReturnTest(WorkerLedger):
 
     def receipts(self):
         with closing(sqlite3.connect(self.db)) as c:
-            return c.execute('SELECT order_id,client_id,body FROM account_native_cancel_terminal').fetchall()
+            return c.execute('SELECT order_id,client_id,body FROM account_native_cancel_terminal '
+                             'ORDER BY order_id,client_id').fetchall()
+
+    def receipt_bytes(self, order, client):
+        # One receipt per client (the stored key may carry a venue prefix);
+        # SQLite gives no row order otherwise.
+        with closing(sqlite3.connect(self.db)) as c:
+            [(raw,)] = c.execute('SELECT body FROM account_native_cancel_terminal WHERE client_id=?',
+                                 (client,)).fetchall()
+        self.assertEqual(json.loads(raw)['order_id'], order)
+        return len(raw.encode())
 
     def test_cancel_of_this_untouched_order_writes_one_receipt(self):
         self.put(phase='ORDER_RETURNED', order_id=self.ORDER)
@@ -317,7 +327,7 @@ class CancelReturnTest(WorkerLedger):
                 self.refused('account_cancel_receipt_bound', self.worker.cancel_return, order, PAIR, before, after)
                 continue
             self.assertTrue(self.worker.cancel_return(order, PAIR, before, after))
-            sizes.append(len(self.receipts()[-1][2].encode()))
+            sizes.append(self.receipt_bytes(order, f'qf-{n}'))
         self.assertEqual(sizes[1], 14000)
 
     def paper(self):
