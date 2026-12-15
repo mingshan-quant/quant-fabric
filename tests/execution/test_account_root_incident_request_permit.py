@@ -1,6 +1,7 @@
 """Native account Root incident request: the permit it publishes after the gate decides, the projection it returns,
 and the rewrite to REJECTED when the final sample expires during the write.  The gate, the incident, the clock and
 the permit writer are stand-ins; no account, venue, order, credential or real control file is touched."""
+import copy
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from types import SimpleNamespace
@@ -96,12 +97,14 @@ class Request(unittest.TestCase):
 
     def test_an_allowed_request_publishes_an_authorized_permit_and_returns_the_projection(self):
         r = self.root()
-        self.frame = r.incident.frame
+        self.frame = copy.deepcopy(r.incident.frame)
+        source = digest({'history': 'b' * 64, 'frame': self.frame})
         state = self.request(r)
+        self.assertEqual(r.incident.frame, self.frame)
         self.assertEqual(self.written, [(Path('/srv/base/control/account_permit.json'), self.permit(), 0o444)])
+        self.assertEqual(self.written[0][1]['source_sha256'], source)
         expected = {key: 'v-' + key for key in PROJECTED}
-        expected.update(scope='SCOPE', observed_at='2026-12-01T12:00:09Z',
-                        source_sha256=digest({'history': 'b' * 64, 'frame': r.incident.frame}),
+        expected.update(scope='SCOPE', observed_at='2026-12-01T12:00:09Z', source_sha256=source,
                         scope_run_ids=['run-0', 'run-1', 'run-2'], risk_day_utc='2026-12-01',
                         last_intent_id='intent-1', permit_state='AUTHORIZED')
         self.assertEqual(state, expected)
@@ -114,8 +117,9 @@ class Request(unittest.TestCase):
 
     def test_a_refused_outcome_is_published_as_rejected_with_its_reason(self):
         r = self.root({'allowed': False, 'reason': 'DAY_HALT'}, clock=NOW + timedelta(days=1))
-        self.frame = r.incident.frame
+        self.frame = copy.deepcopy(r.incident.frame)
         state = self.request(r)
+        self.assertEqual(r.incident.frame, self.frame)
         self.assertEqual([w[1] for w in self.written], [self.permit('REJECTED', 'DAY_HALT')])
         self.assertEqual(state['permit_state'], 'REJECTED')
 
@@ -145,6 +149,15 @@ class Request(unittest.TestCase):
                 self.request(r)
                 self.assertEqual(self.written[0][1]['valid_until'], stamp(until))
                 self.assertEqual(self.written[0][1]['expires_at'], '2026-12-01T12:01:00Z')
+            with self.subTest(until=until, clock='at the limit after the write'):
+                self.written.clear()
+                self.assert_rewritten(self.root(clock=until, **incident))
+                self.assertEqual(self.written[0][1]['state'], 'AUTHORIZED')
+                self.assertEqual(self.written[0][1]['valid_until'], stamp(until))
+            with self.subTest(until=until, clock='just inside the limit after the write'):
+                self.written.clear()
+                self.request(self.root(clock=until - timedelta(microseconds=1), **incident))
+                self.assertEqual([w[1]['state'] for w in self.written], ['AUTHORIZED'])
 
     def test_the_ttl_comes_from_the_configuration(self):
         r = self.root()
@@ -191,6 +204,16 @@ class Request(unittest.TestCase):
         self.request(self.root(clock=NOW + timedelta(seconds=15) - timedelta(microseconds=1)))
         self.assertEqual(len(self.written), 1)
 
+    def test_a_signal_that_expires_after_a_late_sample_rewrites_the_permit(self):
+        sampled = SIGNAL + timedelta(seconds=50)
+        expired = SIGNAL + timedelta(seconds=TTL)
+        self.assert_rewritten(self.root(now=sampled, clock=expired))
+        first, second = self.written
+        self.assertEqual((first[1]['state'], first[1]['reason']), ('AUTHORIZED', 'ALLOWED'))
+        self.assertEqual(first[1]['observed_at'], stamp(sampled))
+        self.assertEqual(first[1]['valid_until'], stamp(expired))
+        self.assertEqual((second[1]['state'], second[1]['reason']), ('REJECTED', 'FINAL_SAMPLE_EXPIRED_DURING_WRITE'))
+
     def test_a_rejected_permit_is_not_rewritten_for_a_late_clock(self):
         self.request(self.root({'allowed': False, 'reason': 'X'}, clock=NOW + timedelta(days=1)))
         self.assertEqual(len(self.written), 1)
@@ -216,9 +239,12 @@ class Projection(unittest.TestCase):
         r.incident = SimpleNamespace(doc={'baseline_sha256': 'c' * 64}, hids={'run-9', 'run-1'})
         r.record = {'run_id': 'run-1'}
         frame = {'at': 'AT', 'deadline': 'D', 'other': 1}
+        original = copy.deepcopy(frame)
+        source = digest({'history': 'c' * 64, 'frame': original})
         got = r._incident_projection(account(), frame)
+        self.assertEqual(frame, original)
         expected = {key: 'v-' + key for key in PROJECTED}
-        expected.update(scope='SCOPE', observed_at='AT', source_sha256=digest({'history': 'c' * 64, 'frame': frame}),
+        expected.update(scope='SCOPE', observed_at='AT', source_sha256=source,
                         scope_run_ids=['run-1', 'run-9'], risk_day_utc='2026-12-01')
         self.assertEqual(got, expected)
 
