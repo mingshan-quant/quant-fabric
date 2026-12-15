@@ -4,8 +4,9 @@
 
 ## 入口与读回
 
+- 2026-12-14 的[实测记录](https://github.com/quant-fabric-labs/quant-fabric/issues/1161#issuecomment-7703114482)显示 Codex CLI 0.177.4 接受 `gpt-6.3-astra` 和 `ultra`，Claude Code 支持 `max`。[审查脚本](../tools/model_review.sh)逐次请求 Codex `gpt-6.3-astra` 配 `ultra` 或 Claude Opus 5.5 配 `max`。两路审查均只读。实际服务档位以当次回执为准。
 - [Main 同线程读回](https://github.com/quant-fabric-labs/quant-fabric/issues/1161#issuecomment-7668594617)及 [2026-12-14 入口核验](https://github.com/quant-fabric-labs/quant-fabric/issues/1161#issuecomment-7674790491)记录桌面线程 0.177.1 为 `gpt-6.3-astra`、`xhigh`，独立 CLI 0.175.0 用户配置为 Astra、`high`。实际单轮服务档、扣量、搜索模式、子席继承与并发度仍为 UNKNOWN。
-- [审查脚本](../tools/model_review.sh)逐次请求 Claude Opus 5.5 配 `high`，或只将 Codex 推理强度设为 `high`。[现场核证启动器](../tools/macos_claude_launch.py#L898-L903)另请求 Sonnet 5.5 配 `medium`。脚本参数、直接委派和实际模型回执分开核验，缺证写 UNKNOWN。
+- 在此之前，[审查脚本](../tools/model_review.sh)逐次请求 Claude Opus 5.5 配 `high`，或只将 Codex 推理强度设为 `high`。[现场核证启动器](../tools/macos_claude_launch.py#L898-L903)另请求 Sonnet 5.5 配 `medium`。脚本参数、直接委派和实际模型回执分开核验，缺证写 UNKNOWN。
 
 ## 历史记录（仅供对照）
 
