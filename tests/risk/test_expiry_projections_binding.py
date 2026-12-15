@@ -53,10 +53,11 @@ class ExpiryProjections(unittest.TestCase):
         return self.account._expiry_projections(self.db, self.targets, {'trades': []}, {ETH: 7}, {BTC},
                                                 retain=retain)
 
-    def store(self, pair, revision, boundary, *, targets=TARGETS, body_pair=None, raw=None, pin=None, scope=SCOPE):
+    def store(self, pair, revision, boundary, *, targets=TARGETS, body_pair=None, raw=None, pin=None, scope=SCOPE,
+              run=RUN):
         body = {'pair': body_pair or pair, 'targets_sha256': targets, 'revision': revision, 'boundary': boundary}
         self.db.execute('INSERT INTO live_rule_expiry_projections VALUES (?,?,?,?,?,?,?)',
-                        (scope, RUN, pair, revision, boundary, raw or encoded(body), pin or digest(body)))
+                        (scope, run, pair, revision, boundary, raw or encoded(body), pin or digest(body)))
         return body
 
     def test_no_expiry_inputs_reads_nothing(self):
@@ -109,6 +110,19 @@ class ExpiryProjections(unittest.TestCase):
         earlier = self.store(ETH, 3, B1, targets='9' * 64)
         self.assertEqual(self.run_projections(retain=True), {})
         self.assertEqual(self.calls[0][3]['preceding'], {ETH: earlier})
+
+
+    def test_same_revision_takes_the_latest_earlier_boundary(self):
+        self.store(BTC, 3, '2026-12-15T05:58:00Z')
+        latest = self.store(BTC, 3, B1)
+        self.assertEqual(self.run_projections(retain=True), {})
+        self.assertEqual(self.calls[0][3]['preceding'], {BTC: latest})
+
+    def test_rows_of_another_run_are_not_read(self):
+        self.store(ETH, 3, B2, run='run-2')
+        self.store(BTC, 3, B1, run='run-2')
+        self.assertEqual(self.run_projections(retain=True), {})
+        self.assertEqual((self.calls[0][3]['retained'], self.calls[0][3]['preceding']), ({}, {}))
 
 
 if __name__ == '__main__':
