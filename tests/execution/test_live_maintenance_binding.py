@@ -38,7 +38,7 @@ class Fixture(unittest.TestCase):
         self.inputs.mkdir()
         self.control.mkdir()
         self.boot = self.root / 'bootstrap.py'
-        self.boot.write_bytes(b'# fixed bootstrap bytes\n')
+        self.write(self.boot, b'# fixed bootstrap bytes\n')
         self.binding = dict(mode='LIVE', run_id='live-' + 'a' * 32, package_sha256='b' * 64,
                             freqtrade_version_required='2026.11' if self.retirement else '2026.10',
                             account_execution_role='ORIGINAL_STRATEGY',
