@@ -56,6 +56,15 @@ class RetirementReady(unittest.TestCase):
                 self.table('ADOPTED', state)
                 self.assertIsNone(self.ready())
 
+    def test_an_unadopted_row_holds_the_exit_wherever_it_sits(self):
+        for states in (('PENDING', 'ADOPTED', 'ADOPTED_NO_ORDER'), ('ADOPTED', 'SENT', 'ADOPTED_NO_ORDER'),
+                       ('ADOPTED_NO_ORDER', 'ADOPTED', 'UNCERTAIN', 'ADOPTED'), ('SENT', 'PENDING', 'ADOPTED')):
+            with self.subTest(states=states):
+                if self.db.exists():
+                    self.db.unlink()
+                self.table(*states)
+                self.assertIsNone(self.ready())
+
     def test_no_active_plan_means_no_exit(self):
         self.table()
         guard = Guard(None)
