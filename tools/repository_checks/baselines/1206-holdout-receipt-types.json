@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "qf/execution/live_first_entry_v1.py",
+  "kind": "fix",
+  "tests": [
+    "tests/execution/test_live_first_entry_v1.py"
+  ],
+  "evidence": "#1206. The holdout receipt check accepted a boolean in place of a recomputed integer because Python compares true and 1 as equal. In the base layout view, overlay the candidate tests on 3bfc53f895c2354c74493da264298d5fe58a5861. LiveFirstPreparation.test_first_holdout_recomputes_costs_and_requires_the_exact_independent_originals injects a recomputed decision with floor 1 and supplies true in the receipt. Base fails with ContractError not raised. With the code from 0649974f0ab595ac6924555edb64cb41e5a4213f the mismatch raises live_holdout_decision_changed and the valid receipt passes. This is a synthetic type-integrity regression. Base does not implement an exit floor.",
+  "scope": "The same change adds an optional preregistered minimum rule-exit count. The two new DevelopmentPool tests in tests/data/test_development_pool_diagnostics.py cover that addition. With those tests, the initial floor implementation f03ef23ce8a2597d3f4d3183afb9cb4a897f18bb accepts three unclassified exit reasons and rejects the duplicate position at the later cost-net check. The revised code rejects all three reasons as unclassified and rejects the duplicate at the dedicated duplicate-position check. Both tests pass. No floor is selected here. Economic qualification stays NOT_GRANTED. No return or deployment claim."
+}

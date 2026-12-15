@@ -251,6 +251,19 @@ class DevelopmentPool(unittest.TestCase):
             trades[0]['fee_open'] = .0035
         elif case == 'wrong_window':
             candidate['strategy'][candidate_name]['backtest_end_ts'] += 1
+        floors = {'floor_met': 2, 'floor_missed': 3, 'floor_zero': 0, 'floor_bool': True}
+        padded = {'floor_unknown': 'custom_exit', 'floor_blank': '', 'floor_spaced': 'force_exit ',
+                  'floor_liquidation': 'liquidation', 'floor_roi': 'roi', 'floor_duplicate': None}
+        if case in floors:
+            freeze['pool_minimum_rule_exits'] = floors[case]
+        elif case in padded:
+            # Reviewer counterexamples: only classified rule exits, each position once, fill the floor.
+            freeze['pool_minimum_rule_exits'] = 2
+            if case == 'floor_duplicate':
+                trades[1] = dict(trades[0])
+                candidate['strategy'][candidate_name]['profit_total_abs'] = sum(t['profit_abs'] for t in trades)
+            else:
+                trades[1]['exit_reason'] = padded[case]
         originals = {'baseline_report': native_json(baseline), 'candidate_report': native_json(candidate)}
         freeze['pool_realized_drawdown'] = dict(
             basis='SIMULTANEOUS_CLOSE_MS_V1', baseline_strategy=baseline_name,
@@ -323,6 +336,36 @@ class DevelopmentPool(unittest.TestCase):
                 self.decide(params={}, forward=True, realized_drawdown=case)
         with self.assertRaisesRegex(ContractError, 'live_development_realized_drawdown_freeze'):
             self.decide(params={}, realized_drawdown='original')
+
+    def test_preregistered_rule_exit_floor_counts_only_rule_exits(self):
+        # Candidate: two exit_signal trades and one force_exit; the force exit never counts.
+        decision = self.decide(params={}, forward=True, realized_drawdown='floor_met')
+        self.assertEqual(decision['rule_exits'], {'count': 2, 'floor': 2})
+        self.assertEqual(decision['net_usdt'], '0.80')
+        self.assertEqual(decision['economic_qualification'], 'NOT_GRANTED')
+        self.assertNotIn('rule_exits', self.decide(params={}, forward=True, realized_drawdown='original'))
+        self.assertEqual(self.decide(params={}, forward=True, realized_drawdown='floor_roi')['rule_exits'],
+                         {'count': 2, 'floor': 2})
+        with self.assertRaisesRegex(ContractError, 'live_development_rule_exits_below_floor$'):
+            self.decide(params={}, forward=True, realized_drawdown='floor_missed')
+        for case, reason in (('floor_unknown', 'unclassified'), ('floor_liquidation', 'unclassified'),
+                             ('floor_spaced', 'unclassified'), ('floor_duplicate', 'duplicate')):
+            with self.subTest(case=case), self.assertRaisesRegex(ContractError,
+                                                                 f'live_development_rule_exit_{reason}$'):
+                self.decide(params={}, forward=True, realized_drawdown=case)
+        with self.subTest(case='floor_blank'), self.assertRaisesRegex(ContractError,
+                                                                     'live_development_realized_drawdown_trade$'):
+            self.decide(params={}, forward=True, realized_drawdown='floor_blank')
+        for case in ('floor_zero', 'floor_bool'):
+            with self.subTest(case=case), self.assertRaisesRegex(ContractError,
+                                                                 'live_development_rule_exit_floor_freeze$'):
+                self.decide(params={}, forward=True, realized_drawdown=case)
+
+    def test_rule_exit_floor_needs_the_frozen_realized_drawdown_originals(self):
+        freeze, diagnostics, pairs, strategy_hash = self.originals(forward=True)
+        freeze['pool_minimum_rule_exits'] = 2
+        with self.assertRaisesRegex(ContractError, 'live_development_rule_exit_floor_freeze$'):
+            self.validate(freeze, diagnostics, pairs, strategy_hash)
 
     def test_missing_freeze_pin_cannot_enable_pool_format(self):
         freeze, diagnostics, pairs, strategy_hash = self.originals()
