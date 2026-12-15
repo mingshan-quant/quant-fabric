@@ -2,6 +2,7 @@
 event buffer and only reports a rename onto the entry mailbox, and _public_ip, which accepts only an exact,
 global, non-multicast address. Pure functions; no watch, socket or venue."""
 import ipaddress
+import struct
 import unittest
 
 from executor import freqtrade_native_supervisor as N
@@ -9,17 +10,22 @@ from producer.contract_v1 import ContractError
 
 MOVED_TO, CREATE, ISDIR = 0x80, 0x100, 0x40000000
 NAME = b'account_request.json'
+# struct inotify_event: int wd; uint32_t mask, cookie, len; then the name. Packed here on its own, so the
+# fixtures do not depend on the header definition of the code under test.
+HEADER = struct.Struct('=iIII')
 
 
 def event(mask, name=b'', size=None, wd=1, cookie=7):
     if size is None:
         size = 0 if not name else (len(name) // 16 + 1) * 16
-    return N._INOTIFY_EVENT.pack(wd, mask, cookie, size) + name.ljust(size, b'\0')[:size]
+    return HEADER.pack(wd, mask, cookie, size) + name.ljust(size, b'\0')[:size]
 
 
 class RequestReplaced(unittest.TestCase):
     def test_the_event_layout_is_the_kernel_one(self):
         self.assertEqual(N._INOTIFY_EVENT.size, 16)
+        self.assertEqual(HEADER.size, 16)
+        self.assertEqual(N._INOTIFY_EVENT.pack(-1, MOVED_TO, 7, 32), HEADER.pack(-1, MOVED_TO, 7, 32))
         self.assertEqual((N._IN_MOVED_TO, N._ENTRY_REQUEST), (MOVED_TO, NAME.decode()))
 
     def test_only_a_rename_onto_the_mailbox_counts(self):
@@ -100,8 +106,10 @@ class PublicIp(unittest.TestCase):
     def test_text_that_is_no_address_is_not_accepted(self):
         for value in ('008.8.8.8', ' 8.8.8.8', '8.8.8.8 ', 'example.com', ''):
             with self.subTest(value=value):
-                with self.assertRaises(ValueError):
+                with self.assertRaises(ValueError) as caught:
                     N._public_ip(value)
+                self.assertIs(type(caught.exception), ValueError)
+                self.assertNotIsInstance(caught.exception, ContractError)
 
 
 if __name__ == '__main__':
