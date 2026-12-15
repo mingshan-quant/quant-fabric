@@ -70,6 +70,16 @@ def scenario(*, decision=None, terminal=None, fields=None, plan=None, freeze=Non
     return frozen, diag, coarse, outcome, plan_doc, terminal_doc
 
 
+DAY = 86_400_000
+EARLIER = {'decision_candle_open_ms': DECISION - 2 * DAY, 'executable_open_ms': EXECUTABLE - 2 * DAY,
+           'long': ['SOLUSDT'], 'short': ['ETHUSDT']}
+
+
+def three_points(values):
+    values[2]['rebalance_points'].insert(0, dict(EARLIER))
+    return values
+
+
 def run(values, strategy_sha256=STRATEGY, window=WINDOW):
     frozen, diag, coarse, outcome = values[:4]
     return L._forward_pool_plan(frozen, diag, coarse, outcome, strategy_sha256, window)
@@ -97,6 +107,11 @@ class Accepted(unittest.TestCase):
         compact = lambda doc: json.dumps(doc, separators=(',', ':'))
         plan, point = run(scenario(terminal_text=compact))
         self.assertEqual(point['long'], ['BTCUSDT', 'SOLUSDT'])
+
+    def test_the_last_of_three_points_is_used(self):
+        plan, point = run(three_points(scenario()))
+        self.assertEqual(point, {'decision_candle_open_ms': DECISION, 'executable_open_ms': EXECUTABLE,
+                                 'long': ['BTCUSDT', 'SOLUSDT'], 'short': ['ETHUSDT', 'XRPUSDT'], 'note': 'kept'})
 
     def test_one_long_and_one_short_is_enough(self):
         plan, point = run(scenario(decision={'long': ['ETHUSDT'], 'short': ['BTCUSDT']}))
@@ -227,6 +242,8 @@ class TerminalBinding(unittest.TestCase):
         values = scenario()
         values[2]['rebalance_points'].reverse()
         self.refused(values)
+        middle = {'decision_candle_open_ms': DECISION - DAY, 'executable_open_ms': EXECUTABLE - DAY}
+        self.refused(three_points(scenario(decision=middle, fields={'finite_last_execution_ms': EXECUTABLE - DAY})))
 
     def test_the_sides_are_non_empty_equal_length_lists_of_distinct_pool_symbols(self):
         for long, short in ((['BTCUSDT'], 'ETHUSDT'), ('BTCUSDT', ['ETHUSDT']), ([], []),
