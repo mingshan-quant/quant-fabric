@@ -13,14 +13,23 @@ only; no key, network or order.
 """
 from datetime import timedelta
 import copy
+from pathlib import Path
 import sqlite3
+import sys
 from unittest import mock
 
-import test_r40_cancel_terminal as cancel_base
-import test_r40_ordinary_account_bridge as base
-import executor.account_native_root as root_module
-from executor.freqtrade_supervisor import collect_native, risk_control
-from producer.contract_v1 import ContractError
+# The shared fixtures sit in the view's top tests folder; put it and the view
+# root on the path so this file also collects when it runs alone.
+ROOT = next(p for p in Path(__file__).resolve().parents if (p / 'executor').is_dir())
+for path in (ROOT, ROOT / 'tests'):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
+
+import test_r40_cancel_terminal as cancel_base  # noqa: E402
+import test_r40_ordinary_account_bridge as base  # noqa: E402
+import executor.account_native_root as root_module  # noqa: E402
+from executor.freqtrade_supervisor import collect_native, risk_control  # noqa: E402
+from producer.contract_v1 import ContractError  # noqa: E402
 
 PAIR = base.PAIR
 
