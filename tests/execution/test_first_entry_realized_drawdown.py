@@ -17,6 +17,7 @@ FEE = Decimal('0.001')
 CAPITAL = Decimal('1000')
 S = 'Candidate'
 BASE = 'Baseline'
+BASIS = 'SIMULTANEOUS_CLOSE_MS_V1'
 
 
 def at(offset):
@@ -73,6 +74,15 @@ class Report(unittest.TestCase):
         self.assertEqual(read(report(trades))[0], Decimal(0))
         trades = [trade(1, 100), trade(5, 200, pair=PAIRS[1]), trade(-5, 200)]
         self.assertEqual(read(report(trades))[0], Decimal(0))
+
+    def test_settlement_instants_are_milliseconds(self):
+        loss = trade(-5, 100, close_timestamp=at(100) + 7)
+        together = [loss, trade(5, 100, pair=PAIRS[1], close_timestamp=at(100) + 7)]
+        self.assertEqual(read(report(together))[0], Decimal(0))
+        apart = [loss, trade(5, 100, pair=PAIRS[1], close_timestamp=at(100) + 8)]
+        self.assertEqual(read(report(apart))[0], Decimal(5))
+        apart.reverse()
+        self.assertEqual(read(report(apart))[0], Decimal(5))
 
     def test_drawdown_counts_from_the_starting_level(self):
         self.assertEqual(read(report([trade(-2, 100), trade(1, 200)]))[0], Decimal(2))
@@ -202,7 +212,7 @@ class Report(unittest.TestCase):
 def forward_inputs(candidate, baseline, **frozen):
     raw_c, pin_c = pinned(candidate)
     raw_b, pin_b = pinned(baseline)
-    freeze = {L._REALIZED_DRAWDOWN_FIELD: dict({'basis': 'settled_close_v1', 'baseline_strategy': BASE,
+    freeze = {L._REALIZED_DRAWDOWN_FIELD: dict({'basis': BASIS, 'baseline_strategy': BASE,
                                                 'baseline_report_sha256': pin_b,
                                                 'candidate_report_sha256': pin_c}, **frozen)}
     diagnostics = {'strategy': S, 'realized_drawdown_originals': {'baseline_report': raw_b,
@@ -228,8 +238,14 @@ class Forward(unittest.TestCase):
 
     def test_candidate_drawdown_is_reported_beside_the_baseline(self):
         result, net, count = self.run_forward()
-        self.assertEqual(result, {'basis': 'settled_close_v1', 'baseline_usdt': '3', 'candidate_usdt': '2'})
+        self.assertEqual(result, {'basis': BASIS, 'baseline_usdt': '3', 'candidate_usdt': '2'})
         self.assertEqual((net, count), (Decimal(3), 2))
+
+    def test_basis_is_the_frozen_formal_value_and_is_passed_through(self):
+        self.assertEqual(L._REALIZED_DRAWDOWN_BASIS, BASIS)
+        self.assertEqual(self.run_forward()[0]['basis'], BASIS)
+        f, d, p = forward_inputs(self.candidate, self.baseline, basis='OTHER_FROZEN_BASIS')
+        self.assertEqual(L._forward_realized_drawdown(f, d, p, PAIRS, START, END)[0]['basis'], 'OTHER_FROZEN_BASIS')
 
     def test_equal_drawdown_is_not_a_regression(self):
         self.candidate = report([trade(1, 100), trade(-3, 200)])
@@ -246,7 +262,7 @@ class Forward(unittest.TestCase):
     def test_decimal_results_are_written_plainly(self):
         self.candidate = report([trade('0.5', 100), trade('-0.00000001', 200)])
         self.baseline = report([trade('-1E-7', 100)], strategy=BASE)
-        self.assertEqual(self.run_forward()[0], {'basis': 'settled_close_v1', 'baseline_usdt': '0.0000001',
+        self.assertEqual(self.run_forward()[0], {'basis': BASIS, 'baseline_usdt': '0.0000001',
                                                  'candidate_usdt': '0.00000001'})
 
     def test_each_report_is_read_against_its_own_pin_and_strategy(self):
