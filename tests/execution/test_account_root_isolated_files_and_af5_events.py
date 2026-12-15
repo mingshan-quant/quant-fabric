@@ -132,6 +132,16 @@ class StoppedFile(unittest.TestCase):
         with self.assertRaises(FileNotFoundError):
             A._isolated_file(self.dir / 'missing', {'bytes': 1, 'sha256': SHA}, os.getuid())
 
+    def test_a_path_through_a_missing_directory_fails_strict_resolution(self):
+        path, pin = self.file()
+        opened = []
+        with mock.patch.object(A.os, 'open', lambda *a, **k: opened.append(a)):
+            with self.assertRaises(OSError) as caught:
+                A._isolated_file(self.dir / 'missing' / '..' / path.name, pin, os.getuid())
+        self.assertIs(type(caught.exception), FileNotFoundError)
+        self.assertEqual(opened, [])
+        self.assertEqual(A._ISOLATED_FILES, {})
+
     def test_protection_failures(self):
         path, pin = self.file()
         self.refused('isolated_stopped_file_protection', path, pin, owner=os.getuid() + 1)
@@ -151,7 +161,18 @@ class StoppedFile(unittest.TestCase):
         self.refused('isolated_stopped_file_protection', directory, {'bytes': 0, 'sha256': SHA})
         fifo = self.dir / 'p'
         os.mkfifo(fifo, 0o644)
-        self.refused('isolated_stopped_file_protection', fifo, {'bytes': 0, 'sha256': SHA})
+        flags = []
+        real = os.open
+
+        def guarded(path, flag, *args, **kwargs):
+            flags.append(flag)
+            self.assertTrue(flag & os.O_NONBLOCK, 'blocking open')
+            self.assertTrue(flag & os.O_NOFOLLOW, 'following open')
+            self.assertEqual(flag & os.O_ACCMODE, os.O_RDONLY)
+            return real(path, flag, *args, **kwargs)
+        with mock.patch.object(A.os, 'open', guarded):
+            self.refused('isolated_stopped_file_protection', fifo, {'bytes': 0, 'sha256': SHA})
+        self.assertEqual(len(flags), 1)
 
     def test_same_size_with_other_content_is_changed(self):
         path, pin = self.file(b'abc')
@@ -165,6 +186,13 @@ class StoppedFile(unittest.TestCase):
 
     def test_reading_less_than_pinned_is_changed(self):
         path, pin = self.file(b'abc')
+        reads = iter([b'ab', b''])
+        with mock.patch.object(A.os, 'read', lambda fd, n: next(reads)):
+            self.refused('isolated_stopped_file_changed', path, pin)
+
+    def test_a_short_read_is_changed_even_when_its_digest_matches(self):
+        path, pin = self.file(b'abc')
+        pin = dict(pin, sha256=hashlib.sha256(b'ab').hexdigest())
         reads = iter([b'ab', b''])
         with mock.patch.object(A.os, 'read', lambda fd, n: next(reads)):
             self.refused('isolated_stopped_file_changed', path, pin)
@@ -196,6 +224,30 @@ class StoppedFile(unittest.TestCase):
                     A._isolated_file(path, pin, os.getuid())
                 self.assertEqual(open_fds(), before)
                 A._ISOLATED_FILES.clear()
+
+    def test_the_first_sample_comes_from_the_open_descriptor(self):
+        path, pin = self.file()
+        seen = []
+
+        class FromDescriptor:
+            def __init__(self, st):
+                self._st = st
+
+            def __getattr__(self, name):
+                return getattr(self._st, name)
+        real_fstat = os.fstat
+
+        def stat(st):
+            from_fd = isinstance(st, FromDescriptor)
+            seen.append(from_fd)
+            if not from_fd and True not in seen[:-1]:
+                return ('path-before-descriptor',)
+            return identity(st._st if from_fd else st)
+        self.source = source(stat)
+        with mock.patch.object(A.os, 'fstat', lambda fd: FromDescriptor(real_fstat(fd))):
+            self.assertIsNone(A._isolated_file(path, pin, os.getuid()))
+        self.assertEqual(seen, [True, True, False])
+        self.assertEqual(list(A._ISOLATED_FILES.values()), [identity(path.lstat())])
 
     def test_a_changed_cached_identity_is_rehashed(self):
         path, pin = self.file(b'abc')
