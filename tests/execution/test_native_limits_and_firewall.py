@@ -3,7 +3,9 @@ from dataclasses import replace
 import os
 from pathlib import Path
 import struct
+import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -241,6 +243,16 @@ class Firewall(unittest.TestCase):
         self.assertIsNone(self.check(self.output(), self.rules(ips=('1.2.3.4', '8.8.4.4', '1.2.3.4'))))
 
 
+    def test_each_accept_field_is_checked_on_its_own(self):
+        good = '-A QF_NATIVE_4 -d 1.2.3.4/32 -p tcp -m tcp --dport 443 -j ACCEPT'
+        for line in (good.replace(' -d ', ' -s '), good.replace('-m tcp', '-m udp'), good.replace('-p tcp', '-p udp')):
+            rules = self.rules(ips=('8.8.4.4',)).replace(b'-N QF_NATIVE_4\n', ('-N QF_NATIVE_4\n' + line + '\n').encode())
+            with self.subTest(line=line):
+                refused(self, 'native_firewall_narrow_https_rule_required', self.check, self.output(), rules)
+        with self.assertRaises(ValueError) as caught:
+            self.check(self.output(), self.rules().replace(b'1.2.3.4/32', b'1.2.3.5/31'))
+        self.assertIs(type(caught.exception), ValueError)
+
 class ProtectedFiles(unittest.TestCase):
     def setUp(self):
         temp = tempfile.TemporaryDirectory()
@@ -365,6 +377,84 @@ class WakeHint(unittest.TestCase):
     def test_the_name_ends_at_its_first_null(self):
         raw = b'account_request.json\0\x01\x02\0'
         self.assertTrue(n._request_replaced(n._INOTIFY_EVENT.pack(1, n._IN_MOVED_TO, 0, len(raw)) + raw))
+
+
+class FirewallRead(unittest.TestCase):
+    def setUp(self):
+        self.s = n.NativeSupervisor.__new__(n.NativeSupervisor)
+        self.s.limits = limits()
+        self.calls, self.codes = [], {}
+        accept = '-A QF_NATIVE_4 -d %s/32 -p tcp -m tcp --dport 443 -j ACCEPT'
+        self.texts = {('/usr/sbin/iptables', 'OUTPUT'): '-P OUTPUT DROP\n-A OUTPUT -m owner --uid-owner 65532 -j QF_NATIVE_4\n',
+                      ('/usr/sbin/iptables', 'QF_NATIVE_4'): '\n'.join(['-N QF_NATIVE_4', accept % '1.2.3.4', accept % '8.8.4.4',
+                                                                       '-A QF_NATIVE_4 -j REJECT']),
+                      ('/usr/sbin/ip6tables', 'OUTPUT'): '-P OUTPUT DROP\n-A OUTPUT -m owner --uid-owner 65532 -j QF_NATIVE_6\n',
+                      ('/usr/sbin/ip6tables', 'QF_NATIVE_6'): '-N QF_NATIVE_6\n-A QF_NATIVE_6 -j REJECT\n'}
+
+        def command(argv):
+            self.calls.append(argv)
+            key = (argv[0], argv[-1])
+            return subprocess.CompletedProcess(argv, self.codes.get(key, 0), self.texts[key].encode(), b'')
+        self.s._command = command
+
+    def test_both_families_are_read_and_checked_in_order(self):
+        seen = []
+        real = self.s._firewall_family
+        with patch.object(self.s, '_firewall_family', side_effect=lambda *a: (seen.append(a[:2]), real(*a))[1]):
+            self.s._firewall()
+        self.assertEqual(self.calls, [['/usr/sbin/iptables', '-w', '3', '-S', 'OUTPUT'],
+                                      ['/usr/sbin/iptables', '-w', '3', '-S', 'QF_NATIVE_4'],
+                                      ['/usr/sbin/ip6tables', '-w', '3', '-S', 'OUTPUT'],
+                                      ['/usr/sbin/ip6tables', '-w', '3', '-S', 'QF_NATIVE_6']])
+        self.assertEqual(seen, [('QF_NATIVE_4', False), ('QF_NATIVE_6', True)])
+
+    def test_a_failed_read_stops_the_check(self):
+        for key in self.texts:
+            with self.subTest(key=key):
+                self.codes, self.calls[:] = {key: 1}, []
+                refused(self, 'native_firewall_read_failed', self.s._firewall)
+                self.assertEqual(len(self.calls), 2 if key[0].endswith('/iptables') else 4)
+
+    def test_an_open_ipv6_family_is_refused_after_ipv4_passes(self):
+        self.texts[('/usr/sbin/ip6tables', 'QF_NATIVE_6')] = (
+            '-N QF_NATIVE_6\n-A QF_NATIVE_6 -d 1.2.3.4/32 -p tcp -m tcp --dport 443 -j ACCEPT\n-A QF_NATIVE_6 -j REJECT\n')
+        refused(self, 'native_firewall_narrow_https_rule_required', self.s._firewall)
+
+
+class StateQuota(unittest.TestCase):
+    STATE = Path('/var/lib/qf-native/state')
+
+    def check(self, *, mounted=True, blocks=32768, frsize=4096, mountinfo=None):
+        rows = mountinfo if mountinfo is not None else [
+            '22 1 8:1 / / rw,relatime - ext4 /dev/sda1 rw',
+            '41 22 7:3 / %s rw,nosuid,nodev - ext4 /dev/loop3 rw' % self.STATE]
+        s = n.NativeSupervisor.__new__(n.NativeSupervisor)
+        s.limits = limits()
+        with (patch.object(n.os, 'statvfs', return_value=SimpleNamespace(f_blocks=blocks, f_frsize=frsize)) as statvfs,
+              patch.object(n.os.path, 'ismount', return_value=mounted) as ismount,
+              patch.object(Path, 'read_text', lambda path: '\n'.join(rows) + '\n'
+                           if str(path) == '/proc/self/mountinfo' else self.fail(path))):
+            s._quota(self.STATE)
+        statvfs.assert_called_once_with(self.STATE)
+        ismount.assert_called_once_with(self.STATE)
+
+    def test_a_bounded_ext4_or_xfs_mount_passes(self):
+        self.check()
+        self.check(mountinfo=['41 22 7:3 / %s rw - xfs /dev/loop3 rw' % self.STATE,
+                              '42 22 7:4 / %s/other rw - tmpfs tmpfs rw' % self.STATE])
+
+    def test_the_state_must_be_its_own_mount_within_the_byte_bound(self):
+        for kwargs in (dict(mounted=False), dict(blocks=32769), dict(blocks=1, frsize=128 * MIB + 1)):
+            with self.subTest(**kwargs):
+                refused(self, 'native_persistent_state_hard_bound_required', self.check, **kwargs)
+
+    def test_the_state_mount_must_be_one_ext4_or_xfs_filesystem(self):
+        line = '41 22 7:3 / %s rw - %s /dev/loop3 rw'
+        for rows in ([line % (self.STATE, 'tmpfs')], [line % (self.STATE, 'ext3')], [line % (self.STATE.parent, 'ext4')],
+                     [line % (self.STATE, 'ext4'), line % (self.STATE, 'ext4')],
+                     [line % (self.STATE, 'ext4'), line % (self.STATE, 'xfs')]):
+            with self.subTest(rows=rows):
+                refused(self, 'native_persistent_ext4_xfs_required', self.check, mountinfo=rows)
 
 
 if __name__ == '__main__':
