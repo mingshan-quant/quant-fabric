@@ -159,6 +159,19 @@ class SnapshotBinding(Snapshot):
         self.intent('qf-entry', 'ENTRY', 'DISPATCHED')
         self.assertEqual([b['request_id'] for b in self.journal.attach_snapshot(self.snapshot(orders))], ['qf-exit'])
 
+    def test_entry_of_another_cycle_does_not_stand_for_this_cycle_s(self):
+        # Only another cycle's ENTRY and this cycle's EXIT; the trade carries that ENTRY's tag.
+        for day in ('2026-11-08', '2026-11-10'):
+            with self.subTest(day):
+                self.setUp()
+                other = self.mode + ':' + self.config['account_id'] + ':' + day + ':1'
+                self.intent('qf-entry', 'ENTRY', 'DISPATCHED', cycle=other)
+                self.intent('qf-exit', 'EXIT', oid='dry_run_exit')
+                orders = [dict(order_id='dry_run_exit', ft_trade_id=1, ft_pair=self.pair)]
+                self.refused('native_original_order_trade_binding',
+                             lambda: self.journal.attach_snapshot(self.snapshot(orders)))
+                self.assertEqual(self.sql('SELECT COUNT(*) FROM daily_native_bindings'), [(0,)])
+
     def test_a_written_binding_is_never_overwritten(self):
         self.intent(oid=self.oid)
         self.journal.attach_snapshot(self.snapshot())
@@ -340,6 +353,17 @@ class LiveRecovery(Snapshot):
                 self.intent(state='DISPATCHED')
                 self.wire(state, returned, proof=self.proof())
                 self.journal.attach_snapshot(self.snapshot([], []))
+                self.assertEqual(self.row(), ('DISPATCHED', None))
+                self.assertIsNone(self.evidence())
+
+    def test_only_an_adopted_wire_joins_a_returned_order_the_snapshot_holds(self):
+        # The snapshot holds the returned order, so only the wire state decides.
+        for state in ('SENT', 'ADOPTED_NO_ORDER'):
+            with self.subTest(state):
+                self.setUp()
+                self.intent(state='DISPATCHED')
+                self.wire(state, dict(id=8001, status='open', filled='0'), proof=self.proof())
+                self.assertEqual(self.journal.attach_snapshot(self.snapshot()), [])
                 self.assertEqual(self.row(), ('DISPATCHED', None))
                 self.assertIsNone(self.evidence())
 
