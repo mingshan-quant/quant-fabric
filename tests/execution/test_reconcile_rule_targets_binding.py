@@ -198,6 +198,22 @@ class ReconcileRuleTargets(unittest.TestCase):
         self.assertEqual(self.projected('3', timed={PAIR})['target_quantity'], '2')
         self.assertEqual(self.projected('-1', timed={PAIR})['target_quantity'], '-1')
 
+    def test_timed_limit_keeps_real_short_stock_when_the_published_short_is_larger(self):
+        # Only the venue reconciliation is stood in: the expiry stock advances
+        # from a real projection and the trade's own filled entry.
+        self.targets.update(targets={PAIR: '-2'}, contributions={A: {PAIR: '-2'}})
+        self.trades.append(dict(open_trade(), is_short=True))
+        self.orders.append(dict(ft_pair=PAIR, order_id='70', ft_is_open=False, ft_trade_id=TRADE,
+                                ft_order_side='sell', filled=1))
+        self.quantities[PAIR] = '-1'
+        projection = dict(pair=PAIR, target_quantity='-1', holding='-1', trade_id=TRADE, latest_trade_id=TRADE,
+                          entry_filled='1', exit_filled='0', carried={})
+        row = self.row(expiry_projections={PAIR: projection}, timed_limits={PAIR})
+        self.assertEqual((row['state'], row['target_quantity'], row['effective_target_quantity']),
+                         ('AT_TARGET', '-1', '-1'))
+        untimed = self.row(expiry_projections={PAIR: projection})
+        self.assertEqual((untimed['state'], untimed['target_quantity']), ('AT_TARGET', '-1'))
+
     def test_projected_stock_without_fresh_authority_does_not_return_after_protection(self):
         self.targets['entry_boundaries'] = {A: {PAIR: at(-30)}}
         self.trades.append(closed_trade(3, -90))
