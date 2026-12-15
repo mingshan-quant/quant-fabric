@@ -3,6 +3,7 @@ signed-net activation check, both entry deadlines and the clock are stand-ins; n
 reads a real control file, or reaches a venue or order."""
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
+from stat import S_ISDIR
 import tempfile
 from types import SimpleNamespace
 import unittest
@@ -22,7 +23,9 @@ class Gate(unittest.TestCase):
 
         class OwnedPath(type(Path())):
             def stat(self, **kw):
-                return SimpleNamespace(st_uid=owned) if self.is_dir() else super().stat(**kw)
+                # One real stat, no is_dir(): on some Python versions is_dir() calls stat() and would recurse.
+                result = super().stat(**kw)
+                return SimpleNamespace(st_uid=owned) if S_ISDIR(result.st_mode) else result
         self.dir = OwnedPath(tmp.name)
         self.binding = {'run_id': 'run-1', 'account_gate_scope': {'source_commit': 'a' * 40},
                         'live_entry_admission': {'valid_until': 'x'}}
