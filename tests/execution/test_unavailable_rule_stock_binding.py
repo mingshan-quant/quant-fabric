@@ -34,6 +34,32 @@ class UnavailableEvidence(unittest.TestCase):
                 with self.assertRaisesRegex(ContractError, 'live_net_unavailable_signal_changed'):
                     N._check_unavailable_rule(unavailable(rows=rows))
 
+    def test_a_signal_that_is_not_silent_is_refused(self):
+        for signal in (dict(entry='long', exit_long=False, exit_short=False),
+                       dict(entry=None, exit_long=True, exit_short=False),
+                       dict(entry=None, exit_long=False, exit_short=True),
+                       dict(entry=None, exit_long=False, exit_short=False, extra=None)):
+            with self.subTest(**{k: str(v) for k, v in signal.items()}):
+                rule = unavailable(signals={OTHER: dict(entry=None, exit_long=False, exit_short=False), PAIR: signal})
+                with self.assertRaisesRegex(ContractError, 'live_net_unavailable_signal_changed'):
+                    N._check_unavailable_rule(rule)
+
+    def test_each_evidence_change_is_refused(self):
+        evidence = dict(rows=5, startup_candle_count=10, market_sha256='e' * 64)
+        cases = {
+            'other reason': dict(data_unavailable='SOMETHING_ELSE'),
+            'no evidence': dict(unavailable_evidence=None),
+            'extra field': dict(unavailable_evidence=dict(evidence, note='x')),
+            'rows as a boolean': dict(unavailable_evidence=dict(evidence, rows=True)),
+            'rows as text': dict(unavailable_evidence=dict(evidence, rows='5')),
+            'startup as text': dict(unavailable_evidence=dict(evidence, startup_candle_count='10')),
+            'short market digest': dict(unavailable_evidence=dict(evidence, market_sha256='e' * 63)),
+        }
+        for name, change in cases.items():
+            with self.subTest(name):
+                with self.assertRaisesRegex(ContractError, 'live_net_unavailable_signal_changed'):
+                    N._check_unavailable_rule(unavailable(**change))
+
 
 class UnavailableRuleStocks(unittest.TestCase):
     def stocks(self, contributions, unavailable):
