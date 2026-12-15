@@ -466,6 +466,13 @@
    "why": "按调用者归属"
   },
   {
+   "path": "tools/rule_edge_after_cost.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "按冻结小时线回放成本探针收益规则，报触发后持有收益是否跨过往返成本及相对漂移的增量，缺小时记数不补 0（#1335）"
+  },
+  {
    "path": "tools/export_fine_analysis.py",
    "goal": "G1",
    "owner": "tools",
