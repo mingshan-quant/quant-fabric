@@ -1,0 +1,272 @@
+"""Native supervisor _load_maintenance_record with stand-in collaborators (the existing run row and each kind of
+pending selection event, part by part), and _wait_for_verified_unit's bounded retry with a stand-in clock: which
+errors are retried, the 10 second deadline, and that the last error is the one raised. No engine, venue or order."""
+import base64
+from contextlib import contextmanager
+import json
+from pathlib import Path
+import sqlite3
+import tempfile
+from types import SimpleNamespace
+import unittest
+from unittest.mock import Mock, patch
+
+from executor import freqtrade_native_supervisor as N
+from executor import live_selection_v1 as LS, native_test_rotation as NTR
+from producer.contract_v1 import ContractError
+
+DIGEST = '5' * 64
+OLD = '6' * 64
+PIN = '7' * 64
+ORIGINAL = b'{"original":"runtime"}\n'
+CONFIG_RAW = b'{"current":"config"}\n'
+
+
+def b64(raw):
+    return base64.b64encode(raw).decode()
+
+
+class Record(unittest.TestCase):
+    schema = N.LIVE_MAINTENANCE_SCHEMA
+
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name)
+        self.db = self.root / 'consumer.sqlite3'
+        self.record = {'run_id': 'live-' + '8' * 32, 'package_sha256': DIGEST}
+        with sqlite3.connect(self.db) as c:
+            c.execute('CREATE TABLE runs(digest TEXT PRIMARY KEY, record TEXT, status TEXT)')
+            c.execute("INSERT INTO runs VALUES(?,?,'RUNNING')", (DIGEST, json.dumps(self.record)))
+            c.execute("INSERT INTO runs VALUES(?,'{}','STOPPED')", (OLD,))
+        self.consumer = SimpleNamespace(directory=self.root, connect=lambda: sqlite3.connect(self.db),
+                                        _authoritative=lambda record: ('authoritative', record))
+        self.cfg = {'selected_package_sha256': DIGEST, 'preflight': {'schema': 'fixture'}, 'limits': {'uid': 65532}}
+        self.transition = self.root / 'transition.json'
+        self.config = self.root / 'native_live_runtime.json'
+        self.config.write_bytes(CONFIG_RAW)
+        self.events = []
+        self.supervisor = SimpleNamespace(maintenance=PIN, maintenance_schema=self.schema)
+
+        @contextmanager
+        def lock(root):
+            self.events.append(('lock', root))
+            yield
+            self.events.append('unlock')
+        self.configured = Mock(side_effect=lambda consumer, cfg: self.events.append('configured') or self.supervisor)
+        self.previous = Mock(side_effect=lambda consumer, cfg, pin: self.events.append(('previous', pin)) or ORIGINAL)
+        for target, name, value in (
+                (N, '_configured_supervisor', self.configured), (N, '_maintenance_previous_runtime', self.previous),
+                (N, '_read', lambda path, **kwargs: Path(path).read_bytes()), (N, 'CONFIG', self.config),
+                (NTR, 'transition_path', lambda directory: self.events.append(('transition', directory)) or self.transition),
+                (LS, 'selection_lock', lock)):
+            p = patch.object(target, name, value)
+            p.start()
+            self.addCleanup(p.stop)
+
+    def event(self, value):
+        self.transition.write_text(json.dumps(value))
+
+    def load(self):
+        return N._load_maintenance_record(self.consumer, self.cfg)
+
+    def refused(self, reason):
+        with self.assertRaises(ContractError) as caught:
+            self.load()
+        self.assertEqual(str(caught.exception), reason)
+
+    def set_status(self, digest, status):
+        with sqlite3.connect(self.db) as c:
+            c.execute('UPDATE runs SET status=? WHERE digest=?', (status, digest))
+
+    def selected(self, **change):
+        return dict({'phase': 'SELECTED', 'next': DIGEST, 'old': OLD, 'after': b64(ORIGINAL)}, **change)
+
+    def retired(self, **change):
+        return dict({'reason': 'SIGNED_RETIREMENT_FLAT', 'old': DIGEST, 'phase': 'WAIT_PACKAGE',
+                     'before': b64(CONFIG_RAW)}, **change)
+
+    def expired(self, **change):
+        return dict({'old': DIGEST, 'phase': 'WAIT_PACKAGE', 'reason': 'EXPIRED_PACKAGE_FLAT', 'rejected': []}, **change)
+
+
+class ExistingRun(Record):
+    def test_the_open_run_row_is_returned_through_the_authoritative_check(self):
+        for status in ('RUNNING', 'STARTING', 'UNVERIFIED'):
+            with self.subTest(status=status):
+                self.set_status(DIGEST, status)
+                self.assertEqual(self.load(), ('authoritative', self.record))
+        self.configured.assert_called_with(self.consumer, self.cfg)
+        self.previous.assert_called_with(self.consumer, self.cfg, PIN)
+        self.assertEqual(self.events[:5], ['configured', ('previous', PIN), ('transition', self.root),
+                                           ('lock', N.ROOT), 'unlock'])
+
+    def test_a_closed_missing_or_oversized_run_is_refused(self):
+        for status in ('PREPARED', 'STOPPED', 'RETIRED'):
+            with self.subTest(status=status):
+                self.set_status(DIGEST, status)
+                self.refused('native_live_maintenance_existing_run_required')
+        self.set_status(DIGEST, 'RUNNING')
+        with sqlite3.connect(self.db) as c:
+            c.execute('UPDATE runs SET record=? WHERE digest=?', (json.dumps({'pad': 'x' * 50000}), DIGEST))
+        self.refused('native_live_maintenance_existing_run_required')
+        self.cfg = dict(self.cfg, selected_package_sha256='9' * 64)
+        self.refused('native_live_maintenance_existing_run_required')
+
+    def test_the_previous_runtime_is_checked_before_the_lock(self):
+        self.previous.side_effect = ContractError('native_live_maintenance_previous_runtime')
+        with self.assertRaises(ContractError):
+            self.load()
+        self.assertEqual(self.events, ['configured'])
+
+
+class SelectedEvent(Record):
+    def test_a_settled_selection_onto_this_run_is_accepted(self):
+        self.event(self.selected())
+        self.assertEqual(self.load(), ('authoritative', self.record))
+
+    def test_each_part_of_the_selection_must_match(self):
+        for change in ({'next': '9' * 64}, {'after': b64(ORIGINAL + b' ')}, {'old': '9' * 64}):
+            with self.subTest(change=change):
+                self.event(self.selected(**change))
+                self.refused('native_live_maintenance_rotation_not_settled')
+        for status in ('RUNNING', 'STARTING', 'PREPARED'):
+            with self.subTest(old_status=status):
+                self.event(self.selected())
+                self.set_status(OLD, status)
+                self.refused('native_live_maintenance_rotation_not_settled')
+
+    def test_an_after_value_that_is_not_strict_base64_is_not_accepted(self):
+        self.event(self.selected(after=b64(ORIGINAL) + '!'))
+        with self.assertRaises(ValueError):
+            self.load()
+
+
+class RetirementEvent(Record):
+    schema = N.LIVE_RETIREMENT_RUNTIME_SCHEMA
+
+    def test_a_signed_retirement_of_this_run_is_accepted(self):
+        for change in ({}, {'phase': 'CANDIDATE_REJECTED'}, {'before': None}):
+            with self.subTest(change=change):
+                value = self.retired(**change)
+                if change.get('before', '') is None:
+                    del value['before']
+                self.event(value)
+                self.assertEqual(self.load(), ('authoritative', self.record))
+
+    def test_each_part_of_the_retirement_must_match(self):
+        for change in ({'old': OLD}, {'phase': 'SELECTED_NEXT'}, {'phase': 'WAIT'},
+                       {'before': b64(CONFIG_RAW + b' ')}):
+            with self.subTest(change=change):
+                self.event(self.retired(**change))
+                self.refused('native_live_maintenance_rotation_not_settled')
+
+    def test_a_present_but_empty_before_is_not_the_same_as_no_before(self):
+        self.event(self.retired(before=None))
+        with self.assertRaises(TypeError):
+            self.load()
+
+    def test_only_a_signed_retirement_takes_the_retirement_rule(self):
+        self.event(self.expired(phase='CANDIDATE_REJECTED'))
+        self.refused('native_live_maintenance_rotation_not_settled')
+        self.event(self.retired(reason='EXPIRED_PACKAGE_FLAT'))
+        self.refused('native_live_maintenance_rotation_not_settled')
+
+    def test_a_retirement_event_needs_the_retirement_schema(self):
+        self.supervisor.maintenance_schema = N.LIVE_MAINTENANCE_SCHEMA
+        self.event(self.retired())
+        self.refused('native_live_maintenance_rotation_not_settled')
+
+
+class ExpiredEvent(Record):
+    def test_only_an_exact_flat_expiry_waiting_for_this_run_is_accepted(self):
+        self.event(self.expired())
+        self.assertEqual(self.load(), ('authoritative', self.record))
+        self.supervisor.maintenance_schema = N.LIVE_RETIREMENT_RUNTIME_SCHEMA
+        self.assertEqual(self.load(), ('authoritative', self.record))
+
+    def test_any_other_pending_event_is_refused(self):
+        missing = self.expired()
+        del missing['rejected']
+        for value in (self.expired(extra=1), missing, self.expired(phase='CANDIDATE_REJECTED'),
+                      self.expired(old=OLD), self.expired(reason='SIGNED_RETIREMENT_FLAT'),
+                      self.expired(reason='EXPIRED_PACKAGE')):
+            with self.subTest(value=value):
+                self.event(value)
+                self.refused('native_live_maintenance_rotation_not_settled')
+
+
+class Runaway(BaseException):
+    pass
+
+
+class VerifyWait(unittest.TestCase):
+    def setUp(self):
+        self.ticks = [100.0]
+        self.sleeps = []
+        clock = SimpleNamespace(monotonic=lambda: self.ticks.pop(0) if len(self.ticks) > 1 else self.ticks[0],
+                                sleep=self.sleep)
+        p = patch.object(N, 'time', clock)
+        p.start()
+        self.addCleanup(p.stop)
+        self.plan = {'unit': 'qf-native-verify.service'}
+        self.row = {'ActiveState': 'active'}
+        self.s = SimpleNamespace(_inspect=Mock(return_value=self.row), _verify_unit=Mock(return_value={'verified': 1}))
+
+    def sleep(self, seconds):
+        self.sleeps.append(seconds)
+        if len(self.sleeps) > 50:
+            raise Runaway
+
+    def wait(self):
+        return N.NativeSupervisor._wait_for_verified_unit(self.s, self.plan)
+
+    def test_a_verified_unit_returns_at_once(self):
+        self.assertEqual(self.wait(), {'verified': 1})
+        self.s._inspect.assert_called_once_with('qf-native-verify.service')
+        self.s._verify_unit.assert_called_once_with(self.row, self.plan)
+        self.assertEqual(self.sleeps, [])
+
+    def test_each_retriable_error_is_retried_every_quarter_second(self):
+        for error in (ContractError('native_unit_identity'), ProcessLookupError(), FileNotFoundError()):
+            with self.subTest(error=type(error).__name__):
+                self.ticks = [100.0, 101.0, 102.0, 103.0]
+                self.sleeps.clear()
+                self.s._verify_unit.reset_mock()
+                self.s._verify_unit.side_effect = [error, error, {'verified': 2}]
+                self.assertEqual(self.wait(), {'verified': 2})
+                self.assertEqual(self.s._verify_unit.call_count, 3)
+                self.assertEqual(self.sleeps, [.25, .25])
+
+    def test_any_other_error_is_raised_without_a_retry(self):
+        for error in (PermissionError(), ValueError('x'), OSError()):
+            with self.subTest(error=type(error).__name__):
+                self.s._verify_unit.reset_mock()
+                self.s._verify_unit.side_effect = error
+                with self.assertRaises(type(error)):
+                    self.wait()
+                self.assertEqual(self.s._verify_unit.call_count, 1)
+        self.assertEqual(self.sleeps, [])
+
+    def test_the_last_error_is_raised_once_ten_seconds_have_passed(self):
+        first, last = ContractError('first'), ContractError('last')
+        self.ticks = [100.0, 109.99, 110.0]
+        self.s._verify_unit.side_effect = [first, last]
+        with self.assertRaises(ContractError) as caught:
+            self.wait()
+        self.assertIs(caught.exception, last)
+        self.assertEqual(self.sleeps, [.25])
+        self.ticks = [100.0, 109.99, 110.01]
+        self.s._verify_unit.side_effect = [first, last, {'verified': 3}]
+        with self.assertRaises(ContractError):
+            self.wait()
+
+    def test_an_inspect_error_is_retried_like_a_verify_error(self):
+        self.ticks = [100.0, 100.5]
+        self.s._inspect.side_effect = [FileNotFoundError(), self.row]
+        self.assertEqual(self.wait(), {'verified': 1})
+        self.assertEqual(self.s._inspect.call_count, 2)
+
+
+if __name__ == '__main__':
+    unittest.main()
