@@ -20,9 +20,9 @@ def exercise(hub,kind,reply):
   path=folder/('WAIT_BUSY_ALERT.json'if kind_busy else'LAST_FAILURE.json')
   if kind_busy:
    point=dict(archive='PRIVATE_RAW',source_at_epoch=79200,at_epoch=79200)
-   (folder/'LATEST_VERIFIED.json').write_bytes(B.wire(point if hub else dict(schema=B.SCHEMA,history=[point])))
+   B.exclusive(folder/'LATEST_VERIFIED.json',B.wire(point if hub else dict(schema=B.SCHEMA,history=[point])))
    ref=dict(last_verified=point)
-   path.write_bytes(B.wire(dict(source='PRIVATE_SLOT',reference=ref,reference_sha256=B.sha(B.wire(ref)),alarm_delivery='PENDING_DELIVERY')))
+   B.exclusive(path,B.wire(dict(source='PRIVATE_SLOT',reference=ref,reference_sha256=B.sha(B.wire(ref)),alarm_delivery='PENDING_DELIVERY')))
    expected='WAIT_BUSY'
   else:
    expected=('HUB_CAPTURE_FAILED'if hub else'DATA_BOUND')if kind=='known'else'UNKNOWN'
