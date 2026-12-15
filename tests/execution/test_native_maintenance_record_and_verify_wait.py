@@ -2,14 +2,14 @@
 pending selection event, part by part), and _wait_for_verified_unit's bounded retry with a stand-in clock: which
 errors are retried, the 10 second deadline, and that the last error is the one raised. No engine, venue or order."""
 import base64
-from contextlib import contextmanager
+from contextlib import closing, contextmanager
 import json
 from pathlib import Path
 import sqlite3
 import tempfile
 from types import SimpleNamespace
 import unittest
-from unittest.mock import Mock, patch
+from unittest.mock import Mock, call, patch
 
 from executor import freqtrade_native_supervisor as N
 from executor import live_selection_v1 as LS, native_test_rotation as NTR
@@ -35,7 +35,7 @@ class Record(unittest.TestCase):
         self.root = Path(tmp.name)
         self.db = self.root / 'consumer.sqlite3'
         self.record = {'run_id': 'live-' + '8' * 32, 'package_sha256': DIGEST}
-        with sqlite3.connect(self.db) as c:
+        with closing(sqlite3.connect(self.db)) as c, c:
             c.execute('CREATE TABLE runs(digest TEXT PRIMARY KEY, record TEXT, status TEXT)')
             c.execute("INSERT INTO runs VALUES(?,?,'RUNNING')", (DIGEST, json.dumps(self.record)))
             c.execute("INSERT INTO runs VALUES(?,'{}','STOPPED')", (OLD,))
@@ -76,7 +76,7 @@ class Record(unittest.TestCase):
         self.assertEqual(str(caught.exception), reason)
 
     def set_status(self, digest, status):
-        with sqlite3.connect(self.db) as c:
+        with closing(sqlite3.connect(self.db)) as c, c:
             c.execute('UPDATE runs SET status=? WHERE digest=?', (status, digest))
 
     def selected(self, **change):
@@ -107,11 +107,25 @@ class ExistingRun(Record):
                 self.set_status(DIGEST, status)
                 self.refused('native_live_maintenance_existing_run_required')
         self.set_status(DIGEST, 'RUNNING')
-        with sqlite3.connect(self.db) as c:
+        with closing(sqlite3.connect(self.db)) as c, c:
             c.execute('UPDATE runs SET record=? WHERE digest=?', (json.dumps({'pad': 'x' * 50000}), DIGEST))
         self.refused('native_live_maintenance_existing_run_required')
         self.cfg = dict(self.cfg, selected_package_sha256='9' * 64)
         self.refused('native_live_maintenance_existing_run_required')
+
+    def test_the_run_record_may_be_exactly_fifty_thousand_characters(self):
+        shell = len(json.dumps(dict(self.record, pad='')))
+        for size, accepted in ((50000, True), (50001, False)):
+            with self.subTest(size=size):
+                record = dict(self.record, pad='x' * (size - shell))
+                raw = json.dumps(record)
+                self.assertEqual(len(raw), size)
+                with closing(sqlite3.connect(self.db)) as c, c:
+                    c.execute('UPDATE runs SET record=? WHERE digest=?', (raw, DIGEST))
+                if accepted:
+                    self.assertEqual(self.load(), ('authoritative', record))
+                else:
+                    self.refused('native_live_maintenance_existing_run_required')
 
     def test_the_previous_runtime_is_checked_before_the_lock(self):
         self.previous.side_effect = ContractError('native_live_maintenance_previous_runtime')
@@ -261,11 +275,102 @@ class VerifyWait(unittest.TestCase):
         with self.assertRaises(ContractError):
             self.wait()
 
+    def test_a_retry_verifies_the_new_state_against_the_same_plan(self):
+        first, second = {'ActiveState': 'activating'}, {'ActiveState': 'active'}
+        self.ticks = [100.0, 100.5]
+        self.s._inspect.side_effect = [first, second]
+        self.s._verify_unit.side_effect = [ContractError('native_unit_identity'), {'verified': 4}]
+        self.assertEqual(self.wait(), {'verified': 4})
+        self.assertEqual(self.s._inspect.call_args_list, [call('qf-native-verify.service')] * 2)
+        self.assertEqual(self.s._verify_unit.call_args_list, [call(first, self.plan), call(second, self.plan)])
+        self.assertIs(self.s._verify_unit.call_args_list[0].args[0], first)
+        self.assertIs(self.s._verify_unit.call_args_list[1].args[0], second)
+        self.assertTrue(all(c.args[1] is self.plan for c in self.s._verify_unit.call_args_list))
+        self.assertEqual(self.sleeps, [.25])
+
     def test_an_inspect_error_is_retried_like_a_verify_error(self):
         self.ticks = [100.0, 100.5]
         self.s._inspect.side_effect = [FileNotFoundError(), self.row]
         self.assertEqual(self.wait(), {'verified': 1})
         self.assertEqual(self.s._inspect.call_count, 2)
+
+
+class VerifyDeadline(unittest.TestCase):
+    """A simulated clock: sleep advances it, each failed attempt can move it on. The deadline is only checked
+    after a failure, so these cases say nothing about how long a whole call may take."""
+
+    def setUp(self):
+        self.now = 100.0
+        self.sleeps = []
+        self.raised_at = []
+        clock = SimpleNamespace(monotonic=lambda: self.now, sleep=self.sleep)
+        p = patch.object(N, 'time', clock)
+        p.start()
+        self.addCleanup(p.stop)
+        self.plan = {'unit': 'qf-native-verify.service'}
+        self.s = SimpleNamespace(_inspect=Mock(return_value={'ActiveState': 'active'}), _verify_unit=Mock())
+
+    def sleep(self, seconds):
+        self.sleeps.append(seconds)
+        if len(self.sleeps) > 50:
+            raise Runaway
+        self.now += seconds
+
+    def attempts(self, *steps):
+        """Each step is (clock after the attempt, error or result)."""
+        steps = list(steps)
+
+        def verify(row, plan):
+            at, outcome = steps.pop(0)
+            if at is not None:
+                self.now = at
+            if isinstance(outcome, BaseException):
+                raise outcome
+            return outcome
+        self.s._verify_unit.side_effect = verify
+
+    def wait(self):
+        return N.NativeSupervisor._wait_for_verified_unit(self.s, self.plan)
+
+    def test_a_failure_just_before_the_deadline_waits_once_more(self):
+        errors = [ContractError('a'), ContractError('b'), ContractError('c')]
+        self.attempts((None, errors[0]), (109.75, errors[1]), (None, errors[2]))
+        with self.assertRaises(ContractError) as caught:
+            self.wait()
+        self.assertIs(caught.exception, errors[2])
+        self.assertEqual(self.sleeps, [.25, .25])
+        self.assertEqual(self.now, 110.0)
+
+    def test_a_failure_exactly_at_the_deadline_is_raised(self):
+        last = ContractError('last')
+        self.attempts((None, ContractError('first')), (110.0, last))
+        with self.assertRaises(ContractError) as caught:
+            self.wait()
+        self.assertIs(caught.exception, last)
+        self.assertEqual(self.sleeps, [.25])
+
+    def test_one_last_wait_can_end_past_the_deadline(self):
+        last = ContractError('last')
+        self.attempts((None, ContractError('first')), (109.99, ContractError('second')), (None, last))
+        with self.assertRaises(ContractError) as caught:
+            self.wait()
+        self.assertIs(caught.exception, last)
+        self.assertEqual(self.sleeps, [.25, .25])
+        self.assertAlmostEqual(self.now, 110.24)
+
+    def test_a_success_after_the_deadline_is_still_returned(self):
+        self.attempts((None, ContractError('first')), (109.99, ContractError('second')), (None, {'verified': 5}))
+        self.assertEqual(self.wait(), {'verified': 5})
+        self.assertAlmostEqual(self.now, 110.24)
+
+    def test_the_deadline_is_ten_seconds_from_the_first_reading(self):
+        self.now = 50.0
+        last = ContractError('last')
+        self.attempts((None, ContractError('first')), (59.99, ContractError('second')), (None, last))
+        with self.assertRaises(ContractError) as caught:
+            self.wait()
+        self.assertIs(caught.exception, last)
+        self.assertEqual(self.sleeps, [.25, .25])
 
 
 if __name__ == '__main__':
