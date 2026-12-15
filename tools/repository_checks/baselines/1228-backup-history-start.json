@@ -1,0 +1,12 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "module": "qf/runtime/mini/backup_v1.py",
+  "tests": [
+    "tests/research/test_backup_history_admission.py"
+  ],
+  "data": {
+    "method": "Exercise the paired controller and backup in temporary directories with synthetic Docker observations and real file locks. Preserve the original checkpoint across controller changes. A timeout or missing child never releases a request by itself."
+  },
+  "evidence": "Issue #1228. On 78dad32285d3504342e5d38c31e0ed4f3d22f8d2 the same 64 tests have 52 distinct failing tests. The candidate passed all 64 plus 142 regression tests. The base checks running writers but does not serialize history startup with snapshot capture. Require a bound returned command and matching evidence before and after each protected interval. A CLI failure does not establish a completed job. No new attempt or fabricated exit is permitted."
+}

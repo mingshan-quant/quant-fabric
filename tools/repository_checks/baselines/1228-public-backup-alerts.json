@@ -1,0 +1,12 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "fix",
+  "module": "qf/runtime/mini/backup_v1.py",
+  "tests": [
+    "tests/runtime/test_public_backup_alerts.py"
+  ],
+  "data": {
+    "method": "Use temporary directories and a simulated receiver. Compare the same alert text and delivery records in the physical and compatibility layouts."
+  },
+  "evidence": "Issue #1228. On 9f00d99b813c32085d8044aeb6b4c8013402aff6 all 24 synthetic cases disclosed local diagnostics or untrusted values. The fixed sender passes all 24 cases in each layout. Duplicate attempts do not resend delivered or uncertain events. No live notifications were sent."
+}
