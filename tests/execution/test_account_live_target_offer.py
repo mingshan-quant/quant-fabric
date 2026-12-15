@@ -235,7 +235,10 @@ class Order(Offer):
             plan_amount=lambda s: s.body['order_plan'].update(amount='0.3'),
             plan_price=lambda s: s.body['order_plan'].update(price='101'),
             body_leverage=lambda s: s.body.update(leverage='4'),
-            position_side=lambda s: s.body['position_plan'].update(side='short')), INVALID)
+            position_side=lambda s: s.body['position_plan'].update(side='short'),
+            # The direction product of two tiny quantities underflows to zero.
+            underflow=lambda s: (s.target.update(amount='1E-600000', target_quantity='1E-600000'),
+                                 s.body['order_plan'].update(amount='1E-600000'))), INVALID)
 
     def test_leverage_of_one_is_allowed(self):
         self.target['leverage'] = '1'
@@ -275,6 +278,8 @@ class OriginalTrade(Offer):
             trade_id_text=lambda s: s.target.update(trade_id='7'),
             trade_id_other=lambda s: s.target.update(trade_id=8),
             original_id_text=trade(id='7'),
+            trade_id_float=lambda s: s.target.update(trade_id=7.0),
+            original_id_float=trade(id=7.0),
             zero_id=lambda s: (s.target.update(trade_id=0), s.target['target_trade'].update(id=0)),
             other_pair=trade(pair='BNB/USDT:USDT'),
             short_flag=trade(is_short=True),
