@@ -5,9 +5,11 @@ observed at most 20 seconds ago and is still valid now.  net_entry_deadline
 uses the signed-net entry window only when the protected activation file
 names this run, package and source commit, and then only for a live signed
 net control with a pinned revision.  cancel_entry_side picks the side a
-cancel may touch, cancel_pair and cancel_model_pair accept a before/after
-pair of venue rows only for an untouched open order that was cancelled, and
-bounded_order_copy keeps an order copy within 6000 bytes.  Each case changes
+cancel may touch.  cancel_pair accepts a before/after pair of venue rows only
+for an untouched open order that was cancelled; cancel_model_pair also
+accepts an order that was partly or wholly filled before the cancel, as long
+as the cancelled row shows nothing filled.  bounded_order_copy keeps an order
+copy within 6000 bytes of its ASCII-escaped encoding.  Each case changes
 one input while every other input stays valid.  No key, network or order.
 """
 from datetime import datetime, timedelta, timezone
@@ -231,6 +233,7 @@ class CancelModelPair(unittest.TestCase):
             'filled above the amount': (self.before(filled='0.011', remaining='-0.001'), self.after()),
             'before parts do not add up': (self.before(remaining='0.009'), self.after()),
             'after filled': (self.before(), self.after(filled='0.001', remaining='0.009')),
+            'after filled only': (self.before(), self.after(filled='0.001')),
             'after remaining short': (self.before(), self.after(remaining='0.009')),
             'field missing': (self.before(), {k: v for k, v in self.after().items() if k != 'remaining'}),
             'not a number': (self.before(filled='x'), self.after()),
@@ -255,6 +258,20 @@ class BoundedOrderCopy(unittest.TestCase):
     def test_copy_over_6000_bytes_is_refused(self):
         with self.assertRaisesRegex(Blocked, 'account_cancel_order_bound'):
             bounded_order_copy(self.value(6001))
+
+    def accented(self, size):
+        # Each non-ASCII character is written as a six-byte escape.
+        base = len(encoded({'x': ''}))
+        count, rest = divmod(size - base, 6)
+        return {'x': '\u00e9' * count + 'a' * rest}
+
+    def test_non_ascii_text_counts_by_its_escaped_size(self):
+        value = self.accented(6000)
+        self.assertEqual(len(encoded(value).encode()), 6000)
+        self.assertLess(len(value['x'].encode()), 3000)
+        self.assertEqual(bounded_order_copy(value), value)
+        with self.assertRaisesRegex(Blocked, 'account_cancel_order_bound'):
+            bounded_order_copy(self.accented(6001))
 
 
 if __name__ == '__main__':
