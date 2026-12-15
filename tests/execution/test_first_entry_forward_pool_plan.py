@@ -196,7 +196,11 @@ class TerminalBinding(unittest.TestCase):
         values = scenario()
         target = {k: v for k, v in values[5].items() if k not in ('identity_sha256', 'input_identity_sha256')}
         target['identity_sha256'] = sha256(canonical(target))
-        self.refused(scenario(terminal=target, fields={'terminal_target_sha256': target['identity_sha256']}))
+        missing = scenario(terminal_text=lambda _: encode(target),
+                           fields={'terminal_target_sha256': target['identity_sha256']})
+        self.assertNotIn('input_identity_sha256', json.loads(missing[1]['terminal_original']))
+        self.assertEqual(missing[4]['terminal_target_sha256'], target['identity_sha256'])
+        self.refused(missing)
 
     def test_the_schema(self):
         self.refused(scenario(decision={'schema': 'qf.expression-terminal-target-research.v1'}))
@@ -204,6 +208,8 @@ class TerminalBinding(unittest.TestCase):
     def test_the_identity_is_the_decision_digest_named_by_the_plan(self):
         self.refused(scenario(terminal={'identity_sha256': '9' * 64}, fields={'terminal_target_sha256': '9' * 64}))
         self.refused(scenario(fields={'terminal_target_sha256': '9' * 64}))
+        correct = scenario()[5]['identity_sha256']
+        self.refused(scenario(terminal={'identity_sha256': '9' * 64}, fields={'terminal_target_sha256': correct}))
 
     def test_the_input_identity_is_a_digest(self):
         self.refused(scenario(decision={'input_identity_sha256': 'X' * 64}))
@@ -226,7 +232,8 @@ class TerminalBinding(unittest.TestCase):
         for long, short in ((['BTCUSDT'], 'ETHUSDT'), ('BTCUSDT', ['ETHUSDT']), ([], []),
                             (['BTCUSDT'], {'ETHUSDT': 1}), ({'BTCUSDT': 1}, ['ETHUSDT']),
                             (['BTCUSDT', 'SOLUSDT'], ['ETHUSDT']), (['BTCUSDT'], ['BTCUSDT']),
-                            (['BTCUSDT', 'BTCUSDT'], ['ETHUSDT', 'XRPUSDT']), (['ADAUSDT'], ['ETHUSDT'])):
+                            (['BTCUSDT', 'BTCUSDT'], ['ETHUSDT', 'XRPUSDT']),
+                            (['BTCUSDT', 'SOLUSDT'], ['ETHUSDT', 'ETHUSDT']), (['ADAUSDT'], ['ETHUSDT'])):
             with self.subTest(long=long, short=short):
                 self.refused(scenario(decision={'long': long, 'short': short}))
         self.refused(scenario(packet={'pool': ['BTCUSDT', 'ETHUSDT', 'SOLUSDT']}))
