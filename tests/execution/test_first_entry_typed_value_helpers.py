@@ -37,6 +37,8 @@ class SdkProfit(unittest.TestCase):
         self.refused(10**18)
         self.refused(-(10**18))
         self.refused(Decimal('1E+18'))
+        for value in (10**18 + 1, -(10**18) - 1, Decimal(10**18 + 1), Decimal(-(10**18) - 1)):
+            self.refused(value)
 
     def test_at_most_eighteen_decimal_places(self):
         self.assertEqual(L._sdk_profit(Decimal('0.000000000000000001')), Decimal('1E-18'))
