@@ -3,12 +3,15 @@
 When a retained run's own risk basis is from another day, NativeAccountRoot
 takes that run's equity as today's starting point only if every trade in
 its history was closed before today began (UTC).  An open trade, or one
-closed at or after midnight, refuses with account_day_basis_unknown; a basis
-from today is used as it is.  The histories are copies of trade databases
+closed at or after midnight, refuses with account_day_basis_unknown, even
+beside a trade closed earlier; a basis from today is used as it is. On
+Root's first whole-account basis the day starts from the wallet plus that
+run's result.  The histories are copies of trade databases
 made by the shared synthetic bridge fixture.  Synthetic SQLite only; no
 key, network or order.
 """
 from datetime import timedelta
+from decimal import Decimal
 from pathlib import Path
 import json
 import sqlite3
@@ -31,7 +34,7 @@ PAIR = base.PAIR
 DAY = timedelta(days=1)
 
 
-def history(close_at=None):
+def history(close_at=None, profit=None):
     """A filled entry from the fixture, still open or closed at close_at."""
     donor = base.OrdinaryBridge('setUp')
     donor.setUp()
@@ -43,6 +46,10 @@ def history(close_at=None):
             with sqlite3.connect(donor.db) as c:
                 (closed,) = c.execute('SELECT close_date FROM trades WHERE is_open=0').fetchone()
             assert closed == close_at.isoformat(), closed
+            if profit is not None:
+                # The synthetic exit books no result; give the closed trade one.
+                with sqlite3.connect(donor.db) as c:
+                    c.execute('UPDATE trades SET realized_profit=?,close_profit_abs=?', (profit, profit))
         with tempfile.TemporaryDirectory() as tmp:
             copy = Path(tmp) / 'copy.sqlite'
             with sqlite3.connect(donor.db) as source, sqlite3.connect(copy) as target:
@@ -50,6 +57,29 @@ def history(close_at=None):
             return copy.read_bytes()
     finally:
         donor.tearDown()
+
+
+def split_history(first_close, second_close):
+    """Two closed trades on one database: the fixture's and a copy of it."""
+    data = history(first_close)
+    with tempfile.TemporaryDirectory() as tmp:
+        path = Path(tmp) / 'split.sqlite'
+        path.write_bytes(data)
+        with sqlite3.connect(path) as c:
+            for table in ('trades', 'orders'):
+                columns = [r[1] for r in c.execute(f'PRAGMA table_info({table})')]
+                rows = c.execute(f'SELECT {",".join(columns)} FROM {table}').fetchall()
+                for row in rows:
+                    value = dict(zip(columns, row))
+                    if table == 'trades':
+                        value['id'] += 100
+                        value['close_date'] = second_close.isoformat()
+                    else:
+                        value['ft_trade_id'] += 100
+                        value['order_id'] = 'dry_run_copy_' + str(value['order_id'])
+                    c.execute(f'INSERT INTO {table}({",".join(columns)}) VALUES({",".join("?" * len(columns))})',
+                              [value[k] for k in columns])
+        return path.read_bytes()
 
 
 class RootDayBasis(base.OrdinaryBridge):
@@ -61,10 +91,21 @@ class RootDayBasis(base.OrdinaryBridge):
         cls.open = history()
         cls.closed_at_midnight = history(base.NOW + DAY)
         cls.closed_after_midnight = history(base.NOW + DAY + timedelta(seconds=1))
+        cls.closed_on_the_first_day = history(base.NOW + timedelta(hours=1), profit='12')
+        cls.split = split_history(base.NOW + timedelta(hours=1), base.NOW + DAY + timedelta(seconds=1))
 
     def setUp(self):
+        # The fixture's setUp polls once; a cold case reads its runs first.
+        self.cold = self._testMethodName.startswith('test_cold')
         super().setUp()
         self.serial = 0
+        if self.cold:
+            self.assertIsNone(self.peer.gate.snapshot()['account']['observation'])
+
+    def poll(self):
+        if self.cold and not hasattr(self, 'serial'):
+            return None
+        return super().poll()
 
     def retained(self, trades, basis_day):
         """A started run of this account with its own basis, dated basis_day."""
@@ -116,6 +157,31 @@ class RootDayBasis(base.OrdinaryBridge):
         self.at(base.NOW + DAY + timedelta(seconds=5))
         self.retained(self.closed_after_midnight, self.now - DAY)
         self.refused()
+
+    def test_one_trade_closed_after_midnight_refuses_the_whole_history(self):
+        self.at(base.NOW + DAY + timedelta(seconds=5))
+        self.retained(self.split, self.now - DAY)
+        self.refused()
+
+    def test_history_closed_before_midnight_on_two_trades_starts_the_day(self):
+        self.at(base.NOW + 2 * DAY)
+        self.retained(self.split, self.now - DAY)
+        self.read()
+
+    def test_cold_day_start_carries_the_retained_run_s_result(self):
+        # Root's first whole-account basis: today's start is the wallet
+        # plus the retained run's result, which here is a gain.
+        self.at(base.NOW + DAY + timedelta(seconds=5))
+        record = self.retained(self.closed_on_the_first_day, self.now - DAY)
+        state = self.root / record['package_sha256'] / 'state'
+        run = risk_control(collect_native(state, record), self.quotes([PAIR]), record, None, now=self.now)
+        seed = Decimal(self.record['account_gate_scope'].get('simulation_wallet', '500'))
+        gain = Decimal(run['equity']) - seed
+        self.assertGreater(gain, 0)
+        self.read()
+        account = self.peer.gate.snapshot()['account']
+        self.assertEqual(account['risk_day'], self.now.date().isoformat())
+        self.assertEqual(Decimal(account['day_start_equity']), seed + gain)
 
     def test_trade_closed_exactly_at_midnight_is_refused(self):
         self.at(base.NOW + DAY + timedelta(hours=12))
