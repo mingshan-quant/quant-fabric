@@ -78,6 +78,15 @@ class OriginalTrainingSha256(Store):
         self.assertEqual(self.digest(), self.expected())
         self.assertEqual(sorted(self.fits), sorted([(b'{"fit":"%s"}' % p.encode(), p, OBSERVER) for p in self.exports]))
 
+    def test_the_export_original_bytes_are_hashed_not_a_re_encoding(self):
+        before = self.digest()
+        path = self.root / self.exports[PAIR]['export_sha256'] / 'export.json'
+        raw = path.read_bytes()
+        self.write(path, raw + b'\n')
+        after = self.digest()
+        self.assertEqual(after, self.expected())
+        self.assertNotEqual(after, before)
+
     def test_order_of_exports_does_not_matter(self):
         self.assertEqual(list(self.exports), [PAIR, OTHER])
         self.assertEqual(self.digest(), self.expected())
