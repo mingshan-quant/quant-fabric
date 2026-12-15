@@ -151,9 +151,11 @@ class OldOwnership(unittest.TestCase):
         self.refused('isolated_exact_two_legacy_rows')
 
     def test_a_missing_old_run_raises(self):
-        del self.history[OLD]
-        with self.assertRaises(KeyError):
-            A._isolated_old_ownership({'runs': self.history}, self.raw(), self.rows())
+        baseline, raw, rows = self.baseline(), self.raw(), self.rows()
+        del baseline['runs'][OLD]
+        with self.assertRaises(KeyError) as caught:
+            A._isolated_old_ownership(baseline, raw, rows)
+        self.assertEqual(caught.exception.args, (OLD,))
 
 
 if __name__ == '__main__':
