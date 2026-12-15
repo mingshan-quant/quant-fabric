@@ -2671,11 +2671,14 @@ def notify_failure(directory,gh,runner=None,*,hub=None):
    with backup_lock(path.parent)if source else contextlib.nullcontext():
     raw=read_file(path,65536);v=decode(raw)
     if v.get("alarm_delivery")in("DELIVERED","UNKNOWN"):continue
-    diagnostic="LAST_FAILURE.stderr.raw"if v.get("diagnostic",{}).get("state")=="PRESERVED"else"LAST_FAILURE.json"
-    body=("【Mini/Hub备份告警】"+str(v.get("reason","UNKNOWN"))+"；最近失败epoch="+str(v.get("at_epoch"))
-     +"；上一验证备份epoch="+str((v.get("last_verified")or{}).get("at_epoch",(v.get("last_verified")or{}).get('source_at_epoch','UNKNOWN'))
-    if type(v.get("last_verified"))is dict else"UNKNOWN")
-     +"。上一验证副本保留。机器原件："+str(path)+"；"+str(path.parent/diagnostic)+"。此为程序实际告警，非成功备份回证。")
+    # Keep local diagnostics intact. Only fixed codes may reach the public thread.
+    code=v.get("reason")
+    if type(code)is not str or code not in (
+     "DATA_BOUND","CAPTURE_FAILED","HUB_CAPTURE_FAILED","OTHER_DATA_WRITER","BACKUP_REFUSED",
+     "HUB_BACKUP_REFUSED","MINI_CAPTURE_DEADLINE","ISOLATED_RESTORE_FAILED","GUEST_TRANSFER_STALLED",
+     "HISTORY_START_UNCONFIRMED","PRIOR_UNKNOWN_INSPECT_ONLY","WAIT_DEPENDENCY"):
+     code="UNKNOWN"
+    body="【备份告警】"+("Hub"if source else"Mini")+" 本轮未通过验证。原因码 "+code+"。跟进见 #1228。"
     deliver_alert(path,gh,body,runner)
 
 def deliver_alert(path,gh,body,runner=None):
@@ -2756,9 +2759,9 @@ def notify_stale_busy(directory,gh,stale_after,*,hub=False,runner=None):
     reference_sha256=identity,reference=reference,at_epoch=now,stale_after_seconds=stale_after,
     alarm_delivery="PENDING_DELIVERY")
    cas(path,wire(old),sha(raw)if raw else None)
-  body=("【Mini/Hub备份告警】"+old["source"]+" WAIT_BUSY；已连续 "+str(round(age))
-   +" 秒无新验证备份，阈值="+str(stale_after)+" 秒；现有验证副本未改。机器原件："
-   +str(index)+"；"+str(path)+"。忙碌等待不是备份成功或备份失败。")
+  threshold=str(stale_after)if type(stale_after)is int else"UNKNOWN"
+  body=("【备份告警】"+("Hub"if hub else"Mini")+" WAIT_BUSY。已连续 "+str(round(age))
+   +" 秒无新验证备份，阈值 "+threshold+" 秒。跟进见 #1228。")
   value=deliver_alert(path,gh,body,runner)
   return dict(state="STALE",age_seconds=age,stale_after_seconds=stale_after,
    alarm_delivery=value["alarm_delivery"]if gh else"NOT_CONFIGURED")
