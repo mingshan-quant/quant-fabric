@@ -93,10 +93,13 @@ class HistoryUnavailable(unittest.TestCase):
     def test_result_names_the_source_and_holds_every_pair_still(self):
         error = SimpleNamespace(evidence={'rows': 3, 'startup_candle_count': 10, 'market_sha256': 'e' * 64})
         got = O.LiveRuleEvaluator._history_unavailable(source(), error, set())
+        # Fixed independently of the error object, so a change to the evidence in place cannot pass.
+        self.assertEqual(error.evidence, {'rows': 3, 'startup_candle_count': 10, 'market_sha256': 'e' * 64})
         self.assertEqual(got, {
             'package_sha256': 'a' * 64, 'source_sha256': 'b' * 64, 'params_sha256': 'c' * 64,
             'config_sha256': 'd' * 64, 'closed_flow_sha256': None,
-            'data_unavailable': 'CANDLE_HISTORY_UNAVAILABLE', 'unavailable_evidence': error.evidence,
+            'data_unavailable': 'CANDLE_HISTORY_UNAVAILABLE',
+            'unavailable_evidence': {'rows': 3, 'startup_candle_count': 10, 'market_sha256': 'e' * 64},
             'signals': {'BTC/USDT:USDT': {'entry': None, 'exit_long': False, 'exit_short': False},
                         'ETH/USDT:USDT': {'entry': None, 'exit_long': False, 'exit_short': False}}})
         self.assertNotIn('exit_only', got)
@@ -144,6 +147,14 @@ class MarketPin(unittest.TestCase):
         got = self.pin(m, {'a': m, 'b': twin}, [source('a'), source('b', pairs=())], set(), False)
         self.assertEqual(got, O.h({'schema_version': 2, 'common': '1' * 64,
                                    'rules': {'a': '1' * 64, 'b': '1' * 64}}))
+
+    def test_separate_rule_markets_pin_their_own_digests_beside_the_common_one(self):
+        m = market('1' * 64)
+        got = self.pin(m, {'a': m, 'b': market('2' * 64)}, [source('a'), source('b')], set(), False)
+        self.assertEqual(got, O.h({'schema_version': 2, 'common': '1' * 64,
+                                   'rules': {'a': '1' * 64, 'b': '2' * 64}}))
+        self.assertNotEqual(got, O.h({'schema_version': 2, 'common': '1' * 64,
+                                      'rules': {'a': '1' * 64, 'b': '1' * 64}}))
 
     def test_unavailable_history_scopes_the_pin(self):
         m, other = market('1' * 64), market('2' * 64)
