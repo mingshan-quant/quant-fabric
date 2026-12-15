@@ -83,6 +83,37 @@ class RootCancelReceipt(base.Cancel):
         self.store(self.padded(14001))
         self.refused('account_cancel_proof_bound')
 
+    def test_receipt_bound_counts_utf8_bytes_not_characters(self):
+        # The hook writes an accented letter in the cached order as an ASCII
+        # escape, once in before and once in after.  Writing the first of the
+        # two as the raw letter is the same JSON but one byte longer than it is
+        # characters long: a 14001-byte receipt of 14000 characters is refused.
+        oid = self.pending_entry()
+        self.exchange.cache[oid]['info'] = {'note': '\u00e9'}
+        self.exchange.cancel_order(oid, base.PAIR)
+        with sqlite3.connect(self.guard.db) as c:
+            client = c.execute('SELECT client_id FROM account_native_requests').fetchone()[0]
+        self.item = {'state_path': self.state, 'record': self.record}
+        self.local_row, self.native = self.peer.worker_row(self.item, client)
+        stored = self.proof()[0][0]
+        self.raw = json.loads(stored)
+        self.assertEqual(self.raw['before']['info'], {'note': '\u00e9'})
+        self.assertEqual(self.raw['after']['info'], {'note': '\u00e9'})
+        self.assertEqual(stored.count('\\u00e9'), 2)
+        text = stored.replace('\\u00e9', '\u00e9', 1)
+        self.assertEqual(text.count('\u00e9'), 1)
+        self.assertEqual(len(text.encode()), len(text) + 1)
+        self.assertEqual(json.loads(text), self.raw)
+
+        def pad(size):
+            return text + ' ' * (size - len(text.encode()))
+
+        self.store(pad(14000))
+        self.assertEqual(self.read(), self.raw)
+        self.assertEqual(len(pad(14001)), 14000)
+        self.store(pad(14001))
+        self.refused('account_cancel_proof_bound')
+
     def test_receipt_needs_schema_one_from_the_pre_fetch_hook(self):
         self.receipt()
         cases = {
