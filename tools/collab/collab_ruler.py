@@ -9,6 +9,9 @@ GitHub account, so a seat is parsed from each comment's first line; unparsed com
 "未识别" and are reported, never guessed. A handoff "ask" is a request verb plus a seat name
 (the name as written, not the invocation path); answered means the named seat posts later in
 the same thread. Answers given elsewhere count as unanswered: read results as bounds.
+Denominators (#1408/7738954648): PR arrivals, completions and their intersection are reported
+separately; per-target ask rows include re-pings and do not sum to the distinct total. Non-GO
+verdict counts are diagnostics only; quality is judged on a non-builder fixed defect set.
 """
 import argparse, json, os, re, subprocess, sys, statistics, collections
 from datetime import datetime, timezone, timedelta
@@ -100,7 +103,9 @@ def measure(d):
     out['handoffs']={'asks':hand,'answered_in_thread':len(resp),'never_answered_in_thread':dropped,
                      'reping_before_answer':reping,'answer_h_p50':q(resp,.5),'answer_h_p90':q(resp,.9),
                      'answered_within_1h_share':round(sum(1 for r in resp if r<=1)/max(len(resp)+dropped,1),3)}
-    out['handoffs_by_target']={k:{'asks':v[0],'unanswered':v[1],'p50_h':q(v[2],.5),'p90_h':q(v[2],.9)} for k,v in sorted(per_target.items(),key=lambda kv:-kv[1][0])}
+    # per-target rows count every ask including re-pings; they do not add up to the deduplicated total
+    out['handoffs']['distinct_asks']=len(resp)+dropped
+    out['handoffs_by_target_name_as_written']={k:{'asks_incl_repings':v[0],'distinct_unanswered':v[1],'p50_h':q(v[2],.5),'p90_h':q(v[2],.9)} for k,v in sorted(per_target.items(),key=lambda kv:-kv[1][0])}
     # 3. supervisory/scheduled posts with no new state
     sup={}
     for s in ('Duet','Dots','Claude深审','GPT深审'):
@@ -108,9 +113,11 @@ def measure(d):
         sup[s]={'posts':len(xs),'no_change_marker_share':round(sum(1 for c in xs if NOCHANGE.search(c['body'][:600]))/max(len(xs),1),3)}
     out['scheduled_posts']=sup
     # 4. PR flow
-    prs=[p for p in P if START<=t(p['created_at'])<CUT]
-    merged=[p for p in prs if p.get('merged_at')]
-    o2m=[hrs(t(p['created_at']),t(p['merged_at'])) for p in merged]
+    prs=[p for p in P if START<=t(p['created_at'])<CUT]                       # arrivals
+    merged_all=[p for p in P if p.get('merged_at') and START<=t(p['merged_at'])<CUT]  # completions
+    merged=[p for p in prs if p.get('merged_at') and t(p['merged_at'])<CUT]   # arrived and completed
+    censored=[p for p in prs if not (p.get('merged_at') and t(p['merged_at'])<CUT) and not (p.get('closed_at') and t(p['closed_at'])<CUT)]
+    o2m=[hrs(t(p['created_at']),t(p['merged_at'])) for p in merged_all]
     verdict=re.compile(r'^\s*(GO|NO-GO|NEEDS_EVIDENCE)\b')
     first_v=[];go2m=[];nogo_rounds=[]
     for p in prs:
@@ -121,8 +128,10 @@ def measure(d):
         gos=[c for c in vs if c['body'].lstrip().startswith('GO') and (not p.get('merged_at') or c['t']<=t(p['merged_at']))]
         if gos and p.get('merged_at'): go2m.append(hrs(gos[-1]['t'],t(p['merged_at'])))
     openp=[p for p in P if p['state']=='open']
-    out['prs']={'created':len(prs),'merged':len(merged),'closed_unmerged':sum(1 for p in prs if p['state']=='closed' and not p.get('merged_at')),
-        'open_to_merge_h_p50':q(o2m,.5),'open_to_merge_h_p90':q(o2m,.9),
+    out['prs']={'created_in_window':len(prs),'merged_in_window':len(merged_all),'created_and_merged_in_window':len(merged),
+        'created_still_open_at_cut':len(censored),
+        'closed_unmerged':sum(1 for p in prs if p['state']=='closed' and not p.get('merged_at')),
+        'open_to_merge_h_p50_all_merged':q(o2m,.5),'open_to_merge_h_p90_all_merged':q(o2m,.9),
         'with_verdict_comment':len(first_v),'open_to_first_verdict_h_p50':q(first_v,.5),'open_to_first_verdict_h_p90':q(first_v,.9),
         'last_go_to_merge_h_p50':q(go2m,.5),'last_go_to_merge_h_p90':q(go2m,.9),
         'nonGO_verdicts_per_pr_mean':round(statistics.mean(nogo_rounds),2) if nogo_rounds else None,
