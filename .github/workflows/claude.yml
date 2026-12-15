@@ -6,7 +6,7 @@ name: Claude
 #           countable as the other family; anything else (shared account, unlinked author, mixed) ->
 #           reviewed but NOT countable as a constitution-18 other-family review.
 # mention - text starting with "@claude" from a user with write access. A gate decides the mode:
-#           write only on an issue labelled claude-write with no open PR or claude/issue-N- branch,
+#           write only on an issue labelled claude-write with no open PR, branch or claim for it,
 #           re-checked live inside the serialized region before writing; every PR
 #           trigger and everything else gets a read-only reply that runs on the job token without
 #           contents write, so it cannot push to any branch. Tasks on one item queue in order.
@@ -47,20 +47,32 @@ jobs:
           PR: ${{ github.event.pull_request.number }}
           OPENER: ${{ github.event.pull_request.user.login }}
           PUSHER: ${{ github.event.action == 'synchronize' && github.event.sender.login || '' }}
+          EXPECTED: ${{ github.event.pull_request.commits }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
-          logins=$( { gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --paginate \
-                        --jq '.[] | (.author.login // "?"), (.committer.login // "?")'
-                      printf '%s\n' "$OPENER" "$PUSHER"; } | grep -v -x -e '' -e 'web-flow' | sort -u )
-          a=0; o=0; u=0
-          for l in $logins; do
-            case "$l" in
-              'claude[bot]') a=1 ;;
-              'chatgpt-codex-connector[bot]') o=1 ;;
-              *) u=1 ;;
-            esac
-          done
-          if [ "$u" = 1 ]; then fam=UNKNOWN; elif [ "$a" = 1 ] && [ "$o" = 1 ]; then fam=MIXED
-          elif [ "$a" = 1 ]; then fam=ANTHROPIC; else fam=OPENAI; fi
+          # Commit evidence must be complete before anyone is classified: the query succeeds, is
+          # non-empty, has as many commits as the event reports and ends at the event head. A failed,
+          # empty, short or wrong-head result is UNKNOWN; the opener or pusher never fills the gap.
+          rows=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" --paginate \
+                   --jq '.[] | [.sha, (.author.login // "?"), (.committer.login // "?")] | @tsv') || rows=""
+          n=$(printf '%s' "$rows" | grep -c . || true)
+          last=$(printf '%s\n' "$rows" | tail -n 1 | cut -f1)
+          if [ -z "$rows" ] || [ "$n" != "$EXPECTED" ] || [ "$last" != "$HEAD_SHA" ]; then
+            fam=UNKNOWN
+          else
+            logins=$( { printf '%s\n' "$rows" | cut -f2,3 | tr '\t' '\n'; printf '%s\n' "$OPENER" "$PUSHER"; } \
+                      | grep -v -x -e '' -e 'web-flow' | sort -u )
+            a=0; o=0; u=0
+            for l in $logins; do
+              case "$l" in
+                'claude[bot]') a=1 ;;
+                'chatgpt-codex-connector[bot]') o=1 ;;
+                *) u=1 ;;
+              esac
+            done
+            if [ "$u" = 1 ]; then fam=UNKNOWN; elif [ "$a" = 1 ] && [ "$o" = 1 ]; then fam=MIXED
+            elif [ "$a" = 1 ]; then fam=ANTHROPIC; else fam=OPENAI; fi
+          fi
           [ "$fam" = OPENAI ] && countable=是 || countable=否
           [ "$fam" = ANTHROPIC ] && echo "skip=true" >> "$GITHUB_OUTPUT"
           { echo "family=$fam"; echo "countable=$countable"; } >> "$GITHUB_OUTPUT"
@@ -119,8 +131,12 @@ jobs:
           if [ "$ON_PR" = false ] && [ "$ASSIGNED" = true ]; then
             prs=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 500 --json body \
                     --jq "[.[] | select((.body // \"\") | test(\"#${N}([^0-9]|$)\"))] | length") || prs=error
-            refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/claude/issue-${N}-" --jq 'length') || refs=error
-            if [ "$prs" = 0 ] && [ "$refs" = 0 ]; then mode=write; fi
+            branches=$(gh api "repos/$GITHUB_REPOSITORY/branches" --paginate --jq '.[].name') && \
+              refs=$(printf '%s\n' "$branches" | grep -E -c "^[^/]+/([A-Za-z0-9]+-)*${N}-" || true) || refs=error
+            claim_ids=$(gh api "repos/$GITHUB_REPOSITORY/issues/$N/comments" --paginate \
+                          --jq '.[] | select(.body | test("认领")) | .id') && \
+              claims=$(printf '%s' "$claim_ids" | grep -c . || true) || claims=error
+            if [ "$prs" = 0 ] && [ "$refs" = 0 ] && [ "$claims" = 0 ]; then mode=write; fi
           fi
           echo "mode=$mode" >> "$GITHUB_OUTPUT"
 
@@ -165,8 +181,9 @@ jobs:
       actions: read
     steps:
       # The gate ran before this job waited in the queue. Re-read the live state here, inside the
-      # serialized region: write only if the issue is still labelled claude-write and no open PR or
-      # claude/issue-N- branch exists; anything else, including an API error, hands back read-only.
+      # serialized region: write only if the issue is still labelled claude-write, no open PR references
+      # it, no branch of any family is named for it (<family>/<seat>-N-<slug>, claude/issue-N-) and no
+      # comment on it claims it. Anything else, including an API error, hands back read-only.
       - name: Re-check assignment and writers in flight
         id: recheck
         env:
@@ -176,10 +193,14 @@ jobs:
           label=$(gh api "repos/$GITHUB_REPOSITORY/issues/$N" --jq 'any(.labels[]; .name == "claude-write")') || label=error
           prs=$(gh pr list --repo "$GITHUB_REPOSITORY" --state open --limit 500 --json body \
                   --jq "[.[] | select((.body // \"\") | test(\"#${N}([^0-9]|$)\"))] | length") || prs=error
-          refs=$(gh api "repos/$GITHUB_REPOSITORY/git/matching-refs/heads/claude/issue-${N}-" --jq 'length') || refs=error
+          branches=$(gh api "repos/$GITHUB_REPOSITORY/branches" --paginate --jq '.[].name') && \
+            refs=$(printf '%s\n' "$branches" | grep -E -c "^[^/]+/([A-Za-z0-9]+-)*${N}-" || true) || refs=error
+          claim_ids=$(gh api "repos/$GITHUB_REPOSITORY/issues/$N/comments" --paginate \
+                        --jq '.[] | select(.body | test("认领")) | .id') && \
+            claims=$(printf '%s' "$claim_ids" | grep -c . || true) || claims=error
           ok=false
-          if [ "$label" = true ] && [ "$prs" = 0 ] && [ "$refs" = 0 ]; then ok=true; fi
-          echo "label=$label prs=$prs refs=$refs ok=$ok"
+          if [ "$label" = true ] && [ "$prs" = 0 ] && [ "$refs" = 0 ] && [ "$claims" = 0 ]; then ok=true; fi
+          echo "label=$label prs=$prs refs=$refs claims=$claims ok=$ok"
           echo "ok=$ok" >> "$GITHUB_OUTPUT"
       - name: Hand back read-only
         if: steps.recheck.outputs.ok != 'true'
