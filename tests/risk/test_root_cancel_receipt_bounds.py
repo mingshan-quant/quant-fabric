@@ -11,13 +11,22 @@ key, network or order.
 """
 from datetime import timedelta
 import json
+from pathlib import Path
 import sqlite3
+import sys
 
-import test_r40_cancel_terminal as base
-import test_r40_model_delete_terminal as model_base
-from executor.account_gate_v1 import utc
-from executor.account_native_client import OFFICIAL_FT10_ENGINE, h
-from producer.contract_v1 import ContractError
+# The shared fixtures sit in the view's top tests folder; put it and the view
+# root on the path so this file also collects when it runs alone.
+ROOT = next(p for p in Path(__file__).resolve().parents if (p / 'executor').is_dir())
+for path in (ROOT, ROOT / 'tests'):
+    if str(path) not in sys.path:
+        sys.path.insert(0, str(path))
+
+import test_r40_cancel_terminal as base  # noqa: E402
+import test_r40_model_delete_terminal as model_base  # noqa: E402
+from executor.account_gate_v1 import utc  # noqa: E402
+from executor.account_native_client import OFFICIAL_FT10_ENGINE, h  # noqa: E402
+from producer.contract_v1 import ContractError  # noqa: E402
 
 
 def at(value):
@@ -79,6 +88,7 @@ class RootCancelReceipt(base.Cancel):
         cases = {
             'schema two': dict(schema_version=2),
             'schema as text': dict(schema_version='1'),
+            'schema as true': dict(schema_version=True),
             'schema zero': dict(schema_version=0),
             'other source': dict(source='ORIGINAL_TEST_CANCEL'),
         }
