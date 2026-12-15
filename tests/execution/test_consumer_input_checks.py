@@ -69,6 +69,13 @@ class Parameters(unittest.TestCase):
         refused(self, lambda: self.mode({**good, 'params': {'buy': 1}}), 'params_space_object_required')
         refused(self, lambda: C.parameter_mode(b'{"a":1,"a":2}', 'Strat'), 'duplicate_data_key')
 
+    def test_any_param_id_goes_to_the_source_frozen_check(self):
+        # A partial flat dict that names a param_id is never read as an official sidecar.
+        refused(self, lambda: C.parameter_mode(b'{"param_id":"x"}', 'Strat', b''),
+                'source_frozen_params_exact_fields_required')
+        refused(self, lambda: C.parameter_mode(b'{"param_id":"x","strategy_name":"Strat","params":{}}', 'Strat', b''),
+                'source_frozen_params_exact_fields_required')
+
 
 class Config(unittest.TestCase):
     def test_modes_and_dynamic_policy(self):
@@ -154,6 +161,7 @@ class OrderBinding(unittest.TestCase):
             with self.subTest(name):
                 refused(self, lambda: self.bind(**change), 'order_binding_fields')
         self.assertEqual(self.bind(order_id='x' * 255)['order_id'], 'x' * 255)
+        self.assertEqual(self.bind(order_id='x')['order_id'], 'x')
         with self.assertRaises(ContractError):
             self.bind(order_at='yesterday')
         with self.assertRaises(ContractError):
