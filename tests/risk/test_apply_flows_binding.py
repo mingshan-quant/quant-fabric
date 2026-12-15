@@ -19,7 +19,7 @@ ROOT = next(p for p in Path(__file__).resolve().parents if (p / 'executor').is_d
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from executor.account_gate_v1 import FLOW_RECENT_MS, FLOW_SETTLE_MS, AccountGate, GateError, stamp  # noqa: E402
+from executor.account_gate_v1 import FLOW_SETTLE_MS, AccountGate, GateError, stamp  # noqa: E402
 from executor.position_policy import LEGACY_POLICY, dynamic_policy  # noqa: E402
 
 T0 = datetime(2026, 12, 7, 8, tzinfo=timezone.utc)
@@ -103,13 +103,13 @@ class ApplyFlows(unittest.TestCase):
     def test_a_transfer_exactly_one_minute_after_its_anchor_is_bound(self):
         self.observe('1000', when=at(0))
         self.observe('1000', when=at(60))
-        self.gate.apply_external_flows([flow(2, ms(at(60)) + FLOW_RECENT_MS, '100')], through_ms=ms(at(175)), equity='1050')
+        self.gate.apply_external_flows([flow(2, ms(at(60)) + 60_000, '100')], through_ms=ms(at(175)), equity='1050')
         self.assertIsNone(self.unbound_peak())
 
     def test_a_transfer_just_over_one_minute_after_its_anchor_is_unbound(self):
         self.observe('1000', when=at(0))
         self.observe('1000', when=at(60))
-        self.gate.apply_external_flows([flow(3, ms(at(60)) + FLOW_RECENT_MS + 1, '100')], through_ms=ms(at(175)), equity='1050')
+        self.gate.apply_external_flows([flow(3, ms(at(60)) + 60_001, '100')], through_ms=ms(at(175)), equity='1050')
         self.assertEqual(self.unbound_peak(), Decimal('1105.26'))
 
     def test_a_gap_transfer_at_the_anchor_read_time_keeps_the_batch_bound(self):
