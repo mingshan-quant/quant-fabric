@@ -146,7 +146,7 @@ class Wallet(unittest.TestCase):
                 self.refused('scope')
 
     def test_both_records_keep_the_120_second_signal_ttl(self):
-        for current, old in ((60, 120), (120, 60), (121, 121), (120, '120')):
+        for current, old in ((60, 120), (120, 60), (121, 121), (120, '120'), ('120', 120), (120.5, 120)):
             with self.subTest(current=current, old=old):
                 self.setUp()
                 self.record['account_gate_scope']['signal_ttl_seconds'] = current
