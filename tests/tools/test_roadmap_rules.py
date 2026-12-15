@@ -24,6 +24,14 @@ class RoadmapRulesTest(unittest.TestCase):
         self.assertIn("钱路差额按宪法 18", TEXT)
         self.assertIn("任何阶段不进入实盘恢复或研究续供的关键路径", TEXT)
 
+    def test_stage_b_moves_money_path_last(self):
+        # docs/DIRECTORY_MAP.md keeps "money path last" for stage B; constitution 18 gates review, not order.
+        row = next(line for line in TEXT.splitlines() if line.startswith("| 6 |"))
+        stage_b = row[row.index("阶段 B"):]
+        stage_b = stage_b[:stage_b.index("；")]
+        self.assertIn("钱路最后迁", stage_b)
+        self.assertNotRegex(stage_b, r"钱路[^，；。]*(最先|优先|首先|先行)迁")
+
     def test_drill_acceptance_keeps_identity_unknown_and_receipts(self):
         self.assertIn("保留原身份、未知状态与回执，且只产生一份终态", TEXT)
 
