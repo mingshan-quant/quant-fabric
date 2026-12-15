@@ -46,6 +46,7 @@ class RuleDecisionCase(unittest.TestCase):
             self.revision['validation_weights'] = dict(method=N.NET_VALIDATION_ENVELOPE)
         self.rules = [rule(A), rule(B)]
         self.valid_until = at(55)
+        self.boundary = stamp(BOUNDARY)
         previous = dict(schema_version=1, run_id=RUN, writer_package_sha256=WRITER, revision=1,
                         revision_sha256='4' * 64, boundary=at(-60), decision_sha256='5' * 64,
                         contributions={A: {PAIR: '1'}}, entry_boundaries={A: {PAIR: at(-120)}},
@@ -53,9 +54,10 @@ class RuleDecisionCase(unittest.TestCase):
         self.previous = dict(previous, targets_sha256=digest(previous))
 
     def decision(self):
-        body = dict(schema_version=1, run_id=RUN, writer_package_sha256=WRITER, revision=2,
+        body = dict(schema_version=1, run_id=RUN, writer_package_sha256=WRITER, revision=self.revision['revision'],
                     revision_sha256=digest(self.revision), boundary=stamp(BOUNDARY),
                     valid_until=self.valid_until, rules=self.rules)
+        body['boundary'] = self.boundary
         return dict(body, decision_sha256=digest(body))
 
     def apply(self, sizes=None, **kwargs):
@@ -181,6 +183,40 @@ class DecisionMembers(RuleDecisionCase):
         self.assertRefused('live_net_rule_members_changed', sizes={'9' * 64: {}})
         self.assertEqual(self.apply(sizes={A: {}, B: {}})['sizes'], {A: {}, B: {}})
 
+
+class DecisionBindingEdges(RuleDecisionCase):
+    envelope = False
+
+    def test_revision_number_starts_at_one(self):
+        self.revision['revision'] = 0
+        self.assertRefused('live_net_rule_decision_unbound', sizes={}, previous=None)
+        self.revision['revision'] = 1
+        self.assertEqual(self.apply(sizes={}, previous=None)['revision'], 1)
+
+    def test_decision_binds_from_its_boundary_and_staging_time_until_it_ends(self):
+        self.revision['staged_at'] = self.boundary = stamp(NOW)
+        self.assertEqual(self.apply(sizes={})['boundary'], stamp(NOW))
+        self.valid_until = stamp(NOW)
+        self.assertRefused('live_net_rule_decision_unbound', sizes={})
+
+    def test_member_is_active_from_its_source_time(self):
+        self.revision['rules'][1]['source_at'] = stamp(NOW)
+        self.assertEqual(self.apply(sizes={B: {}})['sizes'], {B: {}})
+        self.revision['rules'][1]['source_at'] = at(1)
+        self.rules = [rule(A)]
+        self.assertNotIn(B, self.apply(sizes={})['contributions'])
+
+    def test_member_expiring_now_is_expired(self):
+        previous = {k: v for k, v in self.previous.items() if k != 'targets_sha256'}
+        previous['contributions'] = {A: {PAIR: '1'}, B: {PAIR: '2'}}
+        previous['entry_boundaries'] = {A: {PAIR: at(-120)}, B: {PAIR: at(-120)}}
+        self.previous = dict(previous, targets_sha256=digest(previous))
+        self.revision['rules'][1]['expires_at'] = stamp(NOW)
+        self.rules = [rule(A)]
+        body = self.apply(sizes={})
+        self.assertEqual(body['contributions'][B], {PAIR: '2'})
+        self.assertEqual(body['entry_expired_targets'], {PAIR: '2'})
+        self.assertEqual(body['expiry_inputs'][PAIR]['expired_packages'], [B])
 
 if __name__ == '__main__':
     unittest.main()
