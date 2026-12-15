@@ -240,6 +240,22 @@ class Journal(unittest.TestCase):
         self.now = SLOT + timedelta(seconds=self.config['entry_window_s'] - 1)
         self.assertEqual(self.dispatch(journal)['state'], 'DISPATCHED')
 
+    def test_slot_and_valid_window_each_bound_the_entry(self):
+        # Each case meets one lower bound and misses only the other, with the
+        # cycle of its own business day, so neither bound stands in for the other.
+        cases = {
+            'inside the window, a second before that day\'s slot':
+                (SLOT + timedelta(days=1, seconds=-1), '2026-11-10'),
+            'the day\'s slot reached, before the window opens':
+                (SLOT - timedelta(days=1) + timedelta(seconds=4), '2026-11-08'),
+        }
+        for name, (now, day) in cases.items():
+            with self.subTest(name):
+                journal = self.journal()
+                self.now = now
+                self.refused('native_daily_entry_disabled_or_window_closed',
+                             lambda: self.dispatch(journal, request='qf-entry-' + day[-2:], cycle_id=self.cycle(day)))
+
     def test_entry_cycle_is_the_business_day_s_first(self):
         journal = self.journal()
         for name, cycle in {
