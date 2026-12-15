@@ -166,5 +166,78 @@ class Dispatch(Fixture):
         self.assertIsNone(actual.kwargs['sub_trade_amt'])
 
 
+
+class LimitRecheck(Fixture):
+    """The Worker's recheck of a limit lot and of the protection of a new position."""
+
+    def setUp(self):
+        super().setUp()
+        from unittest.mock import patch
+        self.lot = Mock(side_effect=lambda exchange, pair, delta, **kw: dict(state='READY', amount='0.008'))
+        patcher = patch('executor.position_policy.live_net_order_quantity', self.lot)
+        patcher.start()
+        self.addCleanup(patcher.stop)
+        self.rounding = []
+
+        def precision(pair, value, rounding_mode):
+            self.rounding.append(rounding_mode)
+            return round(value, 2)
+        self.bot = SimpleNamespace(exchange=SimpleNamespace(price_to_precision=precision),
+                                   strategy=SimpleNamespace(stoploss=-0.1), config={'liquidation_buffer': 0})
+
+    def plan(self, **changes):
+        return dict(dict(pair=PAIR, action='OPEN', side='buy', position_quantity='0', target_quantity='0.008',
+                         in_flight_quantity='0', rate='1000', leverage='2', amount='0.008'), **changes)
+
+    def protection(self, **changes):
+        return dict(dict(stoploss='-0.1', stop_price='900', maintenance_upper='1'), **changes)
+
+    def verify(self, plan, position=None):
+        from executor.account_native_ordinary import verify_target_limit
+        verify_target_limit(self.bot, plan, position)
+
+    def test_lot_must_be_ready_and_equal(self):
+        self.verify(self.plan())
+        for lot in (dict(state='BELOW_MINIMUM', amount='0.008'), dict(state='READY', amount='0.007')):
+            self.lot.side_effect = lambda *a, lot=lot, **kw: lot
+            with self.subTest(lot=lot), self.assertRaisesRegex(ValueError, 'live_target_limit_native_lot_changed'):
+                self.verify(self.plan())
+
+    def test_initial_minimum_only_from_an_explicit_true(self):
+        for position, expected in ((None, False), ({}, False), ({'live_initial_minimum': 1}, False),
+                                   ({'live_initial_minimum': True}, True)):
+            self.verify(self.plan(), position)
+            with self.subTest(position=position):
+                self.assertIs(self.lot.call_args.kwargs['initial_minimum'], expected)
+        delta = self.lot.call_args.args[2]
+        self.assertEqual(delta['residual_quantity'], '0.008')
+        self.assertEqual(self.lot.call_args.kwargs['ordertype'], 'limit')
+
+    def test_new_position_keeps_its_published_stop_and_no_liquidation_buffer(self):
+        from freqtrade.exchange.exchange_utils import ROUND_DOWN, ROUND_UP
+        self.verify(self.plan(), self.protection())
+        self.verify(self.plan(side='sell'), self.protection(stop_price='1100'))
+        self.assertEqual(self.rounding, [ROUND_UP, ROUND_DOWN])
+        for protection, config in ((self.protection(stoploss='-0.2'), None),
+                                   (self.protection(stop_price='901'), None),
+                                   (self.protection(stop_price='1100'), None),
+                                   (self.protection(), {'liquidation_buffer': 0.05}),
+                                   (self.protection(), {})):
+            self.bot.config = config if config is not None else {'liquidation_buffer': 0}
+            with self.subTest(protection=protection, config=config), \
+                    self.assertRaisesRegex(ValueError, 'live_target_native_open_protection_changed'):
+                self.verify(self.plan(), protection)
+        with self.assertRaisesRegex(ValueError, 'live_target_native_open_protection_changed'):
+            self.verify(self.plan(side='sell'), self.protection())
+
+    def test_protection_is_rechecked_only_for_a_new_published_position(self):
+        self.bot.config = {}
+        wrong = self.protection(stop_price='1')
+        self.verify(self.plan(action='ADD'), wrong)
+        self.verify(self.plan(), {k: v for k, v in wrong.items() if k != 'maintenance_upper'})
+        self.verify(self.plan(), None)
+        self.assertEqual(self.rounding, [])
+
+
 if __name__ == '__main__':
     unittest.main()
