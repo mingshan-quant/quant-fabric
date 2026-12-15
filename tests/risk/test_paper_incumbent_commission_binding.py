@@ -12,6 +12,7 @@ from pathlib import Path
 import sys
 import tempfile
 import unittest
+from unittest.mock import patch
 
 ROOT = next(p for p in Path(__file__).resolve().parents if (p / 'executor').is_dir())
 if str(ROOT) not in sys.path:
@@ -92,11 +93,16 @@ class PaperIncumbent(unittest.TestCase):
         cases = {'not_dict': [good], 'extra': dict(good, extra=1), 'missing': {'policy': good['policy']},
                  'short_pin': dict(good, venue_sha256='a' * 63), 'upper_pin': dict(good, venue_sha256='A' * 64)}
         for name, descriptor in cases.items():
-            with self.subTest(name=name):
+            # A malformed descriptor is refused before the venue file is read.
+            with self.subTest(name=name), patch.object(L, 'read_fixed_bytes', wraps=L.read_fixed_bytes) as read:
                 self.refused('paper_incumbent_commission_reader_pin', descriptor=descriptor)
+                read.assert_not_called()
 
     def test_venue_bytes_must_match_pin(self):
-        self.refused('paper_incumbent_commission_reader_pin', descriptor=dict(self.descriptor, venue_sha256='0' * 64))
+        with patch.object(L, 'read_fixed_bytes', wraps=L.read_fixed_bytes) as read:
+            self.refused('paper_incumbent_commission_reader_pin',
+                         descriptor=dict(self.descriptor, venue_sha256='0' * 64))
+        read.assert_called_once()
 
     def test_scope_must_match_primary(self):
         paper = self.descriptor['policy']
@@ -105,8 +111,9 @@ class PaperIncumbent(unittest.TestCase):
                  'same_reader': dict(paper, reader_source_commit='a' * 40),
                  'extra_pair': policy('c' * 40, ['ETH/USDT:USDT', 'SOL/USDT:USDT'])}
         for name, value in cases.items():
-            with self.subTest(name=name):
+            with self.subTest(name=name), patch.object(L, 'read_fixed_bytes', wraps=L.read_fixed_bytes) as read:
                 self.refused('paper_incumbent_commission_reader_scope', descriptor=dict(self.descriptor, policy=value))
+                read.assert_not_called()
 
     def test_same_pair_set_as_primary_is_accepted(self):
         descriptor = dict(self.descriptor, policy=policy('c' * 40, list(reversed(PAIRS))))
