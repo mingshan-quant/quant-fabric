@@ -15,12 +15,14 @@ class RoadmapRulesTest(unittest.TestCase):
         self.assertIn("新来源经演练接替", TEXT)
         self.assertIn("只产生一份终态", TEXT)
 
-    def test_layout_moves_wait_for_acceptance(self):
-        self.assertIn("过审前不搬任何文件", TEXT)
-        # independent audit ruling: one read-back slice at a time, money path last, off the live-restore path
-        self.assertIn("每次只迁一个切片", TEXT)
-        self.assertIn("钱路最后迁", TEXT)
-        self.assertIn("不得进入实盘恢复的关键路径", TEXT)
+    def test_layout_moves_need_reviewed_equivalence(self):
+        # #1220 stage A replaced slice-by-slice review: a reviewed map, script and
+        # equivalence proof allow a batch move; money-path deltas keep constitution 18;
+        # no stage may sit on the live-restore or research-supply critical path.
+        self.assertIn("映射、脚本和等价证明审过即可批量搬", TEXT)
+        self.assertIn("逐 mode/type/blob 等价", TEXT)
+        self.assertIn("钱路差额按宪法 18", TEXT)
+        self.assertIn("任何阶段不进入实盘恢复或研究续供的关键路径", TEXT)
 
     def test_drill_acceptance_keeps_identity_unknown_and_receipts(self):
         self.assertIn("保留原身份、未知状态与回执，且只产生一份终态", TEXT)
