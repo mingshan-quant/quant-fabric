@@ -154,6 +154,10 @@ class Paper(unittest.TestCase):
         binding = self.binding('2026.10')
         binding['account_gate_scope'].update(legacy_run_ids=['paper-' + 'f' * 32], terminal_model_delete_v2=True)
         self.assertIs(client.native_paper_engine(binding), client.MINI_TEST_FT10_ENGINE)
+        other = 'paper-' + 'f' * 32
+        binding = self.binding('2026.10', run_id=other)
+        binding['account_gate_scope']['run_id'] = other
+        self.assertIs(client.native_paper_engine(binding), client.MINI_TEST_FT10_ENGINE)
 
     def test_a_later_run_needs_the_derived_id_no_legacy_ids_and_no_model_delete(self):
         old = 'paper-' + PACKAGE[:32]
