@@ -224,6 +224,8 @@ class SettleReceipts(fixture.LiveTargetAddGate):
             'quantity written another way': dict(good, executed_quantity='0.0'),
             'one fill': dict(good, fill_count=1),
             'fill count as text': dict(good, fill_count='0'),
+            'fill count as false': dict(good, fill_count=False),
+            'trade id as true': dict(good, trade_id=True),
             'source not a digest': dict(good, source_sha256='x'),
             'venue receipt not a digest': dict(good, venue_receipt_sha256='x'),
             'native snapshot not a digest': dict(good, native_snapshot_sha256='x'),
@@ -273,6 +275,16 @@ class SettleReceipts(fixture.LiveTargetAddGate):
                 self.refused('zero_fill_add_original_order_trade_changed', self.zero, self.zp())
         self.rewrite('qf-add', body=self.add)
         self.assertEqual(self.zero()['state'], 'SETTLED')
+
+    def test_zero_fill_add_needs_a_held_quantity_even_on_the_sell_side(self):
+        # A short-side ADD with zero held quantity passes the side check
+        # ('sell' for a quantity that is not above zero); only the non-zero
+        # check refuses it.
+        self.target_change(side='sell')
+        self.refused('zero_fill_add_original_order_trade_changed', self.zero, self.zp(held_quantity='0'))
+        self.refused('zero_fill_add_original_order_trade_changed', self.zero, self.zp(held_quantity='-0'))
+        self.assertEqual(self.row('qf-add')['state'], 'SUBMITTING')
+        self.assertEqual(self.zero(self.zp(held_quantity='-0.007'))['state'], 'SETTLED')
 
     def test_zero_fill_add_side_follows_the_held_quantity(self):
         self.refused('zero_fill_add_original_order_trade_changed', self.zero, self.zp(held_quantity='0'))
