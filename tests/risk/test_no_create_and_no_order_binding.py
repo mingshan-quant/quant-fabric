@@ -295,6 +295,17 @@ class NoCreateAndNoOrder(fixture.LiveTargetAddGate):
         self.now -= timedelta(seconds=1)
         self.assertEqual(self.venue(self.no_order(True, observed_at=stamp(self.now)))['state'], 'NO_CREATE')
 
+    def test_held_add_observation_from_the_future_is_refused(self):
+        # The query proof stays current; only the account observation is one
+        # second ahead of the clock, so only the observation age check refuses.
+        self.reobserve()
+        self.now -= timedelta(seconds=1)
+        self.refused('held_add_no_order_current_exposure_required', self.venue,
+                     self.no_order(True, observed_at=stamp(self.now)))
+        self.assertEqual(self.row('qf-add')['state'], 'SUBMITTING')
+        self.now += timedelta(seconds=1)
+        self.assertEqual(self.venue(self.no_order(True, observed_at=stamp(self.now)))['state'], 'NO_CREATE')
+
     # --- the live switch --------------------------------------------------
 
     def test_live_switch_takes_only_a_boolean_on_a_live_gate(self):
@@ -302,8 +313,12 @@ class NoCreateAndNoOrder(fixture.LiveTargetAddGate):
         for value in (1, 'true', None):
             with self.subTest(value=value):
                 self.refused('live_switch_scope', self.gate.set_live_enabled, value)
+        self.gate.set_live_enabled(True)
+        self.assertIs(self.gate.snapshot()['live_enabled'], True)
         self.gate.set_live_enabled(False)
-        self.assertFalse(self.gate.snapshot()['live_enabled'])
+        self.assertIs(self.gate.snapshot()['live_enabled'], False)
+        self.gate.set_live_enabled(True)
+        self.assertIs(self.gate.snapshot()['live_enabled'], True)
 
 
 if __name__ == '__main__':
