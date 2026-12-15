@@ -1,7 +1,8 @@
 """Root reads the worker's journal and the collected snapshot before booking.
 
 NativeAccountRoot.reconcile refuses to book an ordinary entry when the
-worker's journal lacks its tables, the worker's request no longer equals
+worker's journal lacks its tables (and reads it even when only those two
+are left), the worker's request no longer equals
 Root's intent, two entry bindings share one signal, the worker and the
 signal binding name different orders, two orders carry the entry's id on
 its pair, or two trades carry the entry order's trade id.  Each case starts
@@ -80,15 +81,22 @@ class RootWorkerJournal(base.OrdinaryBridge):
         self.poll_edited()
         self.assertEqual(self.roots()[0], ('ORDER_KNOWN', self.oid))
 
+    def keep_two(self):
+        for table in ('signals', 'account_native_cancel_terminal'):
+            self.journal(f'DROP TABLE {table}')
+        self.assertEqual(
+            {r[0] for r in self.journal("SELECT name FROM sqlite_schema WHERE type='table'")},
+            {'account_native_requests', 'order_bindings'})
+
     def test_journal_with_only_the_two_worker_tables_is_read(self):
-        def keep_two():
-            for table in ('signals', 'account_native_cancel_terminal'):
-                self.journal(f'DROP TABLE {table}')
-            self.assertEqual(
-                {r[0] for r in self.journal("SELECT name FROM sqlite_schema WHERE type='table'")},
-                {'account_native_requests', 'order_bindings'})
-        self.poll_edited(after_collect=keep_two)
+        self.poll_edited(after_collect=self.keep_two)
         self.assertEqual(self.roots()[0], ('ORDER_KNOWN', self.oid))
+
+    def test_journal_with_only_the_two_worker_tables_is_still_checked(self):
+        # With exactly the two tables Root still reads the worker's order:
+        # a changed order id under the same signal binding is refused.
+        self.journal("UPDATE account_native_requests SET order_id='dry_run_worker_other'")
+        self.refused('account_ordinary_return_UUID_conflict', after_collect=self.keep_two)
 
     def test_entry_order_missing_from_the_snapshot_makes_the_entry_unknown(self):
         def edit(snapshot):
