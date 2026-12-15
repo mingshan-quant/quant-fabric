@@ -137,6 +137,13 @@ class ReturnedUnknownTest(WorkerLedger):
                          ('UNKNOWN', 'ORIGINAL_ORDER_UNKNOWN_NO_RESUBMIT'))
         self.assertEqual(self.row('qf-2')['phase'], 'ORDER_RETURNED')
 
+    def test_unknown_leaves_another_attempted_create_alone(self):
+        self.put('qf-1')
+        self.put('qf-2')
+        self.worker.unknown('qf-1')
+        self.assertEqual(self.row('qf-1')['phase'], 'UNKNOWN')
+        self.assertEqual((self.row('qf-2')['phase'], self.row('qf-2')['reason']), ('CREATE_ATTEMPTED', 'FIXTURE'))
+
     def test_no_order_is_a_live_only_record(self):
         self.put()
         self.refused('live_no_order_scope', self.worker.rejected, 'qf-1')
@@ -351,6 +358,10 @@ class CancelReturnTest(WorkerLedger):
         self.assertTrue(self.cancel(before, after))
         self.assertEqual(active['cancel'], {'before': before, 'after': after})
         self.assertIsNot(active['cancel']['before'], before)
+        self.assertIsNot(active['cancel']['after'], after)
+        before['status'] = after['status'] = 'changed later'
+        self.assertEqual(active['cancel']['before']['status'], 'open')
+        self.assertEqual(active['cancel']['after']['status'], 'canceled')
 
     def test_model_delete_context_ignores_another_order_or_pair(self):
         self.put(phase='ORDER_RETURNED', order_id=self.ORDER)
