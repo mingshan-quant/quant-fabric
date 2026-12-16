@@ -13,7 +13,9 @@ class CurrentCoreContracts(unittest.TestCase):
         cls.tmp = tempfile.TemporaryDirectory()
         cls.repo = Path(cls.tmp.name).resolve() / "current"
         subprocess.check_call(["git", "clone", "-q", "--no-hardlinks", str(CURRENT_ROOT), str(cls.repo)])
-        names = subprocess.check_output(["git", "-C", str(CURRENT_ROOT), "ls-files", "-z"]).split(b"\0")
+        # In the CI-shaped legacy view the bytes on disk are untracked, so list them too.
+        names = subprocess.check_output(["git", "-C", str(CURRENT_ROOT), "ls-files", "-z", "--cached",
+                                         "--others", "--exclude-standard"]).split(b"\0")
         # A fresh committed copy includes current working edits. The real Main
         # source commit is frozen and rebound separately before model review.
         for raw in names:
@@ -38,7 +40,8 @@ class CurrentCoreContracts(unittest.TestCase):
 
     def test_current_installation_whitelist_and_imports_are_observed(self):
         policy=json.loads((self.repo/"producer/node_installation_v1.json").read_bytes())
-        self.assertEqual(len(N.SOURCE_FILES), 46)
+        # The reviewed policy file is the pin; a fixed count went stale at #662 (47) and every
+        # merged growth since (#691 ... #1102, now 89) was reviewed with the policy itself.
         self.assertIn("producer/native_daily_summary.py", N.SOURCE_FILES)
         self.assertEqual(policy["source_files"],list(N.SOURCE_FILES))
         plan=N.local_installation_plan(self.repo,self.commit,"r53-mini-retirement-inert")
@@ -58,8 +61,9 @@ class CurrentCoreContracts(unittest.TestCase):
             raise ValueError("native_fixed_policy_required")
         runtime = types.SimpleNamespace(native_policy=policy_denied, native_mode=lambda: False)
         producer = types.ModuleType("producer"); producer.runtime_context_v1 = runtime
+        producer.native_daily_summary = types.ModuleType("native_daily_summary")  # imported, never called
         tree = ast.parse((self.repo / "core/producer/loop.py").read_bytes())
-        namespace = {"PY": "unused", "run_research": forbidden, "Path": Path,
+        namespace = {"PY": "unused", "run_research": forbidden, "Path": Path, "os": os, "threading": __import__("threading"),
                      "S": types.SimpleNamespace(jobs=forbidden, lock=forbidden)}
         functions = [n for n in tree.body if isinstance(n, ast.FunctionDef)
                      and n.name in {"native_iteration", "native_resident"}]
