@@ -1,0 +1,10 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "module": "qf/research/diagnostics/promotion_score_v1.py",
+  "kind": "fix",
+  "tests": ["tests/unit/research/diagnostics/test_promotion_score_v1.py"],
+  "data": {
+    "method": "Synthetic developmental and forward periods. Compute net profit once per interval. Replay the 20 percent drawdown boundary and the missing recursive diagnostic separately. Validate the complete trial denominator and event-time cutoffs."
+  },
+  "evidence": "The legacy development function accepts a net positive, 32-trade example at exactly 20 percent drawdown and has no recursive evidence argument. These offline controls must reject both boundary equality and a failed recursive report. Research measurements never grant live authority. No performance improvement is claimed."
+}

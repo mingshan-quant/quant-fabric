@@ -25,6 +25,13 @@
  "review_by": "2027-01-10",
  "entries": [
   {
+   "path": "qf/research/diagnostics/promotion_score_v1.py",
+   "goal": "E",
+   "owner": "qf/research",
+   "status": "keep",
+   "why": "离线计算同窗成本后收益、试验数校正和开发窗晋级条件"
+  },
+  {
    "path": "tools/reshape/",
    "goal": "A",
    "owner": "tools",

@@ -6,7 +6,16 @@
 | A · 必检拒合 | PASS | [测试 PR](https://github.com/quant-fabric-labs/quant-fabric/pull/1417) · [layout](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49743148244/job/153236359411) · qf-main[bot] 以当前头调用合入接口，GitHub 返回 HTTP 405，主线保持 c85c5e2ec05b。规则评估 5860980180 记录 3 项必检均失败。关闭 #1417 以保留拒合证据，故意违规的验收样本不进入主线。 |
 | A · 绿色合入 | PASS | [#1415](https://github.com/quant-fabric-labs/quant-fabric/pull/1415) 发布三项检查，[合后 15 项](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49736827875) 无新增失败。[#1416](https://github.com/quant-fabric-labs/quant-fabric/pull/1416) 更新手册和读者，[PR 15 项](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49739239914) 通过，规则评估 5861036318 的三项必检通过。下一批交付分工与入口。 |
 | A · 三席身份 | PASS | [#1418](https://github.com/quant-fabric-labs/quant-fabric/pull/1418) 同一草稿核验 [Main](https://github.com/quant-fabric-labs/quant-fabric/pull/1418#issuecomment-7763145468)、[Claude Code](https://github.com/quant-fabric-labs/quant-fabric/pull/1418#issuecomment-7763161992)、[Codex](https://github.com/quant-fabric-labs/quant-fabric/pull/1418#issuecomment-7763163646) 的独立作者与单仓范围。验收完成，关闭草稿，样本不合入。 |
-| A · 装载与连续运行 | 待验 | [合后复验](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49746083202)。加载链及连续两小时无人工确认分别取证。 |
+| A · 入口复验 | 部分通过 | #1416 [合后 15 项通过](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49746083202)。三席读回的在用入口未命中旧目标。连续两小时无人工确认另验。 |
+| A · 分工与验收入口 | 已合入 | [#1419](https://github.com/quant-fabric-labs/quant-fabric/pull/1419) · [主线 9bfd9d13edba](https://github.com/quant-fabric-labs/quant-fabric/commit/9bfd9d13edba7bc238c4654db909a8f11801b164) · [基线](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49747255754) · [矩阵](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49747255764) · [合后复验](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49752448532)。下一批先验证 B 离线评分，不接执行器。 |
+
+## 原生功能
+
+| 功能 | 选择与证据 |
+|---|---|
+| 主线规则与合入 | 限制更新与必绿分离。只允许 squash。可用自动合并，仍须核实际提交、CI 和适用的独立审查，只有 Main 合入。未使用合并队列，先看组合冲突和排队是否形成瓶颈。 |
+| 清理 | 已开启合并后自动删除头分支，逐个读回是否删除。未合并的旧头只在核对 PR、差额、下游与恢复清单后处理。 |
+| 公开仓扫描 | 保留 GitHub 既有原生保护。免费代码扫描按实际覆盖另验，配置和逐项回执留在本机。 |
 
 ## 2026-12-16 分工与依赖
 
