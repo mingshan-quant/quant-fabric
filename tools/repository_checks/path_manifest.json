@@ -25,6 +25,13 @@
  "review_by": "2027-01-10",
  "entries": [
   {
+   "path": "docs/RESEARCH_CORE.md",
+   "goal": "O1",
+   "owner": "docs",
+   "status": "keep",
+   "why": "共享研究核心的入口和任务边界"
+  },
+  {
    "path": "qf/research/diagnostics/promotion_score_v1.py",
    "goal": "E",
    "owner": "qf/research",
@@ -161,11 +168,11 @@
    "why": "Hub API 服务；部署路径读回后迁"
   },
   {
-   "path": "third_party/",
+   "path": "deploy/freqtrade/",
    "goal": "G1",
    "owner": "third_party",
    "status": "keep",
-   "why": "Freqtrade 依赖与补丁；位置由镜像构建决定，留原处",
+   "why": "四件固定构建输入按原始名称取用。许可保留原文，现装与恢复另核。",
    "baseline": true
   },
   {
@@ -250,16 +257,16 @@
    "path": "producer/",
    "goal": "G1",
    "owner": "qf",
-   "status": "split",
-   "why": "Mini 研究生产者；签包消费者核完后逐模块迁；与 core/producer 按行为等价决定合并",
+   "status": "keep",
+   "why": "保留 producer/ 逻辑安装名和保护范围。源文件按部署映射分布在 qf 下，现装、签包与备份读者另验",
    "baseline": true
   },
   {
    "path": "core/",
    "goal": "G1",
    "owner": "qf",
-   "status": "move:qf/research/",
-   "why": "研究核心；与 producer/ 按行为等价去重后并入 qf/research/",
+   "status": "keep",
+   "why": "保留 core/ 逻辑名与基线保护。薄包、晋级判据和研究导航由部署映射还原，Mini 安装名不变",
    "baseline": true
   },
   {

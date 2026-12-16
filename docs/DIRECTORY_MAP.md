@@ -27,11 +27,11 @@
 | 现有 | 处置 | 理由 | 目标 | 先核什么 |
 | --- | --- | --- | --- | --- |
 | `executor/` | 重塑 | 现役钱路，54 个文件混放执行、风险、读源、报告，多代 `_v1`/`_v2` 并存 | `qf/execution/`；风险闸与仓位（`account_gate_v1.py`、`position_policy.py` 等）进 `qf/risk/`；账本读写进 `qf/ledger/`；研究与 paper 共用的纯身份、执行引擎描述进 `qf/data/contracts/`；被取代的旧版归档 | 钱路，最后迁；Hub 服务定义与签名制品里的路径 |
-| `runtime/hub/` | 重塑 | 交易、数据、研究授权、缓存混在一处 | 按用途拆到 `qf/execution/`、`qf/data/`、`qf/runtime/` | Hub 现役服务与恢复入口 |
+| `runtime/hub/` | 已迁源 | 最后 9 件保留原字节和文件模式，由 `deploy/layout_map.json` 还原原名 | 研究 6 件在 `qf/research/hub/`，用量对账 1 件在 `qf/runtime/ops/`，开发发布和调度 2 件在 `deploy/hub/bin/` | 现装成员名、服务入口与恢复件不变，实际装载与调用方另核 |
 | `runtime/api/` | 保留 | 单一职责的 API 服务 | `qf/runtime/api/` | API 部署与镜像构建 |
-| `producer/` | 合并 | 先比对同名 `contract_v1.py` 和 `engineering_inventory_v1.py` 的行为与调用者 | 签名线协议与 `contract_v1.py` 进 `qf/data/contracts/`；签包控制进 `qf/runtime/`；研究编排与成本报价进 `qf/research/`；策略渲染（`freqai_*strategy*.py`）进 `qf/strategy/` | 研究在途任务、签包消费者与 `producer/node_installation_v1.json` 逐路径白名单；迁 `producer/` 或 `core/` 的切片都要重验 |
+| `producer/` | 已迁源 | 35 份文件保持原字节，按 `deploy/layout_map.json` 还原旧包和研究输入 | 协议与市场检查在 `qf/data/contracts/`，工程客户端及纸面进程在 `qf/runtime/`，研究表达式及档案在 `qf/research/`，策略与相邻装配文件在 `qf/strategy/` | Mini 仍需 `producer/__init__.py` 和 `producer/expression_dynamic_research_v1.py`。旧安装名、发布模板、备份恢复和已装节点的实际读回须另核 |
 | `schemas/` | 已迁源 | 三份 BNB 任务契约按原文件名和字节迁入共享契约目录，旧逻辑路径由 `deploy/layout_map.json` 保留 | schema 在 `qf/data/contracts/`，历史去重种子 `canonical_delivery_seed_20260723.json` 在 `deploy/hub/migrations/` | 仅迁源码。历史补数契约和另两份契约分别保留原有安装位置，三份均已比对 SHA-256。历史去重由 `qf/research/hub/canonical_delivery_registry.py` 另核 |
-| `core/` | 合并 | 先核同名文件的行为与调用者，与 `producer/` 按行为等价去重 | `qf/research/` | Mini 常驻循环的加载路径；`core/runner/research_item.py` 被 `producer/node_runtime_v1.py`、`runtime_context_v1.py` 按路径加载 |
+| `core/` | 已迁源 | 保留原字节和逻辑路径 | 研究导航在 `docs/RESEARCH_CORE.md`，薄包在 `qf/data/contracts/thin_package_v1.py`，晋级判据在 `qf/research/diagnostics/promotion_criteria_v1.py` | `core/producer/contract_v1.py` 仍安装为 `producer/contract_v1.py`，签名线协议安装为 `producer/signed_wire_contract_v1.py`。已装版本与加载情况另验 |
 | `judge/` | 已并入 | 基线门禁、路径清单与历史声明归仓库检查 | `tools/repository_checks/` | 工作流优先从 base 读取新路径，保留旧提交读法。兼容视图按映射还原旧路径。历史声明按原提交核对。 |
 | `charter/` | 合并 | 权威三十条应进入实际自动加载入口 | 宪法正文并入根 `AGENTS.md`，历史保留；README 在其读者迁出后归档 | 显式读取、校验器、测试与已装技能；两家真实 CLI 的有效加载来源 |
 | `trade/`、`lab/` | 删除 | 只有 #1139 建的骨架 README，无代码 | 有用的一两句并入 `qf/execution/`、`qf/research/` 的 README | 入口链接 |
@@ -41,7 +41,7 @@
 | `deploy/` | 重塑 | `owner_r187/` 等一次性脚本与现役 systemd、Hermes 配置混放 | 留现役部署；一次性脚本归档 | Hub、Mini 实际加载的单元与路径 |
 | `tests/` | 重塑 | 平铺上千个用例，保留历史失败分母 | 按 `qf/` 模块分子目录，夹具随消费者；失败沿原编号修复，归档前保全旧版复跑 | `judge/baseline_gate.py` 与既有 claim 路径、`tools/cloud/validate-dev.sh`、测试仓根定位和 #1156 的实际选取。验证同名模块、收集错误和未执行数，保留 `tests/source_fixtures/` 的原代身份 |
 | `docs/` | 重塑 | 现行说明与历史原件混放 | 只留现行说明（路线图、设计与操作页）；权威三十条在根 `AGENTS.md`；`history/` 等原件归档并留索引 | 入口链接 |
-| `third_party/freqtrade/` | 整组迁 | 构建补丁、依赖版本与许可证属于同一构建输入 | `deploy/freqtrade/`；无现役及恢复消费者时另行归档 | 实际镜像构建、文档及恢复读者，原安装及恢复落点保持 |
+| Freqtrade 构建输入 | 已迁源 | 补丁、依赖、项目配置和许可原文按原字节整组保留 | `deploy/freqtrade/` | [按原名准备构建材料](../deploy/README.md)。镜像、现装和恢复另验 |
 | `.github/` | 保留 | GitHub 识别的路径 | 原处，另加 `CODEOWNERS` | |
 
 ## 根目录文件

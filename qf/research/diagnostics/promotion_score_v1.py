@@ -10,7 +10,12 @@ from math import e, isfinite, sqrt
 from statistics import NormalDist, stdev
 import re
 
-from core.producer import promotion_criteria_v1 as criteria
+try:
+    import qf.research.diagnostics.promotion_criteria_v1 as criteria
+except ModuleNotFoundError as error:
+    if error.name != "qf.research.diagnostics.promotion_criteria_v1":
+        raise
+    from core.producer import promotion_criteria_v1 as criteria
 
 VERSION = "promotion-score-v1"
 LIMIT = Decimal("0.20")

@@ -120,8 +120,11 @@ class RepositoryBudget(unittest.TestCase):
         self.assertIn("path_not_allowed", self.codes(self.run_case({"PIPELINE_2.md": b"second authority"})))
 
     def test_actual_roots_and_rejection_of_retired_executor(self):
-        for name in ("producer/contract_v1.py", "qf/execution/intake_v1.py"):
+        for name in ("qf/data/contracts/signed_wire_v1.py", "qf/execution/intake_v1.py"):
             self.assertTrue(self.run_case({name: b"# small public source\n"})["ok"])
+        retired = self.run_case({"producer/contract_v1.py": b"# small public source\n"})
+        self.assertFalse(retired["ok"])
+        self.assertIn("path_not_allowed", self.codes(retired))
         for name in ("executor/intake_v1.py", "producer/id_ed25519", "executor/14_ledgers/state.json", "producer/package.zip"):
             self.assertFalse(self.run_case({name: b"SYNTHETIC rejected artifact"})["ok"])
 
@@ -521,7 +524,10 @@ class RepositoryBudget(unittest.TestCase):
                      "runtime/OUTBO\u0301X/a.json", "runtime/OUTBOX./a.json"):
             with self.subTest(name=name):
                 self.assertIn("unsafe_path", self.codes(self.run_case({name: b"{}"})))
-        self.assertTrue(self.run_case({"runtime/public_data.json": b'{"public":true}'})["ok"])
+        self.assertTrue(self.run_case({"qf/runtime/public_data.json": b'{"public":true}'})["ok"])
+        retired = self.run_case({"runtime/public_data.json": b'{"public":true}'})
+        self.assertFalse(retired["ok"])
+        self.assertIn("path_not_allowed", self.codes(retired))
 
     def test_shared_blob_boundary_applies_to_case_aliases(self):
         for name in ("agents.MD","claude.MD","docs/note.MD","sop.MD","docs/operations/sop.MD"):

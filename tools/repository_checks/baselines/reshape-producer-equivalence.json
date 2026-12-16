@@ -1,0 +1,13 @@
+{
+ "schema": "qf.baseline-claim.v0",
+ "kind": "equivalence",
+ "module": "producer/",
+ "data": {
+  "method": "replay",
+  "scope": "Source identity and old-layout projection only",
+  "files": 35,
+  "bytes": 334349,
+  "paths_digest_sha256": "780e65594a293ca5ef22a7f7b23a5238a57821dc7a89350c54480592945c8513"
+ },
+ "evidence": "Use the 35 new producer file rules for inverse mapping of the pure rename. Compare mode, type and blob of every path with the parent. Confirm that the old-layout view and the installation source plan retain the original names and bytes. The deployment map and this claim are separate metadata. Runtime adoption, trading and decision equivalence require independent receipts."
+}

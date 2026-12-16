@@ -33,7 +33,7 @@ CURRENT_DOCS=('AGENTS.md','docs/operations/GOALS.md','docs/operations/SEAT_HANDO
  'docs/operations/SOP.md','docs/operations/ROLES_SCOREBOARD.md','README.md',
  'docs/operations/PIPELINE.md',
  'docs/ENGINEERING_CORE.md','docs/HISTORY.md','docs/REBUILD.md',
- 'core/README.md','docs/research/INTERFACE.md','deploy/README.md','deploy/hermes/SOUL.md',
+ 'docs/RESEARCH_CORE.md','docs/research/INTERFACE.md','deploy/README.md','deploy/hermes/SOUL.md',
  'deploy/hermes/cron-hub-operations/SKILL.md',
  'deploy/hermes/quant-fabric-self-operating/references/hermes-version-audit-file-only.md',
  'docs/GPT_REVIEW.md','docs/CLAUDE_AUDIT.md','docs/CLAUDE_FIELD_CHECK.md',
@@ -61,7 +61,13 @@ def retired_navigation_link(parts):
 def validate(root,check_record=True):
     """Check bounded navigation only; check_record is an ignored caller compatibility argument."""
     root=Path(root).resolve();issues=[];pins=[];texts={};links=0;external=[]
-    for name in CURRENT_DOCS:
+    docs=CURRENT_DOCS
+    # The compatibility view restores the old validator and research document paths.
+    if (root/'tools/validate_current_entry.py').is_file() and (root/'core/README.md').is_file():
+        if (root/'docs/RESEARCH_CORE.md').exists():
+            issues.append('entry_read:docs/RESEARCH_CORE.md:duplicate')
+        docs=tuple('core/README.md' if path=='docs/RESEARCH_CORE.md' else path for path in docs)
+    for name in docs:
         try:
             raw=source_file(root,name)
             text=raw.decode('utf-8')
@@ -71,7 +77,7 @@ def validate(root,check_record=True):
             pins.append({'path':name,'bytes':len(raw),'encoding':'utf-8'})
         except(OSError,ValueError,UnicodeError)as exc:
             issues.append('entry_read:'+name+':'+type(exc).__name__)
-    active=set(CURRENT_DOCS)-{'docs/HISTORY.md'}
+    active=set(docs)-{'docs/HISTORY.md'}
     for name,text in texts.items():
         plain=body_without_code(text)
         if name in active:

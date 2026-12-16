@@ -358,7 +358,9 @@ class BaselineGateTest(unittest.TestCase):
 
     def test_manifest_guards_money_and_pipeline_paths(self):
         m = json.loads(REPO_MANIFEST.read_text())
-        self.assertTrue({"executor/", "runtime/hub/", "producer/", "core/", "third_party/"} <= set(G.guarded_prefixes(m)))
+        self.assertTrue({"executor/", "runtime/hub/", "producer/", "core/", "deploy/freqtrade/"} <= set(G.guarded_prefixes(m)))
+        for name in ("LICENSE.txt", "project.patch", "pyproject.toml", "requirements.txt"):
+            self.assertTrue(G.is_guarded("deploy/freqtrade/" + name, G.guarded_prefixes(m, physical=True)))
 
 
 if __name__ == "__main__":
