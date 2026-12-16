@@ -3,6 +3,7 @@ trainer originals and the single protected receipt write.  The renewal inputs, r
 protected reader and atomic writer are stand-ins over a temporary directory; no account, venue, order, credential or
 real control file is touched."""
 from datetime import datetime, timezone
+import copy
 import json
 import os
 from pathlib import Path
@@ -24,7 +25,8 @@ class PublishRenewal(unittest.TestCase):
     def setUp(self):
         folder = tempfile.TemporaryDirectory()
         self.addCleanup(folder.cleanup)
-        self.home = Path(folder.name)
+        # Resolved, so a temporary folder that itself sits under a link does not trip the link refusal.
+        self.home = Path(folder.name).resolve()
         self.consumer = object.__new__(C.Consumer)
         self.consumer.directory = self.home / 'consumer'
         self.consumer.directory.mkdir()
@@ -55,7 +57,7 @@ class PublishRenewal(unittest.TestCase):
         return 'record', 'files', self.decision, self.originals
 
     def receipt(self, *args):
-        self.log.append(('receipt',) + args)
+        self.log.append(('receipt',) + copy.deepcopy(args))
         return self.raw
 
     def protected(self, path, *, owner, maximum):
@@ -69,7 +71,8 @@ class PublishRenewal(unittest.TestCase):
         self.saved = raw
 
     def retain(self, directory, owner, captures, *, expected_sha256=None):
-        self.log.append(('retain', directory, owner, captures, expected_sha256))
+        # Recorded as a copy, so a later change to the caller's captures cannot also change what was retained.
+        self.log.append(('retain', directory, owner, copy.deepcopy(captures), expected_sha256))
 
     def publish(self, expected=ORIGINAL, predecessor=PREDECESSOR, captures=None):
         return self.consumer.publish_live_renewal(DIGEST, 'native-profile', now=NOW, expected_original_sha256=expected,
@@ -90,7 +93,9 @@ class PublishRenewal(unittest.TestCase):
         self.assertEqual(self.publish(), sha256(self.raw))
         self.assertEqual(self.log, [
             ('inputs', DIGEST, 'native-profile', NOW),
-            ('receipt', DIGEST, 'record', 'files', self.decision, self.originals, NOW),
+            ('receipt', DIGEST, 'record', 'files', {'previous_digest': PREDECESSOR[0], 'previous_run_id': PREDECESSOR[1],
+                                                    'previous_record_sha256': PREDECESSOR[2]},
+             {'BTC': {'export': 1}, 'ETH': {'export': 2}}, NOW),
             ('read', self.target, self.owner, 8192), ('write', self.target, self.raw),
             ('read', self.target, self.owner, 8192)])
 
@@ -208,7 +213,8 @@ class PublishRenewal(unittest.TestCase):
         captures = self.captures()
         self.assertEqual(self.publish(captures=captures), sha256(self.raw))
         self.assertEqual(self.names(), ['inputs', 'retain', 'receipt', 'read', 'write', 'read'])
-        self.assertEqual(self.log[1], ('retain', self.consumer.directory, self.owner, captures, ORIGINAL))
+        self.assertEqual(self.log[1], ('retain', self.consumer.directory, self.owner, self.captures(), ORIGINAL))
+        self.assertEqual(captures, self.captures())
 
     def test_captures_skip_the_receipt_original_check(self):
         self.raw = json.dumps({'original_sha256': 'e' * 64}).encode()
