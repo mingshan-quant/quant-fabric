@@ -1,6 +1,6 @@
 {
  "schema": 1,
- "source": "Owner file-level audit CSV (move-to rows), 2026-12-11; charter/CONSTITUTION.md left to #1221; tools/loop/loop.yml stays put (moving it under .github/workflows would enable a workflow; install stays with #1158)",
+ "source": "Owner file-level audit CSV (move-to rows), 2026-12-11; charter/CONSTITUTION.md left to #1221; tools/loop/loop.yml stays put (moving it under .github/workflows would enable a workflow; install stays with #1158); 43 judge files from 637350c91470c7dc862dd7bbc90e6574faeacc95",
  "rules": [
   {
    "from": "core/feedback_policy.template.json",
@@ -2797,6 +2797,178 @@
   {
    "from": "tools/vec_panel_screen.py",
    "to": "qf/research/vec_panel_screen.py"
+  },
+  {
+   "from": "judge/README.md",
+   "to": "tools/repository_checks/README.md"
+  },
+  {
+   "from": "judge/baselines/1102-fine-analysis-custody.json",
+   "to": "tools/repository_checks/baselines/1102-fine-analysis-custody.json"
+  },
+  {
+   "from": "judge/baselines/1102-resident-analysis-input.json",
+   "to": "tools/repository_checks/baselines/1102-resident-analysis-input.json"
+  },
+  {
+   "from": "judge/baselines/1102-signed-test-fine-request.json",
+   "to": "tools/repository_checks/baselines/1102-signed-test-fine-request.json"
+  },
+  {
+   "from": "judge/baselines/1147-net-edge-peer-quote.json",
+   "to": "tools/repository_checks/baselines/1147-net-edge-peer-quote.json"
+  },
+  {
+   "from": "judge/baselines/1165-drawdown-net-transfers.json",
+   "to": "tools/repository_checks/baselines/1165-drawdown-net-transfers.json"
+  },
+  {
+   "from": "judge/baselines/1167-continuity-events.json",
+   "to": "tools/repository_checks/baselines/1167-continuity-events.json"
+  },
+  {
+   "from": "judge/baselines/1167-continuity-routes.json",
+   "to": "tools/repository_checks/baselines/1167-continuity-routes.json"
+  },
+  {
+   "from": "judge/baselines/1167-live-continuity.json",
+   "to": "tools/repository_checks/baselines/1167-live-continuity.json"
+  },
+  {
+   "from": "judge/baselines/1167-same-rule-renewal.json",
+   "to": "tools/repository_checks/baselines/1167-same-rule-renewal.json"
+  },
+  {
+   "from": "judge/baselines/1170-hub-rule-horizon.json",
+   "to": "tools/repository_checks/baselines/1170-hub-rule-horizon.json"
+  },
+  {
+   "from": "judge/baselines/1171-out-of-order-transfers.json",
+   "to": "tools/repository_checks/baselines/1171-out-of-order-transfers.json"
+  },
+  {
+   "from": "judge/baselines/1172-mini-backup-resume.json",
+   "to": "tools/repository_checks/baselines/1172-mini-backup-resume.json"
+  },
+  {
+   "from": "judge/baselines/1176-isolate-dead-research-child.json",
+   "to": "tools/repository_checks/baselines/1176-isolate-dead-research-child.json"
+  },
+  {
+   "from": "judge/baselines/1197-hub-rule-renewal-watchdog.json",
+   "to": "tools/repository_checks/baselines/1197-hub-rule-renewal-watchdog.json"
+  },
+  {
+   "from": "judge/baselines/1198-pit-history-manifest-bytes.json",
+   "to": "tools/repository_checks/baselines/1198-pit-history-manifest-bytes.json"
+  },
+  {
+   "from": "judge/baselines/1199-backup-source-scope.json",
+   "to": "tools/repository_checks/baselines/1199-backup-source-scope.json"
+  },
+  {
+   "from": "judge/baselines/1202-native-terminal-wake.json",
+   "to": "tools/repository_checks/baselines/1202-native-terminal-wake.json"
+  },
+  {
+   "from": "judge/baselines/1209-fine-terminal-receipt.json",
+   "to": "tools/repository_checks/baselines/1209-fine-terminal-receipt.json"
+  },
+  {
+   "from": "judge/baselines/1210-closed-tail-reservation-scan.json",
+   "to": "tools/repository_checks/baselines/1210-closed-tail-reservation-scan.json"
+  },
+  {
+   "from": "judge/baselines/1210-offline-selection-snapshot.json",
+   "to": "tools/repository_checks/baselines/1210-offline-selection-snapshot.json"
+  },
+  {
+   "from": "judge/baselines/1211-backup-loop-status.json",
+   "to": "tools/repository_checks/baselines/1211-backup-loop-status.json"
+  },
+  {
+   "from": "judge/baselines/1212-manifest-six-roots.json",
+   "to": "tools/repository_checks/baselines/1212-manifest-six-roots.json"
+  },
+  {
+   "from": "judge/baselines/1214-r40-native-funds-skip.json",
+   "to": "tools/repository_checks/baselines/1214-r40-native-funds-skip.json"
+  },
+  {
+   "from": "judge/baselines/1216-native-legacy-wake.json",
+   "to": "tools/repository_checks/baselines/1216-native-legacy-wake.json"
+  },
+  {
+   "from": "judge/baselines/1218-fixed-window-correlation.json",
+   "to": "tools/repository_checks/baselines/1218-fixed-window-correlation.json"
+  },
+  {
+   "from": "judge/baselines/1218-nested-window-mean.json",
+   "to": "tools/repository_checks/baselines/1218-nested-window-mean.json"
+  },
+  {
+   "from": "judge/baselines/1228-mini-backup-fine-sources.json",
+   "to": "tools/repository_checks/baselines/1228-mini-backup-fine-sources.json"
+  },
+  {
+   "from": "judge/baselines/1229-guest-journal-read.json",
+   "to": "tools/repository_checks/baselines/1229-guest-journal-read.json"
+  },
+  {
+   "from": "judge/baselines/1232-s24-pool-identity.json",
+   "to": "tools/repository_checks/baselines/1232-s24-pool-identity.json"
+  },
+  {
+   "from": "judge/baselines/1234-development-admission-entry.json",
+   "to": "tools/repository_checks/baselines/1234-development-admission-entry.json"
+  },
+  {
+   "from": "judge/baselines/1236-forward-closed-join-reuse.json",
+   "to": "tools/repository_checks/baselines/1236-forward-closed-join-reuse.json"
+  },
+  {
+   "from": "judge/baselines/1236-forward-diagnostic-custody.json",
+   "to": "tools/repository_checks/baselines/1236-forward-diagnostic-custody.json"
+  },
+  {
+   "from": "judge/baselines/1236-simultaneous-close-drawdown.json",
+   "to": "tools/repository_checks/baselines/1236-simultaneous-close-drawdown.json"
+  },
+  {
+   "from": "judge/baselines/1239-development-binding.json",
+   "to": "tools/repository_checks/baselines/1239-development-binding.json"
+  },
+  {
+   "from": "judge/baselines/1239-development-dispatch.json",
+   "to": "tools/repository_checks/baselines/1239-development-dispatch.json"
+  },
+  {
+   "from": "judge/baselines/1239-diagnostic-input-handoff.json",
+   "to": "tools/repository_checks/baselines/1239-diagnostic-input-handoff.json"
+  },
+  {
+   "from": "judge/baselines/1239-isolated-selection.json",
+   "to": "tools/repository_checks/baselines/1239-isolated-selection.json"
+  },
+  {
+   "from": "judge/baselines/1242-mini-backup-post-fence-compression.json",
+   "to": "tools/repository_checks/baselines/1242-mini-backup-post-fence-compression.json"
+  },
+  {
+   "from": "judge/baselines/1244-commit-wake.json",
+   "to": "tools/repository_checks/baselines/1244-commit-wake.json"
+  },
+  {
+   "from": "judge/baselines/1248-a0-git-source.json",
+   "to": "tools/repository_checks/baselines/1248-a0-git-source.json"
+  },
+  {
+   "from": "judge/baselines/1257-forward-analysis.json",
+   "to": "tools/repository_checks/baselines/1257-forward-analysis.json"
+  },
+  {
+   "from": "judge/baselines/1257-published-panel-joins.json",
+   "to": "tools/repository_checks/baselines/1257-published-panel-joins.json"
   }
  ]
 }

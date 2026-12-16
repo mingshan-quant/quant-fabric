@@ -1,6 +1,6 @@
-# judge/baselines/ 基线对比记录
+# 基线对比记录
 
-改仓位管理器、策略流水线或执行模块（路径清单里 `"baseline": true` 的条目）的 PR，必须在这里新增或更新一份 `qf.baseline-claim.v0` 记录，`judge/baseline_gate.py` 在 CI 里判：
+改仓位管理器、策略流水线或执行模块（路径清单里 `"baseline": true` 的条目）的 PR，必须在这里新增或更新一份 `qf.baseline-claim.v0` 记录，`tools/repository_checks/baseline_gate.py` 在 CI 里判：
 
 - `improvement`：写明当前已知最好做法的来源与指标，和本次在我们自己的回放或回测上（含手续费、资金费、滑点）的指标；扣费净收益须超过基线加预测卡通过线，最大回撤不得更差。只复现或照搬基线的，用基线自身数字比，过不了。
 - `equivalence`：迁移、重构等不改行为的改动，附回放输出一致的证据。
