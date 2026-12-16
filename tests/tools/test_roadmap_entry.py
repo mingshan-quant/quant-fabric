@@ -30,7 +30,14 @@ class RoadmapEntryTest(unittest.TestCase):
         steps = self.agents.split("## ③", 1)[1].split("## ④", 1)[0]
         order, = [line for line in steps.splitlines() if "→" in line]
         self.assertEqual([step.split()[0] for step in order.split("→")], ORDER)
-        self.assertTrue(self.agents.startswith("重塑期：除 qf-main 外各席不推分支"))
+        self.assertEqual(self.agents.splitlines()[0], '重塑期：云端 Codex 和云端 Claude Code 仅按 docs/RESHAPE_DONE.md 分工在指定文件提交 PR，不得绕过必检；仅 qf-main 合入。')
+        record = (ROOT / "docs" / "RESHAPE_DONE.md").read_text(encoding="utf-8")
+        for seat, path in (("云端 Claude Code", "docs/DIRECTORY_MAP.md"),
+                           ("云端 Codex", "tools/reshape/task_metrics.py")):
+            assigned = [row for row in record.splitlines() if "| " + seat + " |" in row]
+            self.assertEqual(len(assigned), 1)
+            self.assertIn(path, assigned[0])
+        self.assertIn("关闭 #1417", record)
         self.assertIn("重塑期 Main 是唯一合入者", self.agents)
 
     def test_no_second_task_list_is_named_authoritative(self):

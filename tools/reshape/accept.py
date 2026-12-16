@@ -13,6 +13,7 @@ NUMBER = 1400728485
 BOT = 'qf-main[bot]'
 JST = dt.timezone(dt.timedelta(hours=9))
 NOTICE = '重塑期：除 qf-main 外各席不推分支、不开 PR、不发评论，至 docs/RESHAPE_DONE.md 标完成；重塑指令点名的验收动作除外'
+ASSIGNMENT = '重塑期：云端 Codex 和云端 Claude Code 仅按 docs/RESHAPE_DONE.md 分工在指定文件提交 PR，不得绕过必检；仅 qf-main 合入。'
 
 
 def verify(cond, what):
@@ -86,7 +87,13 @@ def remote():
 
 def freeze_receipt(pin):
     manual = api('/contents/AGENTS.md?ref=' + pin)
-    verify(base64.b64decode(manual['content']).splitlines()[0] == NOTICE.encode(), 'freeze on main')
+    verify(base64.b64decode(manual['content']).splitlines()[0] == ASSIGNMENT.encode(),
+           'Main alone integrates assigned PRs')
+    # Keep the original freeze evidence independently of the active division of work.
+    record = api('/contents/docs/RESHAPE_DONE.md?ref=' + pin)
+    text = base64.b64decode(record['content']).decode()
+    verify(all(t in text for t in ('关闭 #1417', '5860980180', '云端 Codex', '云端 Claude Code')),
+           'red PR receipt and role assignments')
     for row in api('/commits?sha=' + pin + '&path=AGENTS.md&per_page=100'):
         change = api('/commits/' + row['sha'])
         if not any('+' + NOTICE in f.get('patch', '').splitlines() for f in change['files']):
@@ -150,6 +157,13 @@ def check_rejection(root, required):
     verify(refusal['actor'] == BOT and refusal['http'] in (403, 405)
            and refusal['type'] == 'required_check_failed' and refusal['blocked_check'] in required,
            'required check rejected merge')
+    suite = api('/rulesets/rule-suites/' + str(int(refusal['rule_suite'])))
+    verify(suite['actor_name'] == BOT and suite['result'] == 'fail' and
+           suite['repository_id'] == NUMBER and suite['ref'] == 'refs/heads/main' and
+           suite['before_sha'] == refusal['base'] and
+           any(r['enforcement'] == 'active' and r['result'] == 'fail' and
+               r['rule_type'] == 'required_status_checks' for r in suite['rule_evaluations']),
+           'GitHub evaluated the mandatory checks and rejected the update')
     pr = api('/pulls/' + str(int(refusal['pr'])))
     verify(not pr['merged'] and not pr['draft'] and pr['base']['ref'] == 'main' and
            pr['base']['sha'] == refusal['base'] and pr['head']['sha'] == refusal['sha'] and
