@@ -21,6 +21,11 @@ def canonical(value):
     return json.dumps(value, sort_keys=True, separators=(',', ':')).encode()
 
 
+def post_bytes(value):
+    # Stored control documents end with one line feed, as the Root source module writes them.
+    return canonical(value) + b'\n'
+
+
 def row(n):
     # The run id order is the reverse of the digest order, so only a sort by digest gives the expected rows.
     return {'digest': format(n, 'x') * 64, 'run_id': 'dry-' + format(15 - n, 'x') * 32, 'status': 'STOPPED'}
@@ -36,7 +41,7 @@ class Reference3(unittest.TestCase):
         self.p = SimpleNamespace(CONTROL=self.control, BASE=BASE, SCOPE='["TEST","binance","old-scope"]',
                                  root_tree=lambda path: self.log.append(('tree', path)), protected=self.protected,
                                  sha=lambda raw: hashlib.sha256(raw).hexdigest(), parse=json.loads,
-                                 post_bytes=canonical)
+                                 post_bytes=post_bytes)
         self.consumer = SimpleNamespace(directory=BASE, db=BASE / 'consumer.sqlite3')
         self.old = {'old': 'F70 record'}
         self.base = {'schema_version': 2, 'rows': [row(n) for n in (1, 2, 3, 4, 6, 7, 8, 9, 10, 11)],
@@ -76,7 +81,7 @@ class Reference3(unittest.TestCase):
         self.files = {
             R._F70_REF3_NAME: raw,
             R._F70_REF3_NAME + '.sha256': (hashlib.sha256(raw).hexdigest() + '\n').encode() if pin is None else pin,
-            R._F70_STOP_NAME: canonical(self.stop) if stopraw is None else stopraw,
+            R._F70_STOP_NAME: post_bytes(self.stop) if stopraw is None else stopraw,
             R._ISOLATED_NAME: canonical(self.base) if original is None else original}
         for name in (R._F70_REF3_NAME, R._F70_REF3_NAME + '.sha256'):
             (self.control / name).write_bytes(b'')
@@ -175,6 +180,14 @@ class Reference3(unittest.TestCase):
         self.write(stopraw=json.dumps(self.stop).encode())
         self.refused('engine_upgrade_stop_canonical')
         self.assertNotIn('rebuild', self.names())
+
+    def test_stop_certificate_must_end_with_exactly_one_line_feed(self):
+        for name, raw in {'none': canonical(self.stop), 'two': post_bytes(self.stop) + b'\n',
+                          'carriage return': canonical(self.stop) + b'\r\n'}.items():
+            with self.subTest(name):
+                self.write(stopraw=raw)
+                self.refused('engine_upgrade_stop_canonical')
+                self.assertNotIn('rebuild', self.names())
 
     def test_stop_certificate_is_checked_before_its_bytes(self):
         def refuse(consumer, stop):
