@@ -24,10 +24,21 @@ def synthetic_readonly(path,owner,**kw):
     finally:c.close()
 
 class WarmFixture(F.StartingView):
-    # Exclude inherited tests: separate smoke suite below covers original v1.
-    __unittest_skip__=False
+    # These inherited contracts require STARTING, v1 capture counts and v1
+    # error types. Keep the other inherited guards on the warm v2 fixture.
+    starting_contracts = frozenset((
+        F.StartingView.test_02_candidate_first_real_observe_promotes_only_through_original_serve,
+        F.StartingView.test_03_view_alone_does_not_write_RUNNNING,
+        F.StartingView.test_05_view_PREPARED_UNVERIFIED_STOPPED_UNKNOWN_remain_closed,
+        F.StartingView.test_10_old54_and_basis_mutation_rejected,
+    ))
     def setUp(self):
-        super().setUp();self.stack=ExitStack();self.addCleanup(self.stack.close)
+        super().setUp()
+        if getattr(type(self), self._testMethodName) in self.starting_contracts:
+            self.assertEqual(self.t.doc['schema_version'], 1)
+            self.assertEqual(self.status(), 'STARTING')
+            return
+        self.stack=ExitStack();self.addCleanup(self.stack.close)
         t=self.t;self.status('UNVERIFIED');(t.base/'single_bot.lock').write_bytes(b'');os.chmod(t.base/'single_bot.lock',0o600)
         with sqlite3.connect(t.state/'trades.dryrun.sqlite')as c:
             for table in ('pairlocks','trade_custom_data','wallet_history'):c.execute('CREATE TABLE '+table+'(id)')
@@ -93,7 +104,6 @@ class WarmFixture(F.StartingView):
                 c.execute("UPDATE runs SET status='RUNNING' WHERE run_id=?",(self.t.record['run_id'],))
                 if modify:modify(c)
 
-# Keep only new tests, not inherited v1 expectations on an intentionally v2 setup.
 class WarmHealth(WarmFixture):
     def test_new_execution_and_controller_are_distinct_and_worker_offer_stays_execution(self):
         self.status('RUNNING');self.t.provider.warm_ref['row']['status']='UNVERIFIED'
@@ -108,10 +118,26 @@ class WarmHealth(WarmFixture):
         result=a.update(snap,ctl,lambda pairs:self.t.quotes,quotes=self.t.quotes)
         self.assertFalse(result['incident_new_entries_allowed']);self.assertIsNone(result['incident_request_offer'])
         self.assertFalse(a.final_incident_control()['new_entries_allowed']);self.assertEqual(self.original_preimage(),before)
+        self.assertEqual(self.t.doc['schema_version'], 2)
+        self.assertEqual(self.status(), 'UNVERIFIED')
+        for status in ('PREPARED', 'STOPPED', 'UNKNOWN'):
+            self.status(status)
+            with self.assertRaisesRegex(ContractError, 'incident_target_authoritative'):
+                self.check()
+        self.status('UNVERIFIED')
+        self.assertEqual(self.original_preimage(), before)
     def test_original_serve_promotes_after_three_full_checks_only_status_changes(self):
         before=self.original_preimage();result=self.native_tick();after=self.original_preimage()
         self.assertEqual(self.status(),'RUNNING');self.assertFalse(result['control']['new_entries_allowed'])
         self.assertEqual(self.captures,3)
+        self.assertEqual(self.t.provider.calls, ['view'] * 4)
+        self.assertEqual(result['control']['reconciliation'], 'PASS')
+        self.assertIsNotNone(result['native_snapshot'])
+        gate = result['control']['account_gate']
+        self.assertEqual(gate['historical_reconciliation'], 'UNVERIFIED')
+        self.assertEqual(gate['incident_held_notional'], '50')
+        self.assertIs(gate['live_enabled'], False)
+        self.assertFalse((self.t.state / 'account_request.json').exists())
         next(r for r in after['tables']['runs']if r['run_id']==self.t.record['run_id'])['status']='UNVERIFIED'
         after['tables']['runs']=sorted(after['tables']['runs'],key=P.post_bytes)
         self.assertEqual(after,before)
@@ -123,6 +149,19 @@ class WarmHealth(WarmFixture):
         with sqlite3.connect(self.t.db)as c:c.execute('UPDATE runs SET record=CAST(record AS BLOB) WHERE run_id=?',(self.t.record['run_id'],))
         with self.assertRaisesRegex(P.SourceError,'source_warm_exact_original_row'):self.check()
     def test_full_root_unrelated_row_change_refused(self):
+        self.check()
+        before = self.original_preimage()
+        for sql, key in (
+            ("UPDATE account_gate_intents SET reason='CHANGED' WHERE intent_id=?", I.OLD_HELD),
+            ("UPDATE account_gate_scope SET body='{}' WHERE scope=?", I.SCOPE),
+        ):
+            with sqlite3.connect(self.t.db) as c:
+                self.assertEqual(c.execute(sql, (key,)).rowcount, 1)
+                with self.assertRaisesRegex(P.SourceError, 'source_warm_full_root_preimage'):
+                    self.t.contract.check(c, self.t.record, 'view')
+                c.rollback()
+            self.assertEqual(self.original_preimage(), before)
+            self.check()
         with sqlite3.connect(self.t.db)as c:c.execute("INSERT INTO order_events VALUES('unrelated','{}')")
         with self.assertRaisesRegex(P.SourceError,'source_warm_full_root_preimage'):self.check()
     def test_target_root_event_refused_even_when_reference_lie_rehashed(self):

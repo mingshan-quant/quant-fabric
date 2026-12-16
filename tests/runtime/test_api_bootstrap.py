@@ -269,12 +269,23 @@ class Bootstrap(unittest.TestCase):
                      patch.object(B, "environment", side_effect=environment), \
                      patch.object(B, "argv", side_effect=argv), \
                      patch.object(B.os, "execve", side_effect=no_exec), contextlib.redirect_stdout(io.StringIO()):
+                    # Model the launcher's -I and -B on this private module only.
+                    def interpreter(isolated, no_bytecode):
+                        return types.SimpleNamespace(flags=types.SimpleNamespace(isolated=isolated),
+                                                     dont_write_bytecode=no_bytecode)
                     if failure is None:
-                        with self.assertRaises(NoExec): B.main()
-                        self.assertEqual(seen, ["scope", "cli", "package", "environment", "argv", "exec_intercepted"])
-                    else:
-                        with self.assertRaisesRegex(RuntimeError, "FIXTURE_PIN_REJECTED:" + failure): B.main()
-                        self.assertEqual(seen, ["scope", "cli"] + (["package"] if failure == "package" else []))
+                        for flags in ((False, True), (True, False)):
+                            with patch.object(B, "sys", interpreter(*flags)):
+                                with self.assertRaisesRegex(RuntimeError, "fixed_root_isolated_entry"):
+                                    B.main()
+                            self.assertEqual(seen, [])
+                    with patch.object(B, "sys", interpreter(True, True)):
+                        if failure is None:
+                            with self.assertRaises(NoExec): B.main()
+                            self.assertEqual(seen, ["scope", "cli", "package", "environment", "argv", "exec_intercepted"])
+                        else:
+                            with self.assertRaisesRegex(RuntimeError, "FIXTURE_PIN_REJECTED:" + failure): B.main()
+                            self.assertEqual(seen, ["scope", "cli"] + (["package"] if failure == "package" else []))
 
 
 if __name__ == "__main__":
