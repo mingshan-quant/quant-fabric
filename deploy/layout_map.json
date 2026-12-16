@@ -1103,6 +1103,18 @@
    "to": "qf/research/hub/worker_release_preflight_check.py"
   },
   {
+   "from": "schemas/bnb_data_backfill_historical_task_v1.schema.json",
+   "to": "qf/data/contracts/bnb_data_backfill_historical_task_v1.schema.json"
+  },
+  {
+   "from": "schemas/config/bnb_exit_signal_parameter_effectiveness_v1.schema.json",
+   "to": "qf/data/contracts/bnb_exit_signal_parameter_effectiveness_v1.schema.json"
+  },
+  {
+   "from": "schemas/config/bnb_regime_adx_mtf_task_v1.schema.json",
+   "to": "qf/data/contracts/bnb_regime_adx_mtf_task_v1.schema.json"
+  },
+  {
    "from": "schemas/config/canonical_delivery_acceptance_v3.schema.json",
    "to": "qf/data/contracts/canonical_delivery_acceptance_v3.schema.json"
   },
