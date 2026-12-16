@@ -127,7 +127,14 @@ def check_rules(rules, required):
         'only qf-main via PR')
     verify(not green['bypass_actors'], 'no bypass on required checks')
     policy = {r['type']: r.get('parameters', {}) for r in green['rules']}
-    verify('pull_request' in policy and 'merge_queue' not in policy, 'PR, no queue')
+    verify('pull_request' in policy, 'PR required')
+    if 'merge_queue' in policy:
+        queue = policy['merge_queue']
+        verify(queue['grouping_strategy'] == 'ALLGREEN' and queue['merge_method'] == 'SQUASH',
+               'all queued revisions must be green before squash')
+    else:
+        verify(policy['required_status_checks']['strict_required_status_checks_policy'],
+               'require an up-to-date branch while the queue is inactive')
     checks = policy['required_status_checks']['required_status_checks']
     verify(set(required) <= {r['context'] for r in checks if r.get('integration_id') == 15368},
            'required GitHub Actions checks')
@@ -203,7 +210,9 @@ def rules(root, through):
     applied = api('/rules/branches/main')
     effective = {(r['ruleset_id'], r['type']) for r in applied}
     verify((restricted['id'], 'update') in effective and (green['id'], 'pull_request') in effective
-           and all(r['type'] != 'merge_queue' for r in applied), 'effective PR and update rules on main')
+           and {r['ruleset_id'] for r in applied if r['type'] == 'merge_queue'} ==
+           ({green['id']} if any(r['type'] == 'merge_queue' for r in green['rules']) else set()),
+           'effective PR, update and queue rules on main')
     actual = {c['context'] for r in applied
               if r['type'] == 'required_status_checks' and r['ruleset_id'] == green['id']
               for c in r['parameters']['required_status_checks'] if c.get('integration_id') == 15368}
