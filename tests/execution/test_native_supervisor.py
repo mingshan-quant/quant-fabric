@@ -1879,13 +1879,22 @@ class HeartbeatRulePin(unittest.TestCase):
         self.assertIn("before_replace=still_current", supervisor[publish:publish + 200])
         self.assertIn("before_replace=", supervisor[publish:publish + 200])
         verify = source[source.index("    def verify_rule_net_pricing"):source.index("    def retain_rule_net_order")]
-        self.assertLess(verify.index("self.require_decision_endorsed(loaded, request, connection)"),
+        self.assertLess(verify.index("self.require_decision_endorsed(loaded, request, connection, priced=(disposition, pin))"),
                         verify.index("INSERT OR IGNORE INTO live_rule_pricing_results"))
         retain = source[source.index("    def retain_rule_net_order"):]
-        self.assertLess(retain.index("self.require_decision_endorsed(timed_loaded, plan, connection, deadline=utc(offer['valid_until']))"),
-                        retain.index("INSERT INTO live_rule_net_order_offers"))
-        gate_publish = supervisor.index("_atomic(gate,projected,before_replace=")
-        self.assertIn("account_adapter.require_decision_endorsed(", supervisor[gate_publish:gate_publish + 160])
+        self.assertLess(retain.index("self.require_decision_endorsed(timed_loaded, plan, connection, deadline=utc(offer['valid_until']),\n"
+                                     "                                               priced=('READY', endorsed_quantity or quantity_pin))"),
+                        retain.index("INSERT INTO live_rule_net_order_offers VALUES"))
+        # #1331: a first publication goes through the attempt ledger with the current generation's lot.
+        first = supervisor[supervisor.index("if projected.get('live_target_order') == proposal['order']:"):
+                           supervisor.index("_atomic(gate,projected,before_replace=first_publication)")]
+        self.assertIn("first_publication = account_adapter.first_net_order_publication(", first)
+        self.assertIn("result.get('endorsed_quantity_sha256', result['quantity_sha256'])", first)
+        ledger = source[source.index("    def first_net_order_publication"):source.index("    def _net_offer_undelivered")]
+        self.assertLess(ledger.index("INSERT INTO live_rule_net_order_publish_attempts"),
+                        ledger.index("self.require_decision_endorsed("))
+        self.assertLess(ledger.index("self.require_decision_endorsed("),
+                        ledger.index("INSERT INTO live_rule_net_order_publish_refusals"))
 
 
 class RootEndorsedTargetDeadline(unittest.TestCase):
@@ -1951,7 +1960,7 @@ class RootPricingEndorsement(unittest.TestCase):
 
     def require(self, plan_changes=None, *, heartbeat_age=1, now_shift=0, netted=False, amounts=None,
                 envelopes=None, archived_pairs=None, receipt_pairs=None, deadline_in=None, during_compare=None,
-                **latest_changes):
+                priced=None, **latest_changes):
         LA = importlib.import_module("executor.live_account_v1")
         client = importlib.import_module("executor.account_native_client")
         nt = importlib.import_module("executor.live_net_targets")
@@ -2001,8 +2010,9 @@ class RootPricingEndorsement(unittest.TestCase):
             root._native_rule_validation = validation
             try:
                 deadline = None if deadline_in is None else self.NOW + timedelta(seconds=deadline_in)
+                extra = {} if priced is None else {"priced": priced}
                 return root.require_decision_endorsed({"run_id": "fixture", "process_start_ticks": 82}, plan,
-                                                      deadline=deadline)
+                                                      deadline=deadline, **extra)
             finally:
                 db.close()
 
@@ -2048,6 +2058,208 @@ class RootPricingEndorsement(unittest.TestCase):
 
     def test_independent_timed_exit_keeps_its_own_rules(self):
         self.assertIsNone(self.require(plan_changes={"timed_exit": {"pair": "ETH"}}, state="SIGNALS_UNAVAILABLE"))
+
+
+class RootQuantityEndorsement(unittest.TestCase):
+    """#1331 / Codex #1167 rounds 10-11: the Worker re-prices the published request every round,
+    so a result, offer or first publication needs its latest receipt for that exact lot."""
+
+    NOW = RootPricingEndorsement.NOW
+    require = RootPricingEndorsement.require
+    LOT = {"state": "READY", "quantity_sha256": "q" * 64}
+
+    def test_the_same_lot_still_reported_allows_the_write(self):
+        self.assertIsNone(self.require(native_target_pricing=self.LOT, priced=("READY", "q" * 64)))
+        held = {"state": "ABOVE_MAXIMUM", "quantity_sha256": "m" * 64}  # a refusal is stored as reported
+        self.assertIsNone(self.require(native_target_pricing=held, priced=("ABOVE_MAXIMUM", "m" * 64)))
+        self.assertIsNone(self.require(native_target_pricing=held))      # no lot named: decision rules only
+
+    def test_a_repriced_or_missing_lot_refuses_the_write(self):
+        for receipt in ({"state": "ABOVE_MAXIMUM", "quantity_sha256": "q" * 64},   # Codex round 11 example 2
+                        {"state": "READY", "quantity_sha256": "r" * 64},
+                        {"state": "NATIVE_TARGET_PRICING_UNAVAILABLE"}, None):
+            changes = {} if receipt is None else {"native_target_pricing": receipt}
+            with self.subTest(receipt=receipt), \
+                    self.assertRaisesRegex(n.ContractError, "live_net_worker_quantity_changed"):
+                self.require(priced=("READY", "q" * 64), **changes)
+
+    def test_the_lot_is_read_from_the_last_heartbeat_after_slow_reads(self):
+        renewed = {"native_validation": {"state": "NATIVE_VALIDATION_RETAINED", "validation_sha256": "w" * 64}}
+        with self.assertRaisesRegex(n.ContractError, "live_net_worker_quantity_changed"):
+            self.require(native_target_pricing=self.LOT, priced=("READY", "q" * 64),
+                         during_compare={"native_target_pricing": {"state": "ABOVE_MAXIMUM", "quantity_sha256": "e" * 64}},
+                         **renewed)
+
+
+class NetOfferDeliveryEvidence(unittest.TestCase):
+    """#1331 / Codex r1: an expired offer is priced again only with positive evidence that no copy
+    of its client ID can have left Root: created by this Root process, every publication attempt
+    refused before its file replace, and no account intent or fill. Anything else is reconciled."""
+
+    NOW = RootPricingEndorsement.NOW
+
+    def root(self, tmp, *, tables=("attempts", "refusals", "intents", "fills"), receipt="READY"):
+        LA = importlib.import_module("executor.live_account_v1")
+        client = importlib.import_module("executor.account_native_client")
+        base = Path(tmp).resolve()
+        path = base / "gate.sqlite"
+        db = sqlite3.connect(path)
+        create = dict(zip(("attempts", "refusals"), LA._NET_ORDER_PUBLICATION_TABLES))
+        for name in ("attempts", "refusals"):
+            if name in tables:
+                db.execute(create[name])
+        if "intents" in tables:
+            db.execute("CREATE TABLE account_gate_intents (scope, client_order_id, state)")
+        if "fills" in tables:
+            db.execute("CREATE TABLE live_rule_entry_fills (scope, run_id, client_id)")
+        db.commit()
+        db.close()
+
+        @contextmanager
+        def tx():
+            c = sqlite3.connect(path, isolation_level=None)
+            try:
+                c.execute("BEGIN IMMEDIATE")
+                yield c
+                c.commit()
+            finally:
+                c.close()
+
+        (base / "state").mkdir()
+        latest = {"state": "SIGNALS_EVALUATED", "boundary": "2026-12-14T10:00:00Z", "decision_sha256": "d" * 64,
+                  "native_target_pricing": {"state": receipt, "quantity_sha256": "q" * 64}}
+        client.atomic(base / "state" / "guardian_heartbeat.json",
+                      {"run_id": "fixture", "process_start_ticks": 82, "at": "2026-12-14T10:00:55Z",
+                       "live_rule_inputs": {"revision_sha256": "r" * 64, "decision": latest}})
+        root = LA.LiveAccountRoot.__new__(LA.LiveAccountRoot)
+        root.base, root.uid, root.owner = base, os.getuid(), os.getuid()
+        root.gate = types.SimpleNamespace(scope="t", tx=tx)
+        root.clock = lambda: self.NOW
+        return root, path, LA
+
+    PLAN = {"run_id": "fixture", "revision_sha256": "r" * 64, "decision_sha256": "d" * 64,
+            "boundary": "2026-12-14T10:00:00Z", "valid_until": "2026-12-14T10:01:00Z"}
+    ORDER = {"client_order_id": "qf-client", "amount": "1", "valid_until": "2026-12-14T10:00:59Z"}
+    LOADED = {"run_id": "fixture", "process_start_ticks": 82}
+
+    def source(self, LA, publisher=None):
+        return json.dumps({"pricing_sha256": "p" * 64, "quantity_sha256": "q" * 64,
+                           "delivery_ledger": LA._NET_OFFER_PUBLISHER if publisher is None else publisher})
+
+    def undelivered(self, root, path, source):
+        with closing(sqlite3.connect(path)) as c:
+            return root._net_offer_undelivered(c, "qf-client", source)
+
+    def publish(self, root, gate, plan=None):
+        atomic = importlib.import_module("executor.freqtrade_supervisor")._atomic
+        atomic(gate, {"live_target_order": self.ORDER},
+               before_replace=root.first_net_order_publication(self.LOADED, plan or self.PLAN, self.ORDER, "q" * 64))
+
+    def rows(self, path):
+        with closing(sqlite3.connect(path)) as c:
+            return (c.execute("SELECT attempt,scope,client_id,order_sha256 FROM live_rule_net_order_publish_attempts").fetchall(),
+                    c.execute("SELECT attempt,scope,client_id,reason FROM live_rule_net_order_publish_refusals").fetchall())
+
+    def test_only_this_process_offers_without_any_trace_are_undelivered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, path, LA = self.root(tmp)
+            self.assertIs(self.undelivered(root, path, self.source(LA)), True)
+            for publisher in (True, "0" * 32):   # an earlier flag, or another Root process / version (F-2)
+                with self.subTest(publisher=publisher):
+                    self.assertIs(self.undelivered(root, path, self.source(LA, publisher)), False)
+            legacy = json.dumps({"pricing_sha256": "p" * 64, "quantity_sha256": "q" * 64})
+            self.assertIs(self.undelivered(root, path, legacy), False)
+        for missing in ("attempts", "refusals", "intents"):
+            with self.subTest(missing=missing), tempfile.TemporaryDirectory() as tmp:
+                root, path, LA = self.root(tmp, tables={"attempts", "refusals", "intents", "fills"} - {missing})
+                self.assertIs(self.undelivered(root, path, self.source(LA)), False)
+
+    def test_any_unrefused_attempt_intent_or_fill_keeps_the_client_id_held(self):
+        for table, row in (("live_rule_net_order_publish_attempts (scope,client_id,order_sha256,recorded_at)",
+                            ("t", "qf-client", "o" * 64, "2026-12-14T10:00:30Z")),
+                           ("account_gate_intents", ("t", "qf-client", "EXPIRED")),
+                           ("live_rule_entry_fills", ("t", "fixture", "qf-client"))):
+            with self.subTest(table=table), tempfile.TemporaryDirectory() as tmp:
+                root, path, LA = self.root(tmp)
+                with closing(sqlite3.connect(path)) as c:
+                    c.execute("INSERT INTO %s VALUES (%s)" % (table, ",".join("?" * len(row))), row)
+                    c.commit()
+                self.assertIs(self.undelivered(root, path, self.source(LA)), False)
+                with closing(sqlite3.connect(path)) as c:
+                    c.execute("UPDATE %s SET scope='other'" % table.split(" ")[0])
+                    c.commit()
+                self.assertIs(self.undelivered(root, path, self.source(LA)), True)   # another scope's row
+
+    def test_a_refusal_before_the_replace_is_recorded_per_attempt(self):
+        """F-1: a publication refused before its file replace leaves the gate untouched and the
+        offer undelivered; a later attempt that reaches the replace makes it possibly delivered."""
+        with tempfile.TemporaryDirectory() as tmp:
+            root, path, LA = self.root(tmp, tables=("intents",), receipt="ABOVE_MAXIMUM")
+            gate = Path(tmp) / "entry_gate.json"
+            with self.assertRaisesRegex(n.ContractError, "live_net_worker_quantity_changed"):
+                self.publish(root, gate)
+            self.assertFalse(gate.exists())
+            attempts, refusals = self.rows(path)
+            self.assertEqual([row[1:] for row in attempts],
+                             [("t", "qf-client", importlib.import_module("executor.account_gate_v1").digest(self.ORDER))])
+            self.assertEqual(refusals, [(attempts[0][0], "t", "qf-client", "live_net_worker_quantity_changed")])
+            self.assertIs(self.undelivered(root, path, self.source(LA)), True)
+            with self.assertRaisesRegex(n.ContractError, "live_net_worker_quantity_changed"):
+                self.publish(root, gate)                                    # a second refused attempt
+            self.assertIs(self.undelivered(root, path, self.source(LA)), True)
+            heartbeat = json.loads((root.base / "state" / "guardian_heartbeat.json").read_text())
+            heartbeat["live_rule_inputs"]["decision"]["native_target_pricing"]["state"] = "READY"
+            importlib.import_module("executor.account_native_client").atomic(
+                root.base / "state" / "guardian_heartbeat.json", heartbeat)
+            self.publish(root, gate)
+            self.assertEqual(json.loads(gate.read_text()), {"live_target_order": self.ORDER})
+            attempts, refusals = self.rows(path)
+            self.assertEqual((len(attempts), len(refusals)), (3, 2))
+            self.assertIs(self.undelivered(root, path, self.source(LA)), False)
+
+    def test_a_slow_attempt_commit_past_the_deadline_is_refused_before_the_replace(self):
+        """Codex #1331 r2 F-4: writing the attempt can take seconds and cross the order deadline.
+        An ordinary decision and an independent timed exit (which skips the heartbeat endorsement)
+        both keep the gate untouched, refuse that attempt and stay safely retryable."""
+        timed = dict(self.PLAN, timed_exit={"kind": "fixture"})
+        for plan, reason in ((self.PLAN, "live_net_worker_decision_changed"),
+                             (timed, "live_net_offer_expired_before_publication")):
+            with self.subTest(timed="timed_exit" in plan), tempfile.TemporaryDirectory() as tmp:
+                root, path, LA = self.root(tmp, tables=("intents",))
+                moment = [self.NOW]
+                root.clock = lambda: moment[0]
+                tx = root.gate.tx
+
+                @contextmanager
+                def slow_tx():
+                    with tx() as c:
+                        yield c
+                    moment[0] += timedelta(seconds=3.75)     # BEGIN IMMEDIATE wait and FULL sync
+
+                root.gate = types.SimpleNamespace(scope="t", tx=slow_tx)
+                gate = Path(tmp) / "entry_gate.json"
+                with self.assertRaisesRegex(n.ContractError, "^" + reason + "$"):
+                    self.publish(root, gate, plan)
+                self.assertFalse(gate.exists())
+                attempts, refusals = self.rows(path)
+                self.assertEqual([(row[0], row[3]) for row in refusals], [(attempts[0][0], reason)])
+                self.assertEqual(len(attempts), 1)
+                self.assertIs(self.undelivered(root, path, self.source(LA)), True)
+        with tempfile.TemporaryDirectory() as tmp:                    # a timed exit still in time publishes
+            root, path, LA = self.root(tmp, tables=("intents",))
+            gate = Path(tmp) / "entry_gate.json"
+            self.publish(root, gate, timed)
+            self.assertTrue(gate.exists())
+            self.assertIs(self.undelivered(root, path, self.source(LA)), False)
+
+    def test_an_attempt_whose_replace_fails_stays_possibly_delivered(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            root, path, LA = self.root(tmp, tables=("intents",))
+            with patch("os.replace", side_effect=OSError("replace failed")), self.assertRaises(OSError):
+                self.publish(root, Path(tmp) / "entry_gate.json")
+            attempts, refusals = self.rows(path)
+            self.assertEqual((len(attempts), refusals), (1, []))
+            self.assertIs(self.undelivered(root, path, self.source(LA)), False)
 
 
 class AtomicBeforeReplace(unittest.TestCase):

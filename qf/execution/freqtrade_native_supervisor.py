@@ -1565,8 +1565,19 @@ class NativeSupervisor:
                                     projected = account_adapter.project_rule_net_order(snapshot,value,
                                         {'live_target_order':proposal['order'],'live_target_entry':proposal['entry']})
                                     self.check_loaded_process(record,loaded)
-                                    _atomic(gate,projected,before_replace=lambda: account_adapter.require_decision_endorsed(
-                                        loaded, pricing, deadline=utc(proposal['order']['valid_until'])))
+
+                                    if projected.get('live_target_order') == proposal['order']:
+                                        # #1331: attempt row, last endorsement of decision and current lot,
+                                        # and a refusal row if it fails before the replace.
+                                        first_publication = account_adapter.first_net_order_publication(
+                                            loaded, pricing, proposal['order'],
+                                            result.get('endorsed_quantity_sha256', result['quantity_sha256']))
+                                    else:
+                                        def first_publication():
+                                            account_adapter.require_decision_endorsed(
+                                                loaded, pricing, deadline=utc(proposal['order']['valid_until']))
+
+                                    _atomic(gate,projected,before_replace=first_publication)
                                     value = projected
             except (OSError, ValueError, TypeError, KeyError, ArithmeticError, sqlite3.Error, HTTPException) as exc:
                 logging.getLogger(__name__).debug('live_rule_pricing_not_current type=%s', type(exc).__name__)

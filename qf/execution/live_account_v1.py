@@ -11,6 +11,7 @@ import logging
 import os
 from pathlib import Path
 import re
+import secrets
 import sqlite3
 import stat
 import threading
@@ -25,6 +26,16 @@ from executor.account_native_root import NativeAccountRoot,native_target_trade_i
 from executor.execution_environment import entry_deadline,environment
 from executor.live_venue_v1 import BinanceReads,ReadError,number,pair,reconcile
 from producer.contract_v1 import ContractError,canonical,sha256,strict_json,utc
+
+# #1331: identity of this Root process. An offer is priced again after expiry only if this same
+# process created it, so no publisher without the attempt ledger (an older build after a version
+# switch, or another process) can have shown it to the Worker without leaving an attempt row.
+_NET_OFFER_PUBLISHER = secrets.token_hex(16)
+_NET_ORDER_PUBLICATION_TABLES = (
+    'CREATE TABLE IF NOT EXISTS live_rule_net_order_publish_attempts (attempt INTEGER PRIMARY KEY AUTOINCREMENT, '
+    'scope TEXT NOT NULL, client_id TEXT NOT NULL, order_sha256 TEXT NOT NULL, recorded_at TEXT NOT NULL)',
+    'CREATE TABLE IF NOT EXISTS live_rule_net_order_publish_refusals (attempt INTEGER PRIMARY KEY, '
+    'scope TEXT NOT NULL, client_id TEXT NOT NULL, reason TEXT NOT NULL, recorded_at TEXT NOT NULL)')
 
 
 LIVE_SOURCE_BYTES = 4_000_000
@@ -761,7 +772,7 @@ class LiveAccountRoot(NativeAccountRoot):
                 current[symbol] = body
         return current
 
-    def require_decision_endorsed(self, loaded, plan, connection=None, *, deadline=None):
+    def require_decision_endorsed(self, loaded, plan, connection=None, *, deadline=None, priced=None):
         """Last check before an ordinary decision's request, result, offer or publication (#1167).
 
         Slow reads come first: a renewed validation receipt must be equivalent to the basis on
@@ -771,6 +782,11 @@ class LiveAccountRoot(NativeAccountRoot):
         earlier of plan valid_until and the caller's own deadline, still SIGNALS_EVALUATED for
         the same revision, boundary and decision, with a RETAINED validation that is the basis
         or the receipt just proven equivalent. Independent timed exits keep their own rules.
+
+        With priced=(state, quantity_sha256), the same latest heartbeat must still report that
+        disposition and quantity for the request (#1331): the Worker re-prices the published
+        request every round, so a lot it has since recomputed is not stored, offered or
+        published from an older reading.
         """
         if 'timed_exit' in plan:
             return
@@ -824,6 +840,72 @@ class LiveAccountRoot(NativeAccountRoot):
                 or (basis is not None and (validation.get('state') != 'NATIVE_VALIDATION_RETAINED'
                                            or validation.get('validation_sha256') not in proven))):
             raise ContractError('live_net_worker_decision_changed')
+        if priced is not None:
+            receipt = latest.get('native_target_pricing') or {}
+            if (receipt.get('state'), receipt.get('quantity_sha256')) != tuple(priced):
+                raise ContractError('live_net_worker_quantity_changed')
+
+    def first_net_order_publication(self, loaded, pricing, order, endorsed):
+        """before_replace for an offer's first publication to the gate (#1331).
+
+        Each call appends an attempt row first. If the last endorsement or the deadline check then
+        refuses, the file is not replaced, and a refusal row for that same attempt is appended before
+        the error goes on. The process identity assumes the deployed lifecycle: one Root writer, and
+        a version switch or restart starts a new interpreter (Codex #1331 r2 F-2 boundary).
+        An attempt without a refusal (a crash, a failed replace or a success) counts as possibly
+        delivered, so its client ID is reconciled and never priced again.
+        """
+        def before_replace():
+            with self.gate.tx() as connection:
+                for statement in _NET_ORDER_PUBLICATION_TABLES:
+                    connection.execute(statement)
+                attempt = connection.execute(
+                    'INSERT INTO live_rule_net_order_publish_attempts (scope,client_id,order_sha256,recorded_at) '
+                    'VALUES (?,?,?,?)',
+                    (self.gate.scope, order['client_order_id'], digest(order), stamp(self.clock()))).lastrowid
+            try:
+                self.require_decision_endorsed(loaded, pricing, deadline=utc(order['valid_until']),
+                                               priced=('READY', endorsed))
+                # Writing the attempt can take seconds (BEGIN IMMEDIATE, FULL sync). Every plan,
+                # independent timed exits included, is checked against its own earliest deadline
+                # after it, with the clock read last before the replace (Codex #1331 r2 F-4).
+                if not self.clock() < min(utc(pricing['valid_until']), utc(order['valid_until'])):
+                    raise ContractError('live_net_offer_expired_before_publication')
+            except Exception as error:
+                reason = str(error) if isinstance(error, ContractError) else type(error).__name__
+                with self.gate.tx() as connection:
+                    connection.execute('INSERT INTO live_rule_net_order_publish_refusals VALUES (?,?,?,?,?)',
+                                       (attempt, self.gate.scope, order['client_order_id'], reason[:90],
+                                        stamp(self.clock())))
+                raise
+        return before_replace
+
+    def _net_offer_undelivered(self, connection, client, source):
+        """True only with positive evidence that no copy of this client ID can have left Root.
+
+        The offer must have been created by this Root process (which records every publication
+        attempt), every attempt under the client ID must carry a refusal recorded before its file
+        replace, and no account intent or fill may name the client ID.
+        """
+        if json.loads(source).get('delivery_ledger') != _NET_OFFER_PUBLISHER:
+            return False
+        tables = {name for name, in connection.execute(
+            "SELECT name FROM sqlite_schema WHERE name IN ('live_rule_net_order_publish_attempts',"
+            "'live_rule_net_order_publish_refusals','account_gate_intents','live_rule_entry_fills')")}
+        if not {'live_rule_net_order_publish_attempts', 'live_rule_net_order_publish_refusals',
+                'account_gate_intents'} <= tables:
+            return False
+        if connection.execute(
+                'SELECT 1 FROM live_rule_net_order_publish_attempts a WHERE a.scope=? AND a.client_id=? '
+                'AND NOT EXISTS (SELECT 1 FROM live_rule_net_order_publish_refusals r '
+                'WHERE r.attempt=a.attempt AND r.scope=a.scope AND r.client_id=a.client_id)',
+                (self.gate.scope, client)).fetchone():
+            return False
+        if connection.execute('SELECT 1 FROM account_gate_intents WHERE scope=? AND client_order_id=?',
+                              (self.gate.scope, client)).fetchone():
+            return False
+        return not ('live_rule_entry_fills' in tables and connection.execute(
+            'SELECT 1 FROM live_rule_entry_fills WHERE scope=? AND client_id=?', (self.gate.scope, client)).fetchone())
 
     def _endorsed_target_deadline(self, state, loaded, pin, control, decision, status, source):
         heartbeat = read_fixed(state / 'guardian_heartbeat.json', self.uid, 50_000)
@@ -1599,6 +1681,10 @@ class LiveAccountRoot(NativeAccountRoot):
                 offers = {client:(pin,raw,source) for client,pin,raw,source in connection.execute('''
                     SELECT client_id,order_sha256,body,source FROM live_rule_net_order_offers
                     WHERE scope=? AND client_id IN (''' + placeholders + ')', (self.gate.scope, *clients.values()))}
+            # An offer that expired before any copy of it could leave Root no longer holds the
+            # window (#1331); anything delivered, or with unknown delivery, is reconciled instead.
+            undelivered = {client for client,(_,_,source) in offers.items()
+                           if self._net_offer_undelivered(connection, client, source)}
         fresh, expired = [], []
         trades = {row['id']:row for row in snapshot['trades'] if row['is_open']}
         for symbol,delta in sorted(plan['pairs'].items()):
@@ -1623,10 +1709,13 @@ class LiveAccountRoot(NativeAccountRoot):
                 if order_pin != digest(order) or raw != encoded(order) or source != encoded(custody):
                     raise ContractError('live_net_offer_original_bytes_changed')
                 if self.clock() >= utc(order['valid_until']):
-                    continue
-                original = priced.get(custody.get('pricing_sha256'))
-                if original is None:
-                    continue
+                    if client not in undelivered:
+                        continue
+                    frozen = None  # retired under the same client ID when the next offer is retained
+                else:
+                    original = priced.get(custody.get('pricing_sha256'))
+                    if original is None:
+                        continue
             if original is not None:
                 pin,raw,status = original
                 request = json.loads(raw)
@@ -1720,7 +1809,7 @@ class LiveAccountRoot(NativeAccountRoot):
                 raise ContractError('live_net_pricing_initial_stoploss_changed')
             scope['initial_stoploss'] = stop
         lot = proof['quantity']
-        pin = proof['quantity_sha256']
+        pin = current = proof['quantity_sha256']
         quote, delta = request['quote'], request['delta']
         try:
             disposition = replay_live_limit_lot(lot,delta,quote,request['leverage'],
@@ -1749,7 +1838,7 @@ class LiveAccountRoot(NativeAccountRoot):
                 WHERE scope=? AND run_id=? AND pricing_sha256=?''',key).fetchone()
             if frozen != (encoded(request),):
                 raise ContractError('live_net_pricing_original_changed')
-            self.require_decision_endorsed(loaded, request, connection)
+            self.require_decision_endorsed(loaded, request, connection, priced=(disposition, pin))
             connection.execute('INSERT OR IGNORE INTO live_rule_pricing_results VALUES (?,?,?,?,?)',(*key,disposition,raw))
             stored_state, archived = connection.execute('''SELECT state,body FROM live_rule_pricing_results
                 WHERE scope=? AND run_id=? AND pricing_sha256=?''',key).fetchone()
@@ -1759,10 +1848,14 @@ class LiveAccountRoot(NativeAccountRoot):
             if (stored_state != disposition or retained != expected or digest(retained) != pin
                     or encoded(dict(retained,quantity_sha256=pin)).encode() != archived):
                 raise ContractError('live_net_pricing_quantity_changed')
-        return {'state':'SDK_QUANTITY_VERIFIED' if disposition=='READY' else disposition,'quantity_sha256':pin}
+        # quantity_sha256 names the archived original; endorsed_quantity_sha256 is the same lot as the
+        # current Worker generation reports it, for the offer and first publication checks (#1331).
+        return {'state':'SDK_QUANTITY_VERIFIED' if disposition=='READY' else disposition,'quantity_sha256':pin,
+                'endorsed_quantity_sha256':current}
 
     def retain_rule_net_order(self, snapshot, control, plan, symbol, *, exchange, quote, leverage, stoploss,
-                              entry=None, market_metadata=None, priced=None, entry_sources=None, timed_loaded=None):
+                              entry=None, market_metadata=None, priced=None, entry_sources=None, timed_loaded=None,
+                              endorsed_quantity=None):
         """Freeze one exact native lot and its Root evidence in the account book."""
         from executor.account_native_client import check_entry_control
         from executor.account_native_root import connect_ro
@@ -1912,6 +2005,8 @@ class LiveAccountRoot(NativeAccountRoot):
             connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_net_order_offers (
                 scope TEXT NOT NULL, client_id TEXT NOT NULL, order_sha256 TEXT NOT NULL,
                 body TEXT NOT NULL, source TEXT NOT NULL, PRIMARY KEY(scope,client_id))''')
+            for statement in _NET_ORDER_PUBLICATION_TABLES:
+                connection.execute(statement)
             old = connection.execute('SELECT order_sha256,body,source FROM live_rule_net_order_offers WHERE scope=? AND client_id=?',
                                      (self.gate.scope, offer['client_order_id'])).fetchone()
             if old:
@@ -1919,6 +2014,21 @@ class LiveAccountRoot(NativeAccountRoot):
                 source = json.loads(old[2])
                 if old[:2] != (digest(frozen), encoded(frozen)) or old[2] != encoded(source):
                     raise ContractError('live_net_offer_original_bytes_changed')
+                if (priced is not None and not now < utc(frozen['valid_until'])
+                        and self._net_offer_undelivered(connection, offer['client_order_id'], old[2])):
+                    # Expired before any copy could leave Root (#1331): keep the original bytes in an
+                    # append-only table and let this window price it again under the same client ID.
+                    connection.execute('''CREATE TABLE IF NOT EXISTS live_rule_net_order_offers_retired (
+                        scope TEXT NOT NULL, client_id TEXT NOT NULL, order_sha256 TEXT NOT NULL,
+                        body TEXT NOT NULL, source TEXT NOT NULL, retired_at TEXT NOT NULL,
+                        PRIMARY KEY(scope,client_id,order_sha256))''')
+                    connection.execute('INSERT INTO live_rule_net_order_offers_retired VALUES (?,?,?,?,?,?)',
+                                       (self.gate.scope, offer['client_order_id'], *old, stamp(now)))
+                    connection.execute('''DELETE FROM live_rule_net_order_offers
+                        WHERE scope=? AND client_id=? AND order_sha256=?''',
+                        (self.gate.scope, offer['client_order_id'], old[0]))
+                    old = None
+            if old:
                 if priced is not None and source.get('pricing_sha256') != request['pricing_sha256']:
                     return {'state': 'WAIT_ORIGINAL_NET_OFFER', 'client_order_id': offer['client_order_id']}
                 # With the same original client ID a later quote can invalidate
@@ -1965,7 +2075,8 @@ class LiveAccountRoot(NativeAccountRoot):
                 if lots:
                     source['exit_attribution_basis'] = dict(order_sha256=digest(offer),lots_sha256=digest(lots),lots=lots)
             if priced is not None:
-                source.update(pricing_sha256=request['pricing_sha256'], quantity_sha256=quantity_pin)
+                source.update(pricing_sha256=request['pricing_sha256'], quantity_sha256=quantity_pin,
+                              delivery_ledger=_NET_OFFER_PUBLISHER)
             if entry_sources is not None:
                 source['entry_sources'] = entry_sources
             directory = Path(self.consumer.directory) / 'live_sources'
@@ -1983,7 +2094,8 @@ class LiveAccountRoot(NativeAccountRoot):
             if originals:
                 source['limit_market_originals'] = self._retain_rule_limit_originals(originals)
             if priced is not None and timed_loaded is not None:  # an offer from an ordinary pricing request
-                self.require_decision_endorsed(timed_loaded, plan, connection, deadline=utc(offer['valid_until']))
+                self.require_decision_endorsed(timed_loaded, plan, connection, deadline=utc(offer['valid_until']),
+                                               priced=('READY', endorsed_quantity or quantity_pin))
             connection.execute('INSERT INTO live_rule_net_order_offers VALUES (?,?,?,?,?)',
                 (self.gate.scope, offer['client_order_id'], digest(offer), encoded(offer), encoded(source)))
         return {'state': 'READY', 'order': offer, 'entry': entry}
@@ -2069,7 +2181,8 @@ class LiveAccountRoot(NativeAccountRoot):
             plan = self.prepare_rule_net_targets(snapshot,control,loaded)
         return self.retain_rule_net_order(snapshot,control,plan,request['pair'],exchange=None,
             quote=request['quote'],leverage=request['leverage'],stoploss=None,
-            priced=(request,result['quantity_sha256']),entry_sources=sources,timed_loaded=loaded)
+            priced=(request,result['quantity_sha256']),entry_sources=sources,timed_loaded=loaded,
+            endorsed_quantity=result.get('endorsed_quantity_sha256'))
 
     def project_rule_net_order(self, snapshot, control, proposal):
         """One protected publication (or withdrawal) of a durable exact order."""
