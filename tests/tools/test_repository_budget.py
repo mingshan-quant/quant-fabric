@@ -133,10 +133,24 @@ class RepositoryBudget(unittest.TestCase):
         # #1164 audit: a CLAUDE.md that only links AGENTS.md does not load it.
         linked = b"# Claude\nSee [AGENTS](AGENTS.md) and ROLES_SCOREBOARD.md.\n"
         self.assertIn("shared_entry_authority", self.codes(self.run_case({"CLAUDE.md": linked})))
-        self.assertTrue(self.run_case({"CLAUDE.md": b"@AGENTS.md\n\n# Claude\n"})["ok"])
+        self.assertTrue(self.run_case({"CLAUDE.md": b"@AGENTS.md\n"})["ok"])
+        self.assertIn("shared_entry_authority", self.codes(self.run_case({"CLAUDE.md": b"@AGENTS.md\n# other\n"})))
         # Codex loads only AGENTS.md: an entry page without the rules section leaves it without the rules.
-        no_rules = (ROOT / "AGENTS.md").read_text(encoding="utf-8").split("\n## 宪法\n")[0].encode()
+        no_rules = (ROOT / "AGENTS.md").read_text(encoding="utf-8").split("\n## 硬护栏\n")[0].encode()
         self.assertIn("shared_entry_authority", self.codes(self.run_case({"AGENTS.md": no_rules})))
+
+    def test_handbook_byte_limit_and_each_required_guard(self):
+        text = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        data = text.encode("utf-8")
+        self.assertLessEqual(len(data), 8192)
+        at_limit = data.ljust(8192, b" ")
+        self.assertTrue(self.run_case({"AGENTS.md": at_limit})["ok"])
+        self.assertIn("manual_byte_cap", self.codes(self.run_case({"AGENTS.md": at_limit + b" "})))
+        for term in ("1400728485", "Hub 原账", "实盘开关", "资金上限", "密钥", "20% 回撤熔断",
+                     "新策略最小额", "逐仓单向", "单写者", "签名制品"):
+            with self.subTest(term=term):
+                bad = text.replace(term, "").encode()
+                self.assertIn("shared_entry_authority", self.codes(self.run_case({"AGENTS.md": bad})))
 
     def test_new_root_numbered_or_letter_status_names_negative(self):
         for name in ("WORKER214.md", "ROOT342.md", "K_status.md", "M_source.md"):

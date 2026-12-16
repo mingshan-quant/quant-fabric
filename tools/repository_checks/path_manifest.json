@@ -704,7 +704,7 @@
    "why": "连续工作环设计"
   },
   {
-   "path": "docs/MODEL_TIERS.md",
+   "path": "docs/operations/MODEL_TIERS.md",
    "goal": "O1",
    "owner": "docs",
    "status": "keep",
@@ -739,7 +739,14 @@
    "why": "同上"
   },
   {
-   "path": "docs/overview.md",
+   "path": "docs/RESHAPE_DONE.md",
+   "goal": "A",
+   "owner": "docs",
+   "status": "keep",
+   "why": "逐项登记合入、验收和实际采用的证据"
+  },
+  {
+   "path": "docs/diagrams/overview.md",
    "goal": "O1",
    "owner": "docs",
    "status": "rewrite",
