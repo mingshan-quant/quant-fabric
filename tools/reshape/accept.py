@@ -13,7 +13,7 @@ NUMBER = 1400728485
 BOT = 'qf-main[bot]'
 JST = dt.timezone(dt.timedelta(hours=9))
 NOTICE = '重塑期：除 qf-main 外各席不推分支、不开 PR、不发评论，至 docs/RESHAPE_DONE.md 标完成；重塑指令点名的验收动作除外'
-ASSIGNMENT = '重塑期：云端 Codex 和云端 Claude Code 仅按 docs/RESHAPE_DONE.md 分工在指定文件提交 PR，不得绕过必检；仅 qf-main 合入。'
+ASSIGNMENT = '重塑期本机和云端各施工席按 docs/RESHAPE_DONE.md 分工，用本人已核身份推自己的分支、开 PR。仅改本人写域，必检全绿后仅 qf-main 合入。'
 
 
 def verify(cond, what):
