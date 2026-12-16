@@ -1,3 +1,4 @@
+重塑期：除 qf-main 外各席不推分支、不开 PR、不发评论，至 docs/RESHAPE_DONE.md 标完成；重塑指令点名的验收动作除外
 # Quant Fabric 总手册
 
 按AGENTS.md续接quant-fabric。本文件是项目唯一的真相来源。每个 AI 每次被唤醒都按这四步做：
