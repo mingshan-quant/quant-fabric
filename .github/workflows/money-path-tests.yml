@@ -24,7 +24,61 @@ env:
   PR_HEAD: ${{ github.event.pull_request.head.sha }}
   BEFORE: ${{ github.event.before }}
 jobs:
+  layout:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    outputs:
+      money: ${{ steps.scope.outputs.money }}
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - id: scope
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            test "$(git rev-parse HEAD^2)" = "$PR_HEAD"
+            base=$(git rev-parse HEAD^1)
+          elif git cat-file -e "$BEFORE^{commit}" 2>/dev/null; then
+            base="$BEFORE"
+          else
+            base=$(git rev-parse HEAD^)
+          fi
+          checks=tools/repository_checks
+          trusted="$RUNNER_TEMP/readers"
+          mkdir "$trusted"
+          money=true
+          if git cat-file -e "$base:$checks/money_scope.py" 2>/dev/null; then
+            git show "$base:$checks/money_scope.py" > "$trusted/money_scope.py"
+            git show "$base:$checks/money_path_ci.py" > "$trusted/money_path_ci.py"
+            money=$(python3 -I "$trusted/money_scope.py" "$base" HEAD)
+          fi
+          if git cat-file -e "$base:$checks/lanes.py" 2>/dev/null; then
+            git show "$base:$checks/lanes.py" > "$trusted/lanes.py"
+            python3 -I "$trusted/lanes.py" layout --base "$base"
+            python3 -I "$trusted/lanes.py" mirrors --base "$base"
+          else
+            python3 -I "$checks/lanes.py" layout --base "$base"
+            python3 -I "$checks/lanes.py" mirrors --base "$base"
+          fi
+          case "$money" in true|false) ;; *) exit 1 ;; esac
+          echo "money=$money" >> "$GITHUB_OUTPUT"
+  fast-tests:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - name: Baseline and path checks
+        run: |
+          python3 -I tests/tools/test_baseline_gate.py
+          python3 -I tests/tools/test_path_manifest.py
+          python3 -I tests/tools/test_repository_budget.py
   base:
+    needs: layout
+    if: needs.layout.outputs.money == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -149,6 +203,8 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   head:
+    needs: layout
+    if: needs.layout.outputs.money == 'true'
     strategy:
       fail-fast: false
       matrix:
@@ -271,10 +327,10 @@ jobs:
           if-no-files-found: error
           retention-days: 7
   compare:
-    needs: [base, head]
+    needs: [layout, base, head]
     # Run even when a base or head leg failed or timed out: its missing result must
     # turn this variant red, not skip every compare.
-    if: ${{ !cancelled() }}
+    if: ${{ !cancelled() && needs.layout.outputs.money == 'true' }}
     strategy:
       fail-fast: false
       matrix:
@@ -326,3 +382,27 @@ jobs:
             cp tools/money_path_ci.py "$runner"
           fi
           python "$runner" --compare-only --out "$RUNNER_TEMP/results/head.json" --against "$RUNNER_TEMP/results/base.json"
+
+  money-path:
+    needs: [layout, base, head, compare]
+    if: ${{ always() }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Require the exact result for this scope
+        env:
+          LAYOUT: ${{ needs.layout.result }}
+          REQUIRED: ${{ needs.layout.outputs.money }}
+          BASE_RESULT: ${{ needs.base.result }}
+          HEAD_RESULT: ${{ needs.head.result }}
+          COMPARE: ${{ needs.compare.result }}
+        run: |
+          test "$LAYOUT" = success
+          case "$REQUIRED" in
+            true) expected=success ;;
+            false) expected=skipped ;;
+            *) exit 1 ;;
+          esac
+          test "$BASE_RESULT" = "$expected"
+          test "$HEAD_RESULT" = "$expected"
+          test "$COMPARE" = "$expected"

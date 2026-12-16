@@ -50,6 +50,13 @@ def report(root, manifest_path=None, today=None):
                if revision else git(root, "ls-files", "-z"))
     files = set(tracked.split("\0")) - {""}
     physical_by_name = {path: path for path in files}
+    outside = set()
+    if "layout.toml" in files:
+        import tomllib
+        spec = tomllib.loads((root / "layout.toml").read_text())
+        roots = set(spec["root"] + spec["retiring_root"])
+        lanes = set(spec["lanes"]) | set(spec["retiring"])
+        outside = {f for f in files if (f.split("/")[0] not in lanes if "/" in f else f not in roots)}
     layout_path = root / "deploy/layout_map.json"
     if layout_path.is_file() or manifest_path == MANIFEST_PATHS[1]:
         layout = json.loads(layout_path.read_text())
@@ -78,7 +85,7 @@ def report(root, manifest_path=None, today=None):
         if not (hits - set(paths) - {manifest_path}):
             unreferenced.extend(p for p in paths if p not in external)
     return dict(schema="qf.path-manifest-report.v0", files=len(files),
-                unlisted=sorted(files - seen - {manifest_path}), dangling=sorted(dangling),
+                unlisted=sorted((files - seen - {manifest_path}) | outside), dangling=sorted(dangling),
                 expired=expired, unreferenced=sorted(unreferenced))
 
 

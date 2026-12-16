@@ -1,0 +1,20 @@
+# Paths outside the declared lanes fail CI. Retiring lanes may shrink only.
+root = ["README.md", "AGENTS.md", "CLAUDE.md", "layout.toml", ".env.example", ".gitignore"]
+retiring_root = ["GOALS.md", "PIPELINE.md", "ROLES_SCOREBOARD.md", "SOP.md"]
+
+[lanes]
+qf = { purpose = "生产代码与运行契约，含 runtime 和 strategy", types = [".py", ".json"] }
+tests = { purpose = "单元测试镜像生产包，集成测试独立", types = [".py", ".json", ".patch"] }
+deploy = { purpose = "Hub 和 Mini 部署与服务配置", types = [".conf", ".env", ".json", ".md", ".py", ".service", ".sh", ".sql", ".txt"] }
+tools = { purpose = "开发、检查与维护工具", types = [".json", ".jsonl", ".md", ".py", ".sh", ".txt", ".yml"] }
+docs = { purpose = "说明、证据与决策", types = [".json", ".md", ".svg"] }
+".github" = { purpose = "GitHub Actions 工作流", types = [".yml", ".yaml"] }
+
+[retiring]
+agents = { purpose = "待迁移的角色说明", types = [".md"] }
+core = { purpose = "待迁移的核心模块", types = [".py", ".md"] }
+judge = { purpose = "待迁移的基线与判据", types = [".json", ".md"] }
+producer = { purpose = "待迁移的研究输入", types = [".py", ".json"] }
+runtime = { purpose = "待迁移的运行模块", types = [".py"] }
+schemas = { purpose = "待迁移的数据契约", types = [".json"] }
+third_party = { purpose = "第三方许可证和补丁暂留，后迁往 docs/licenses 与 deploy/patches", types = [".patch", ".toml", ".txt", "LICENSE"] }

@@ -25,6 +25,20 @@
  "review_by": "2027-01-10",
  "entries": [
   {
+   "path": "tools/reshape/",
+   "goal": "A",
+   "owner": "tools",
+   "status": "keep",
+   "why": "重塑快照和验收，现场参数与证据由本地提供"
+  },
+  {
+   "path": "layout.toml",
+   "goal": "O1",
+   "owner": "root",
+   "status": "keep",
+   "why": "根目录、文件类型及迁移期间只减不增的旧目录"
+  },
+  {
    "path": "README.md",
    "goal": "O1",
    "owner": "root",

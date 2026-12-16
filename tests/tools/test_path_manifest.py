@@ -137,5 +137,77 @@ class PathManifestTest(unittest.TestCase):
         self.assertEqual((r["unlisted"], r["dangling"]), ([], []))
 
 
+class ReshapeLayoutTest(unittest.TestCase):
+    def test_new_tests_have_an_existing_production_module(self):
+        import lanes
+        names = {"qf/risk/a.py", "tests/unit/risk/test_a.py", "tests/integration/test_flow.py",
+                 "tests/fixtures/test_z.py", "tests/unit/risk/test_missing.py"}
+        self.assertEqual(set(lanes.unmatched(names)), {"tests/unit/risk/test_missing.py"})
+
+    def test_retiring_lanes_cannot_grow(self):
+        import lanes
+        policy = {"lanes": {}, "root": [], "retiring": {"old": {"types": [".py"]}}}
+        names = {"old/a.py", "old/b.py", "new/a.py"}
+        self.assertEqual(lanes.outside(names, policy, {"old/a.py"}), {"old/b.py", "new/a.py"})
+
+    def test_only_independent_tests_can_skip_the_matrix(self):
+        import money_scope
+        uncertain = (
+            'def test_invalid(\n',
+            'import importlib as loader\nloader.import_module("exe"+"cutor")',
+            'from tests.helpers import balance',
+            'from . import money_fixture',
+            'import missing_plugin',
+            'x = __import__\nx("run"+"time")',
+            'getattr(self, "load")("run" + "time")',
+            'from qf import risk',
+            'target = "qf.ledger.positions"',
+            'target = "qf/execution/order.py"',
+            'def test_value(market_fixture): assert market_fixture',
+            'async def test_value(order_fixture): pass',
+        )
+        with tempfile.TemporaryDirectory() as d:
+            view = Path(d)
+            (view / "tests").mkdir()
+            path = "tests/test_alpha.py"
+            def selected(source):
+                (view / path).write_text(source)
+                return money_scope.tests_in_scope({path}, [(view, {})], lambda *_: False)
+            for body in uncertain:
+                with self.subTest(body=body):
+                    self.assertTrue(selected(body))
+            self.assertFalse(selected("from math import sqrt\ndef test_root(): assert sqrt(4) == 2"))
+            (view / "math.py").write_text("from qf import execution")
+            self.assertTrue(selected("import math"))
+
+    def test_unknown_projection_requires_the_matrix(self):
+        import money_scope
+        from unittest.mock import patch
+        with patch.object(money_scope, "git", side_effect=OSError("missing tree")):
+            self.assertTrue(money_scope.impacted("base", "head"))
+
+    def test_reverse_fixture_reference_requires_full_matrix(self):
+        import money_scope
+        with tempfile.TemporaryDirectory() as d:
+            repo = Path(d)
+            (repo / "tests").mkdir()
+            (repo / "tests/check.py").write_text("from tests import test_shared")
+            (repo / "tests/test_shared.py").write_text("pass")
+            self.assertTrue(money_scope.tests_in_scope(
+                {"tests/test_shared.py"}, [(repo, {})], lambda root, path: False))
+
+    def test_scope_keeps_unknown_tools_and_missing_readers(self):
+        import money_scope
+        from unittest.mock import patch
+        for path in ("core/math.py", "tools/reader.py", "producer/feature.py", "qf/ops/x.py"):
+            with patch.object(money_scope, "git", return_value=path.encode()):
+                self.assertTrue(money_scope.impacted("base", "head"))
+        with patch.object(money_scope, "git", return_value=b"docs/note.md"):
+            self.assertFalse(money_scope.impacted("base", "head"))
+        with tempfile.TemporaryDirectory() as d:
+            self.assertTrue(money_scope.tests_in_scope(
+                {"tests/test_missing.py"}, [(Path(d), {})], lambda root, path: False))
+
+
 if __name__ == "__main__":
     unittest.main()

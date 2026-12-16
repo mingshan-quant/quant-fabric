@@ -164,10 +164,10 @@ class SplitJobsTest(MoneyPathCiTest):
         body = text[text.index("\njobs:\n"):]
         parts = re.split(r"\n  ([A-Za-z_-]+):\n", body)
         jobs = dict(zip(parts[1::2], parts[2::2]))
-        self.assertEqual(sorted(jobs), ["base", "compare", "head"])
-        self.assertNotIn("needs:", jobs["base"])
-        self.assertNotIn("needs:", jobs["head"])
-        self.assertRegex(jobs["compare"], r"(?m)^    needs: \[base, head\]$")
+        self.assertEqual(sorted(jobs), ["base", "compare", "fast-tests", "head", "layout", "money-path"])
+        self.assertIn("needs: layout", jobs["base"])
+        self.assertIn("needs: layout", jobs["head"])
+        self.assertRegex(jobs["compare"], r"(?m)^    needs: \[layout, base, head\]$")
         self.assertIn("--compare-only", jobs["compare"])
         for name in ("base", "head"):
             self.assertIn('git show "$BASE:tools/money_path_ci.py"', jobs[name])
@@ -211,7 +211,7 @@ class SplitJobsTest(MoneyPathCiTest):
             self.assertLess(run.index("/input /state"), run.index("case "))
         self.assertEqual(runs[0], runs[1])
         # A failed or timed-out leg turns its compare red instead of skipping all of them.
-        self.assertRegex(jobs["compare"], r"(?m)^    if: \$\{\{ !cancelled\(\) \}\}$")
+        self.assertIn("!cancelled() && needs.layout.outputs.money == 'true'", jobs["compare"])
         self.assertIn('[ -s "$RUNNER_TEMP/results/$side.json" ] ||', jobs["compare"])
         self.assertIn("variant: [ft11, root, img10, img11]", jobs["compare"])
         self.assertIn("pattern: money-path-*-${{ matrix.variant }}", jobs["compare"])

@@ -22,11 +22,6 @@ SECRET_PATTERNS = (
 BULK_INLINE = re.compile(r"[A-Za-z0-9+/]{2048,}={0,2}")
 DENIED_PARTS = {".git", ".env", "node_modules", "__pycache__", "14_ledgers", "ledgers", "outbox"}
 DENIED_NAMES = {"active_task_state.json", "worker_node_credentials.json", "id_rsa", "id_ed25519"}
-ALLOWED_ROOTS = {".github", "runtime", "tools", "tests", "docs", "qf",
-                 "fixtures", "schemas", "deploy", "governance", "producer", "executor", "core", "adapters",
-                 "agents", "gate", "ops", "charter", "judge", "trade", "lab"}
-ALLOWED_ROOT_FILES = {"README.md", "AGENTS.md", "CLAUDE.md", "ROLES_SCOREBOARD.md", "PIPELINE.md",
-                      "SOP.md", "GOALS.md", ".gitignore", ".env.example"}
 ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md",
                       ".yml", ".yaml", ".toml", ".lock", ".service", ".txt", ".diff", ".patch"}
 # Observe shared duties and pipeline bytes; the existing review judges necessity.
@@ -109,10 +104,9 @@ def validate_policy(policy):
         value = policy.get(key)
         if type(value) is not int or not 0 < value <= ceiling:
             raise ValueError("policy_ceiling")
-    for name, boundary in (("allowed_roots", ALLOWED_ROOTS),
-                           ("allowed_root_files", ALLOWED_ROOT_FILES),
-                           ("extensions", ALLOWED_EXTENSIONS)):
-        policy_subset(policy, name, boundary)
+    if policy.get("layout") != "layout.toml" or {"allowed_roots", "allowed_root_files"} & policy.keys():
+        raise ValueError("policy_allowlist_boundary")
+    policy_subset(policy, "extensions", ALLOWED_EXTENSIONS)
     if policy.get("new_root_doc_name_pattern") != "^(?:WORKER[0-9]|ROOT[0-9]|K_|M_)":
         raise ValueError("status_name_policy")
 
@@ -144,7 +138,7 @@ def path_aliases(tree):
     return aliases
 
 
-def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=(), relocated_paths=()):
+def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=(), relocated_paths=(), layout=None):
     """Trees map path to {mode, bytes}; reader is called only after byte bounds."""
     validate_policy(policy)
     issues, changed_bytes, checked = [], 0, []
@@ -165,8 +159,13 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=(), reloc
     budgeted_names = {name for name in names if name in head} - retired - relocated
     if len(budgeted_names) > policy["max_changed_files"]:
         issues.append({"code": "changed_file_count", "path": "<PR>"})
-    roots = set(policy["allowed_roots"])
-    root_files = {x.casefold() for x in policy["allowed_root_files"]}
+    if layout is None:
+        # Standalone fixture callers resolve the same versioned layout as the checker.
+        import tomllib
+        root = next(p for p in Path(__file__).resolve().parents if (p / "layout.toml").is_file())
+        layout = tomllib.loads((root / "layout.toml").read_text())
+    roots = set(layout["lanes"]) | set(layout["retiring"])
+    root_files = {x.casefold() for x in layout["root"] + layout["retiring_root"]}
     aliases = path_aliases(head)
     for name in names:
         if name not in head:  # Deletion never reads deleted historical bytes.
@@ -357,13 +356,19 @@ def main():
         if len(policy_raw) > 8192:
             raise ValueError("policy_byte_bound")
         policy = json.loads(policy_raw)
+        layout = None
+        if "layout.toml" in head:
+            import tomllib
+            layout = tomllib.loads(git(args.root, "show", args.head + ":layout.toml").decode())
+        elif "layout.toml" in base or "AGENTS.md" in head:
+            raise ValueError("layout_required")
         changes = git(args.root, "diff", "--no-renames", "--name-only", "-z", args.base, args.head).decode("utf-8").split("\0")
         changed = [x for x in changes if x]
         retired = exact_archived_deletions(args.root, args.base, args.head, changed)
         relocated = exact_layout_relocations(args.root, args.base, base, head)
         result = evaluate(base, head, changed,
                           lambda n: git(args.root, "show", args.head + ":" + n), policy,
-                          retired_paths=retired, relocated_paths=relocated)
+                          retired_paths=retired, relocated_paths=relocated, layout=layout)
         result.update(base_commit=args.base, head_commit=args.head,
                       checkout_logical_bytes=sum(x["bytes"] for x in head.values()),
                       weekly_growth="UNKNOWN_REQUIRES_WEEK_BASELINE",
