@@ -3,7 +3,7 @@
 # Usage:
 #   model_review.sh claude "<prompt>"   -> claude -p, Opus 5.5 at the top effort (max), set per call
 #   model_review.sh codex  "<prompt>"   -> codex exec, GPT-6.3 Astra at the top effort (ultra), read-only
-# Constitution 23: money path, review and architecture use the highest tier (#1161, docs/MODEL_TIERS.md).
+# Review tiers and supported versions are recorded in docs/operations/MODEL_TIERS.md.
 set -euo pipefail
 TOOL="${1:?claude|codex}"; PROMPT="${2:?prompt}"
 # precheck: refuse a money-path claude review when user-level settings carry hooks, plugins or MCP servers
@@ -18,9 +18,9 @@ fi
 RULES=""
 if [ "$TOOL" = claude ]; then
   ROOT="$(cd "$(dirname "$0")/.." && pwd)"
-  # AGENTS.md carries the entry and the constitution; without the rules section it is not the rules.
-  grep -qx '## 宪法' "$ROOT/AGENTS.md" 2>/dev/null \
-    || { echo "refused: $ROOT/AGENTS.md has no constitution; review rules not loaded" >&2; exit 4; }
+  # Require the risk limits in the trusted checkout before invoking the reviewer.
+  grep -qx '## 硬护栏' "$ROOT/AGENTS.md" 2>/dev/null \
+    || { echo "refused: $ROOT/AGENTS.md has no hard limits; review rules not loaded" >&2; exit 4; }
   RULES="$(mktemp)"; trap 'rm -f "$RULES"' EXIT
   cat "$ROOT/AGENTS.md" > "$RULES"
 fi

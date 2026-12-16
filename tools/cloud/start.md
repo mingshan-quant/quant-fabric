@@ -2,7 +2,8 @@
 
 Use the existing isolated checkout at `/workspace/quant-fabric`. If further
 isolation is needed, choose it within the current task and write-domain boundaries.
-Read the checkout's AGENTS.md, ROLES_SCOREBOARD.md and docs/ENGINEERING_CORE.md.
+Read AGENTS.md at the verified main commit. Honor the freeze in its first line.
+Use docs/RESHAPE_DONE.md for accepted checkpoints.
 Keep existing user changes and do not automatically pull/reset/clean the checkout.
 
 ## Runtime initialization
@@ -13,7 +14,7 @@ ASGI requests, temporary SQLite databases and synthetic Ed25519 signatures. It
 needs no daemon, listener, production ledger, external API key or trading key.
 Do not start the cloned deploy/systemd units or Hub/worker/trading/cron services.
 Main handles production adoption through the existing authorization and release
-rules in SOP.md. This cloud development workflow grants no Mini or Hub write access.
+rules in AGENTS.md. This cloud development workflow grants no Mini or Hub write access.
 
 Run commands from `/workspace/quant-fabric`. Set these variables for uv operations
 because the default home cache is read-only in this environment:

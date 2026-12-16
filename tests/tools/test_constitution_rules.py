@@ -1,55 +1,58 @@
-"""Rule-level checks on the constitution in AGENTS.md. The old wording must fail; the current wording must pass."""
+"""Check the current operator contract and preserve the loss controls through migration."""
 import unittest
 from pathlib import Path
 
 ROOT = next(path for path in Path(__file__).resolve().parents if (path / "AGENTS.md").is_file())
-CONST = (ROOT / "AGENTS.md").read_text(encoding="utf-8").split("\n## 宪法\n", 1)[1]
+MANUAL = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+LIMITS = MANUAL.split("\n## 硬护栏\n", 1)[1].split("\n## ", 1)[0]
 
 
 class ConstitutionRulesTest(unittest.TestCase):
-    def test_one_page_of_thirty_numbered_rules(self):
-        numbered = [l for l in CONST.splitlines() if l.split(". ")[0].isdigit()]
-        self.assertEqual([int(l.split(". ")[0]) for l in numbered], list(range(1, 31)))
+    def test_single_active_entry_and_explicit_authority(self):
+        self.assertLessEqual(len(MANUAL.encode("utf-8")), 8192)
+        self.assertEqual((ROOT / "CLAUDE.md").read_text().splitlines(), ["@AGENTS.md"])
+        self.assertNotRegex(MANUAL, r"Duet|Dots|交叉求证|封存|\b(?:G1|O1|G2)\b")
+        self.assertIn("明山", MANUAL)
+        self.assertIn("2026-12-16 11:51–12:06 JST", MANUAL)
+        self.assertIn("实盘开关、资金上限、密钥和资金归明山", LIMITS)
 
     def test_four_loss_guards_with_drawdown_net_of_transfers(self):
-        money = CONST.split("## 钱与风险")[1].split("## ")[0]
-        for guard in ("20% 回撤熔断", "按净出入金调整后的权益算", "新策略最小额", "单写者", "逐仓"):
-            self.assertIn(guard, money)
+        for guard in ("20% 回撤熔断", "按净出入金调整后的权益算", "新策略最小额", "单写者", "逐仓单向"):
+            self.assertIn(guard, LIMITS)
 
-    def test_live_resumes_after_cross_review_without_asking(self):
-        self.assertIn("实盘不要找我开实盘，实盘早已经开了。修好了直接实盘。", CONST)
-        self.assertIn("开关开着时", CONST)
-        self.assertIn("交叉审 GO 后直接恢复新开仓，不再请示", CONST)
-        self.assertIn("开关、资金上限、密钥和资金仍归明山", CONST)
+    def test_live_resume_and_open_positions_remain_guarded(self):
+        self.assertIn("开关开着", MANUAL)
+        self.assertIn("本机 Claude 完整盲审", MANUAL)
+        self.assertIn("禁开新仓时继续平仓和止损", LIMITS)
+        self.assertIn("AI 不手动下单", LIMITS)
+        self.assertIn("未知订单先对账", LIMITS)
 
-    def test_main_alone_deploys_merges_not_serialised(self):
-        self.assertIn("Main 是 Hub 与 Mac mini 的唯一部署者", CONST)
-        self.assertNotIn("Main 是唯一合入者", CONST)
-        self.assertIn("通过门禁的自动合入", CONST)
-        self.assertIn("任一非作者席位", CONST)
-        self.assertIn("合入不等于采用", CONST)
-        self.assertNotIn("切实盘须明山开关", CONST)
+    def test_main_owns_integration_and_adoption_during_freeze(self):
+        self.assertIn("Hub 与 Mac mini 的唯一部署者", MANUAL)
+        self.assertIn("重塑期 Main 是唯一合入者", MANUAL)
+        self.assertIn("合入、装载、首次消费、后效四项分别核证", MANUAL)
+        self.assertIn("无豁免", MANUAL)
 
     def test_false_drawdown_lock_clears_itself(self):
-        rule = [l for l in CONST.splitlines() if l.startswith("8. ")][0]
-        self.assertNotIn("只按授权解除", rule)
-        self.assertIn("程序自动解除", rule)
-        self.assertIn("关一次再开一次复位", rule)
+        self.assertIn("外部资金流导致误锁，才由程序自动解除", LIMITS)
+        self.assertIn("关一次再开一次复位", LIMITS)
+        self.assertIn("暂停和熔断跨重启保持", LIMITS)
 
-    def test_seats_run_without_permission_prompts(self):
-        rule = [l for l in CONST.splitlines() if l.startswith("13. ")][0]
-        self.assertIn("须由系统账户权限强制", rule)
-        self.assertIn("强制读回后", rule)
-        self.assertIn("既有授权与席位隔离内", rule)
-        self.assertIn("不需要人点允许", rule)
+    def test_automation_requires_separate_system_identities(self):
+        for login in ("qf-main[bot]", "qfl-mini-ant-dev[bot]", "qfl-mini-oai-dev[bot]"):
+            self.assertIn(login, MANUAL)
+        self.assertIn("系统账户权限强制", MANUAL)
+        self.assertIn("核实后日常工作无需人手确认", MANUAL)
+        self.assertIn("禁止共用长期令牌或回退到个人账号", MANUAL)
 
     def test_first_sample_not_reviewed_per_package(self):
-        rule = [l for l in CONST.splitlines() if l.startswith("15. ")][0]
-        self.assertNotIn("制品经另一家族 GO", rule)
-        self.assertIn("不再逐包审", rule)
-        self.assertIn("已审执行逻辑", rule)
-        self.assertIn("新增执行逻辑、资格规则或超出范围的差额仍按第 18 条事前另一家族 GO", rule)
-        self.assertNotIn("产包代码已经另一家族 GO，不再逐包审", rule)
+        self.assertIn("只认注册公钥验签通过的签名制品", LIMITS)
+        self.assertIn("已审执行逻辑", MANUAL)
+        self.assertIn("常规包不逐包复审", MANUAL)
+        self.assertIn("新增执行逻辑、资格规则、风险参数须在采用前完成盲审", MANUAL)
+        self.assertIn("真实信号", MANUAL)
+        self.assertIn("全部候选合计不超现有上限", LIMITS)
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -1,6 +1,6 @@
 # 系统总图（图源）
 
-首页 [README](../README.md) 显示的是由下面图源生成的 [overview.svg](overview.svg)，手机 App 也能看。改图只改本文件，再用 `mmdc -i <图源> -o docs/overview.svg`（`htmlLabels:false`）重出 SVG，两者同一 PR 提交。图只画规则链路，不代表各段已经接线；现在卡在哪看 [#233](https://github.com/aba415319ming/quant-fabric/issues/233) 顶部。
+首页 [README](../../README.md) 显示的是由下面图源生成的 [overview.svg](../overview.svg)，手机 App 也能看。改图只改本文件，再用 `mmdc -i <图源> -o docs/overview.svg`（`htmlLabels:false`）重出 SVG，两者同一 PR 提交。图只画规则链路，不代表各段已经接线；现在卡在哪看 [#233](https://github.com/aba415319ming/quant-fabric/issues/233) 顶部。
 
 ```mermaid
 flowchart TB

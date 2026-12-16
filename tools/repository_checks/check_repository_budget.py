@@ -36,7 +36,7 @@ FIXED_MIGRATION_SOURCE_TYPES = {
     "deploy/r55_local01_new_writes_freeze.sql",
     "deploy/hub/migrations/r55_local01_new_writes_freeze.sql",
 }
-# README overview image: phone Git clients do not render mermaid. Source docs/overview.md,
+# README overview image: phone Git clients do not render mermaid. Source docs/diagrams/overview.md,
 # consumer README.md; only this exact path, static text SVG. Retire with that image.
 FIXED_DOC_IMAGE_TYPES = {"docs/overview.svg"}
 # Static subset that image needs: parsed XML, SVG root, SVG-namespace elements and
@@ -220,12 +220,17 @@ def evaluate(base, head, changes, read_bytes, policy, *, retired_paths=(), reloc
         if name in FIXED_DOC_IMAGE_TYPES and not static_svg(raw):
             issues.append({"code": "svg_not_static_subset", "path": name})
         if canonical == "agents.md":
-            if not all(x in text for x in ("按AGENTS.md续接quant-fabric", "/var/lib/quant-fabric-r51-engineering/OPERATING_LEDGER.json", "SOP.md", "ROLES_SCOREBOARD.md", "PIPELINE.md", "\n## 宪法\n")):
+            required = ("quant-fabric-labs/quant-fabric", "1400728485", "Hub 原账",
+                        "docs/RESHAPE_DONE.md", "## 硬护栏", "实盘开关", "资金上限", "密钥",
+                        "20% 回撤熔断", "新策略最小额", "逐仓单向", "单写者", "签名制品")
+            if len(raw) > 8192:
+                issues.append({"code": "manual_byte_cap", "path": name})
+            if not all(x in text for x in required) or "## 硬护栏" not in text.splitlines():
                 issues.append({"code": "shared_entry_authority", "path": name})
         elif canonical == "claude.md":
             # Claude Code loads CLAUDE.md, not AGENTS.md, and a plain link loads nothing:
             # without this import every Claude seat misses the entry and the rules in it.
-            if text.splitlines()[:1] != ["@AGENTS.md"]:
+            if text.rstrip("\r\n") != "@AGENTS.md":
                 issues.append({"code": "shared_entry_authority", "path": name})
         checked.append({"path": name, "bytes": len(raw)})
     if changed_bytes > policy["max_changed_bytes"]:
