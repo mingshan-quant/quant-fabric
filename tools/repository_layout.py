@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
 """Stage-A layout tooling for the directory migration (#1220, docs/DIRECTORY_MAP.md).
 
-One reviewed map turns old repository paths into new ones. This tool only renames:
+One reviewed map turns old repository paths into new ones:
   plan   list every old -> new path at a commit, refusing ambiguous or colliding maps
   apply  `git mv` the planned paths in the working tree (pure renames, no content edits)
-  view   materialise the old-layout tree of any commit into a directory
+  view   restore old paths and mapped test imports without loading any test modules
   blob   read a regular source blob by its stable name from the actual Git commit
   prove  show that a commit is a pure rename of its parent under the map:
          every path, mode, type and blob of the parent equals the inverse-mapped commit
@@ -16,6 +16,7 @@ matching "from" wins. Prevents: a move that silently overwrites, drops or edits 
 and a reviewer having to read hundreds of renamed files one by one.
 """
 import argparse
+import ast
 import json
 import os
 import subprocess
@@ -229,11 +230,78 @@ def apply(repo, rules):
     return moves
 
 
+def _test_modules(rules, entries):
+    """Map exact regular Python files only. Never resolve names through imports."""
+    def module(path):
+        parts = path[:-3].split('/')
+        if path.endswith('.py') and parts[-1] != '__init__' and all(p.isidentifier() for p in parts):
+            return '.'.join(parts)
+
+    names = {}
+    for old, new in rules:
+        if new not in entries or entries[new][0] not in ('100644', '100755'):
+            continue
+        src, dst = module(new), module(old)
+        if src and dst and src != dst:
+            names[src] = dst
+    return names
+
+
+def _restore_import(stmt, names):
+    if isinstance(stmt, ast.Import):
+        changed = False
+        for item in stmt.names:
+            if item.name in names:
+                if not item.asname:
+                    raise LayoutError('mapped import needs an explicit local name')
+                item.name = names[item.name]
+                changed = True
+        return changed
+    if not isinstance(stmt, ast.ImportFrom) or stmt.level:
+        return False
+    if stmt.module in names:
+        stmt.module = names[stmt.module]
+        return True
+    targets = [names.get(stmt.module + '.' + item.name) for item in stmt.names]
+    if not any(targets):
+        return False
+    parents = {target.rpartition('.')[0] for target in targets if target}
+    if None in targets or len(parents) != 1 or '' in parents:
+        raise LayoutError('split mixed mapped imports before restoring a test')
+    stmt.module = parents.pop()
+    for item, target in zip(stmt.names, targets):
+        name = target.rsplit('.', 1)[1]
+        if item.name != name:
+            item.asname = item.asname or item.name
+            item.name = name
+    return True
+
+
+def _legacy_test(data, names):
+    """Rewrite only direct absolute imports. Leave conditional readers and strings alone."""
+    if not names:
+        return data
+    lines = data.split(b'\n')
+    changes = []
+    for owner in ast.walk(ast.parse(data.decode('utf-8'))):
+        if not isinstance(owner, (ast.Module, ast.FunctionDef, ast.AsyncFunctionDef)):
+            continue
+        for stmt in owner.body:
+            if _restore_import(stmt, names):
+                if stmt.end_lineno != stmt.lineno:
+                    raise LayoutError('mapped imports must fit on a single line')
+                changes.append((stmt.lineno - 1, stmt.col_offset, stmt.end_col_offset, ast.unparse(stmt)))
+    for i, start, end, replacement in sorted(changes, reverse=True):
+        lines[i] = lines[i][:start] + replacement.encode() + lines[i][end:]
+    return b'\n'.join(lines)
+
+
 def view(repo, rules, commit, out):
     out = Path(out)
     if out.exists() and any(out.iterdir()):
         raise LayoutError(f'{out} is not empty')
     entries = _source_tree(repo, rules, commit)
+    names = _test_modules(rules, entries)
     old = {}
     for p, meta in entries.items():
         q = _apply_rules(rules, p, inverse=True)
@@ -250,6 +318,10 @@ def view(repo, rules, commit, out):
         if mode == '120000':
             os.symlink(data.decode(), dest)
         else:
+            if (p.startswith('tests/') and q.startswith('tests/') and p.endswith('.py')
+                    and Path(p).name.startswith('test_')
+                    and not any(part.endswith('fixtures') for part in Path(p).parts[:-1])):
+                data = _legacy_test(data, names)
             dest.write_bytes(data)
             if mode == '100755':
                 dest.chmod(0o755)
