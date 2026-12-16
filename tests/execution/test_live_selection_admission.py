@@ -233,6 +233,9 @@ class Selection(unittest.TestCase):
         used = self.log[-1][1]
         self.assertIsNot(used, self.connection)
         self.assertEqual(self.log[-1][-1], True)
+        # The given decision time reaches the check made on the new connection, not the current time.
+        self.assertEqual(self.log[-1][0], 'admit')
+        self.assertEqual(self.log[-1][5], NOW)
         with self.assertRaises(sqlite3.ProgrammingError):
             used.execute('SELECT 1')
 
