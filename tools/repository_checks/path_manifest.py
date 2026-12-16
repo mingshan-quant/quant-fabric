@@ -4,14 +4,16 @@ Reports, for the current Git tree:
 - unlisted: tracked files no manifest entry covers (should be 0);
 - dangling: manifest entries whose path no longer exists;
 - expired: the manifest's review_by date has passed;
-- unreferenced: Python modules whose stem appears in no other tracked file and
-  that have no registered outside consumer ("consumer" on their manifest entry).
+- unreferenced: Python modules whose stem appears in no other tracked file, none of
+  whose top-level class names does either (a config can load a strategy by class
+  name alone, #1333), and that have no registered outside consumer ("consumer" on
+  their manifest entry).
 
 Unreferenced is a cleanup lead, not proof: Hub and Mini run deployed copies under
 other paths (cron, systemd, launchd), so check the deployed paths before archiving.
 Exit code 1 when unlisted or dangling is non-empty and --strict is given.
 """
-import argparse, datetime, json, subprocess, sys
+import argparse, ast, datetime, json, subprocess, sys
 from pathlib import Path
 
 
@@ -37,6 +39,16 @@ def default_manifest(root):
     if len(found) != 1:
         raise RuntimeError("expected exactly one path manifest, found: " + (", ".join(found) or "none"))
     return found[0]
+
+
+def class_names(root, path, revision):
+    """Top-level class names of a module; short names are skipped as too common to prove use."""
+    text = git(root, "show", "HEAD:" + path) if revision else (Path(root) / path).read_text(errors="replace")
+    try:
+        tree = ast.parse(text)
+    except (SyntaxError, ValueError):
+        return []
+    return [n.name for n in tree.body if isinstance(n, ast.ClassDef) and len(n.name) >= 6]
 
 
 def report(root, manifest_path=None, today=None):
@@ -79,11 +91,18 @@ def report(root, manifest_path=None, today=None):
     for f in files:
         if f.endswith(".py") and not Path(f).name.startswith(("test_", "__")):
             stems.setdefault(Path(f).stem, []).append(f)
-    for stem, paths in sorted(stems.items()):
-        hits = git(root, "grep", "-l", "-w", "-F", "-e", stem, *revision, ok=(0, 1)) if stem else ""
+    def elsewhere(word, paths):
+        hits = git(root, "grep", "-l", "-w", "-F", "-e", word, *revision, ok=(0, 1)) if word else ""
         hits = {path.removeprefix("HEAD:") if revision else path for path in hits.splitlines()}
-        if not (hits - set(paths) - {manifest_path}):
-            unreferenced.extend(p for p in paths if p not in external)
+        return bool(hits - set(paths) - {manifest_path})
+
+    for stem, paths in sorted(stems.items()):
+        if elsewhere(stem, paths):
+            continue
+        for p in paths:
+            if p in external or any(elsewhere(name, [p]) for name in class_names(root, p, revision)):
+                continue
+            unreferenced.append(p)
     return dict(schema="qf.path-manifest-report.v0", files=len(files),
                 unlisted=sorted((files - seen - {manifest_path}) | outside), dangling=sorted(dangling),
                 expired=expired, unreferenced=sorted(unreferenced))
