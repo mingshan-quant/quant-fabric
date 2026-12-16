@@ -108,7 +108,9 @@ class Plan(unittest.TestCase):
             plan['argv'], sort_keys=True, separators=(',', ':')).encode()).hexdigest())
 
     def test_cpu_share_has_three_decimals(self):
-        for millis, cpus in ((100, '0.100'), (700, '0.700'), (1250, '1.250'), (2000, '2.000')):
+        # Odd thousandths show that the share is not rounded to two places before it is written with three.
+        for millis, cpus in ((100, '0.100'), (700, '0.700'), (1250, '1.250'), (2000, '2.000'), (1251, '1.251'),
+                             (101, '0.101'), (1999, '1.999')):
             with self.subTest(millis=millis):
                 limits = replace(LIMITS, cpu_millis=millis)
                 argv = self.plan(limits=limits)['argv']
