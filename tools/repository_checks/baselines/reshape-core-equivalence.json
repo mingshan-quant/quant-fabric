@@ -1,0 +1,10 @@
+{
+ "schema": "qf.baseline-claim.v0",
+ "kind": "equivalence",
+ "module": "core/",
+ "data": {
+  "method": "replay",
+  "scope": "Inverse source projection, entry links and offline Mini source selection"
+ },
+ "evidence": "Check promotion_score_v1 imports the sole criteria module. Replay tests/test_promotion_criteria_v1.py and tests/unit/research/diagnostics/test_promotion_score_v1.py in both layouts. Compare all modes, types and blobs after inverting the three core file moves before metadata changes. Use both base and updated layout readers to project the candidate. Verify old import names, the Mini source list, distinct contract origins and promotion criteria. Check the physical navigation and both entry test fixtures. No claim of installation, runtime adoption or economic qualification."
+}

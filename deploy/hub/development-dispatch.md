@@ -5,7 +5,7 @@
 ## 采用边界
 
 1. Main 核对仓内合入、另一家族对完整组合及实际发布器制品和依赖的 GO、必要 CI 及现役授权。沿 [原发布器约定](../README.md) 读回实际 `check`、清单、执行源和金融源。自动路径依赖 #1302 的签包提名绑定。旧发布器、单个模块的复核和临时配置均不足以启用。核已装 `/usr/local/sbin/qf-live-development` 的摘要和原选择锁。发布器目录和准备器目录分开核。
-2. 复核 `runtime/hub/qf_development_dispatch.py` 和同目录下的 [服务定义](qf-development-dispatch.service)。脚本安装目标为 `/usr/local/sbin/qf-development-dispatch`，解释器沿用 Hub API 虚拟环境。定义以 root 身份运行独立短进程，120 秒后重启，最长运行 45 秒。只部署一份。不得另加 cron 或在账户进程中运行。安装前确认实际命令路径、systemd 隔离、TLS 保管隔离、原告警消费者及现役选择锁均可用，保全旧件、在途及失败账。
+2. 复核 `deploy/hub/bin/qf_development_dispatch.py` 和 [服务定义](qf-development-dispatch.service)。脚本安装目标为 `/usr/local/sbin/qf-development-dispatch`，解释器沿用 Hub API 虚拟环境。定义以 root 身份运行独立短进程，120 秒后重启，最长运行 45 秒。只部署一份。不得另加 cron 或在账户进程中运行。安装前确认实际命令路径、systemd 隔离、TLS 保管隔离、原告警消费者及现役选择锁均可用，保全旧件、在途及失败账。
 3. 由 Main 在受保护的 `09_configs/research_executor_v1/live_development_dispatch.json` 写入已审策略，三个字段均必填。文件和父目录须由 root 保管，组及其他人不可写。配置变更与发布选择须共用原选择锁。未复核不得启用，仓库不提供已启用配置。
 
 | 字段 | 取值 |

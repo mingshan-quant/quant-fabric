@@ -1,0 +1,42 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "equivalence",
+  "module": "deploy/freqtrade/",
+  "data": {
+    "method": "replay",
+    "scope": "Four original build inputs and staging names only."
+  },
+  "evidence": {
+    "inputs": [
+      {
+        "source": "deploy/freqtrade/LICENSE.txt",
+        "installed": "LICENSE",
+        "mode": "100644",
+        "blob": "9cecc1d4669ee8af2ca727a5d8cde10cd8b2d7cc",
+        "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2"
+      },
+      {
+        "source": "deploy/freqtrade/project.patch",
+        "installed": "project.patch",
+        "mode": "100644",
+        "blob": "20de6ffbc05ac9914f617c9897ff717e408da289",
+        "sha256": "f1d662dfa7286926fe921a9696d39078e2e6f0848327fc10a4318370e83297d5"
+      },
+      {
+        "source": "deploy/freqtrade/pyproject.toml",
+        "installed": "pyproject.toml",
+        "mode": "100644",
+        "blob": "2ea22aa35c8206701e718336666d1e1c14e18975",
+        "sha256": "245340b1a686f1b96530249e6444b7d0c12222171c33b00ed8f219a42febddb6"
+      },
+      {
+        "source": "deploy/freqtrade/requirements.txt",
+        "installed": "requirements.txt",
+        "mode": "100644",
+        "blob": "d6c878c96f49ac980ed74260cb60211d02f6a609",
+        "sha256": "8c846dc72afa55ae62cf708fbea2456f2c12d29435a67a9a8184a3c5e950730d"
+      }
+    ],
+    "check": "Verify modes and hashes against the original objects. Stage the four names using deploy/README.md. Verify the original patch against its preimage and compare the output to its indexed postimage. No installed system or upstream build is asserted."
+  }
+}

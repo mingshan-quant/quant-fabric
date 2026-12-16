@@ -2,9 +2,9 @@
 
 入口：[AGENTS](../AGENTS.md)；现役唯一规则：[SOP](operations/SOP.md)；写面与审查：[职责](operations/ROLES_SCOREBOARD.md)；工位：[PIPELINE](operations/PIPELINE.md)。
 
-共享算法：[producer](../core/producer)、[runner](../qf/research/runner)。
+共享算法：[研究晋级](../qf/research/diagnostics)、[runner](../qf/research/runner)。
 
-平台入口：[producer](../producer)、[executor](../qf/execution)。
+平台入口：[研究生产端分域](DIRECTORY_MAP.md)、[executor](../qf/execution)。
 
 Mini执行见[Node入口](../qf/runtime/mini/node_runtime_v1.py)及[运行上下文](../qf/research/runtime_context_v1.py)；实际加载与业务读节点原账、观测时刻及原回执。
 
