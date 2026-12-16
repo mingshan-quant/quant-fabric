@@ -277,6 +277,28 @@ class ReleaseUnissued(Base):
         self.release()
         self.assertFalse(self.path.exists())
 
+    def test_the_reread_before_release_is_bounded_to_the_attempt_size(self):
+        exact = raw({'pair': PAIR, 'boundary': 3 * HOUR})
+        for prior in (None, {'pair': PAIR, 'boundary': HOUR}):
+            for size, released in ((4096, True), (4097, False), (len(exact) + 5000, False)):
+                with self.subTest(prior=prior, size=size):
+                    self.prefetch._claim_priors.clear()
+                    if self.path.exists():
+                        self.path.unlink()
+                    if prior is not None:
+                        self.write(prior)
+                    self.assertIs(self.claim(), True)
+                    padded = exact + b' ' * (size - len(exact))
+                    self.write(padded)
+                    self.release()
+                    self.assertEqual(self.prefetch._claim_priors, {})
+                    if not released:
+                        self.assertEqual(self.path.read_bytes(), padded)
+                    elif prior is None:
+                        self.assertFalse(self.path.exists())
+                    else:
+                        self.assertEqual(self.path.read_bytes(), raw(prior))
+
     def test_a_failed_restore_is_quiet(self):
         self.write({'pair': PAIR, 'boundary': HOUR})
         self.assertIs(self.claim(), True)
