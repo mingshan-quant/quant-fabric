@@ -14,5 +14,4 @@ docs = { purpose = "说明、证据与决策", types = [".json", ".md", ".svg"] 
 core = { purpose = "待迁移的核心模块", types = [".py", ".md"] }
 producer = { purpose = "待迁移的研究输入", types = [".py", ".json"] }
 runtime = { purpose = "待迁移的运行模块", types = [".py"] }
-schemas = { purpose = "待迁移的数据契约", types = [".json"] }
 third_party = { purpose = "第三方许可证和补丁暂留，后迁往 docs/licenses 与 deploy/patches", types = [".patch", ".toml", ".txt", "LICENSE"] }
