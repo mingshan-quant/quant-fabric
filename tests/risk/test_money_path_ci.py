@@ -255,8 +255,9 @@ class BaseSelectionTest(unittest.TestCase):
         self.git("commit", "-qm", name)
         return self.git("rev-parse", "HEAD")
 
-    def choose(self, event, pr_head="", before="", job="base"):
+    def choose(self, event, pr_head="", before="", job="base", group_base="", group_head=""):
         env = dict(os.environ, GITHUB_EVENT_NAME=event, PR_HEAD=pr_head, BEFORE=before,
+                   GROUP_BASE=group_base, GROUP_HEAD=group_head,
                    RUNNER_TEMP=str(self.dir), GITHUB_ENV=str(self.dir / "env"))
         (self.dir / "env").write_text("")
         script = self.script.replace("${{ github.job }}", job)
@@ -291,6 +292,25 @@ class BaseSelectionTest(unittest.TestCase):
         self.assertNotEqual(code, 0)
         self.assertIsNone(base)
         self.assertIn("not the merge of this PR", out)
+
+    def test_queue_uses_the_entire_group_and_refuses_a_different_checkout(self):
+        base, member, parent = self.repo()
+        tip = self.git("rev-parse", "HEAD")
+        self.assertNotEqual(base, parent)
+        for job in ("base", "head", "compare"):
+            code, chosen, _ = self.choose("merge_group", before=parent, job=job,
+                                         group_base=base, group_head=tip)
+            self.assertEqual((code, chosen), (0, base))
+        for start, end in [("", tip), (tip, tip), (base, member), (base, "")]:
+            code, chosen, _ = self.choose("merge_group", before=parent,
+                                         group_base=start, group_head=end)
+            self.assertNotEqual(code, 0)
+            self.assertIsNone(chosen)
+        other = self.commit("later")
+        self.git("checkout", "-q", "--detach", tip)
+        code, chosen, _ = self.choose("merge_group", group_base=other, group_head=tip)
+        self.assertNotEqual(code, 0)
+        self.assertIsNone(chosen)
 
     def test_push_keeps_before_over_several_commits_and_new_branch_uses_parent(self):
         (self.dir / "r").mkdir()
