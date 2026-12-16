@@ -12,6 +12,11 @@ the same thread. Answers given elsewhere count as unanswered: read results as bo
 Denominators (#1408/7738954648): PR arrivals, completions and their intersection are reported
 separately; per-target ask rows include re-pings and do not sum to the distinct total. Non-GO
 verdict counts are diagnostics only; quality is judged on a non-builder fixed defect set.
+Edits (#1409/7740225875): REST keeps only the latest body. Creation time places a comment in the
+window and in counts; a body edited before CUT is provable only from its edit time, so every
+time-ordered pairing (handoff answers, first verdict, last GO before merge, baton gaps) uses that
+time, and a pairing that would come out differently at the creation time is reported as timing
+unknown rather than as a success, a miss or a latency.
 """
 import argparse, json, os, re, subprocess, sys, statistics, collections
 from datetime import datetime, timezone, timedelta
@@ -76,53 +81,68 @@ def measure(d):
     L=lambda n: json.load(open(os.path.join(d,n),encoding='utf-8'))
     C=[c for c in L('comments.json') if START<=t(c['created_at'])<CUT]
     P=L('pulls.json'); I=L('issues.json'); RUNS=L('runs.json')
-    edited=0
+    edited=0; edited_in=0
     for c in C:
         c['thread']=int(c['issue_url'].rsplit('/',1)[1]); c['t']=t(c['created_at'])
-        if c.get('updated_at') and t(c['updated_at'])>=CUT:
+        u=t(c['updated_at']) if c.get('updated_at') else c['t']
+        c['tv']=c['t']; c['amb']=False
+        if u>=CUT:
             # The as-of-CUT text is not recoverable from REST: keep the record, never use its body.
             edited+=1; c['seat']='正文未知'; c['body']=''
-        else: c['seat']=seat_of(c)
+        else:
+            c['seat']=seat_of(c)
+            # The current text is provable only from the edit time; it may or may not have stood earlier.
+            if u>c['t']: c['tv']=u; c['amb']=True; edited_in+=1
     meta=os.path.join(d,'meta.json')
     out={'window_utc':[START.isoformat(),CUT.isoformat()],'snapshot_utc':json.load(open(meta)).get('fetched_at') if os.path.exists(meta) else 'UNKNOWN',
-         'comments':len(C),'comments_body_unknown_at_cut':edited}
+         'comments':len(C),'comments_body_unknown_at_cut':edited,'comments_edited_before_cut':edited_in}
     vol=collections.Counter(c['seat'] for c in C); out['volume_by_seat']=dict(vol.most_common())
     by=collections.defaultdict(list)
     for c in sorted(C,key=lambda x:x['t']): by[c['thread']].append(c)
     out['threads_active']=len(by)
     # 1. baton gaps: next post by a different named seat in same thread
-    gaps=[]; pair=collections.defaultdict(list); mono=0; total=0
+    gaps=[]; pair=collections.defaultdict(list); mono=0; total=0; gap_unknown=0
     for th,cs in by.items():
         for a,b in zip(cs,cs[1:]):
             if a['seat'] in SKIP or b['seat'] in SKIP: continue
+            if a['amb'] or b['amb']: gap_unknown+=1; continue   # signer provable only from the edit time
             total+=1
             if a['seat']==b['seat']: mono+=1; continue
             g=hrs(a['t'],b['t']); gaps.append(g); pair[(a['seat'],b['seat'])].append(g)
-    out['baton_gap_h']={'n':len(gaps),'p50':q(gaps,.5),'p90':q(gaps,.9),'same_seat_followups_share':share(mono,total)}
+    out['baton_gap_h']={'n':len(gaps),'p50':q(gaps,.5),'p90':q(gaps,.9),'same_seat_followups_share':share(mono,total),'timing_unknown':gap_unknown}
     out['baton_gap_top_pairs']={f'{a}->{b}':{'n':len(v),'p50':q(v,.5),'p90':q(v,.9)} for (a,b),v in sorted(pair.items(),key=lambda kv:-len(kv[1]))[:10]}
     # 2. explicit handoffs: named target responds in same thread?
-    resp=[]; dropped=0; reping=0; hand=0; per_target=collections.defaultdict(lambda:[0,0,[]])
+    resp=[]; dropped=0; reping=0; hand=0; unknown=0; per_target=collections.defaultdict(lambda:[0,0,[],0])
     for th,cs in by.items():
-        pending={}  # seat-set key -> first ask time
-        for i,c in enumerate(cs):
+        pending={}  # seat-set key -> (first ask comment, target name as written)
+        def edited_target_between(key,lo,hi):
+            # an edited post by the named seat created in [lo,hi) may already have answered at creation
+            return any(x['amb'] and x['seat'] in key and lo<=x['t']<hi for x in cs)
+        for c in sorted(cs,key=lambda x:(x['tv'],x['t'])):   # ordered by provable text time
             # resolve pending asks answered by this comment
             for key in list(pending):
                 if c['seat'] in key:
-                    resp.append(hrs(pending[key][0],c['t'])); per_target[pending[key][1]][2].append(resp[-1]); del pending[key]
+                    a,name=pending.pop(key)
+                    if a['amb'] or c['amb'] or edited_target_between(key,a['t'],c['tv']):
+                        unknown+=1; per_target[name][3]+=1
+                    else: resp.append(hrs(a['tv'],c['tv'])); per_target[name][2].append(resp[-1])
             for m in set(HANDOFF.findall(c['body'][:4000])):
                 ts=frozenset(tseat(m))
                 if not ts or c['seat'] in ts: continue
                 hand+=1; per_target[m.replace(' ','')][0]+=1
                 if ts in pending: reping+=1
-                else: pending[ts]=(c['t'],m.replace(' ',''))
-        for key,(at,name) in pending.items():
-            dropped+=1; per_target[name][1]+=1
-    out['handoffs']={'asks':hand,'answered_in_thread':len(resp),'never_answered_in_thread':dropped,
+                else: pending[ts]=(c,m.replace(' ',''))
+        for key,(a,name) in pending.items():
+            # an edited ask may have stood at creation, and the named seat posted after that
+            if a['amb'] and any(x is not a and x['seat'] in key and x['t']>=a['t'] for x in cs):
+                unknown+=1; per_target[name][3]+=1
+            else: dropped+=1; per_target[name][1]+=1
+    out['handoffs']={'asks':hand,'answered_in_thread':len(resp),'never_answered_in_thread':dropped,'timing_unknown':unknown,
                      'reping_before_answer':reping,'answer_h_p50':q(resp,.5),'answer_h_p90':q(resp,.9),
                      'answered_within_1h_share':share(sum(1 for r in resp if r<=1),len(resp)+dropped)}
     # per-target rows count every ask including re-pings; they do not add up to the deduplicated total
-    out['handoffs']['distinct_asks']=len(resp)+dropped
-    out['handoffs_by_target_name_as_written']={k:{'asks_incl_repings':v[0],'distinct_unanswered':v[1],'p50_h':q(v[2],.5),'p90_h':q(v[2],.9)} for k,v in sorted(per_target.items(),key=lambda kv:-kv[1][0])}
+    out['handoffs']['distinct_asks']=len(resp)+dropped+unknown
+    out['handoffs_by_target_name_as_written']={k:{'asks_incl_repings':v[0],'distinct_unanswered':v[1],'timing_unknown':v[3],'p50_h':q(v[2],.5),'p90_h':q(v[2],.9)} for k,v in sorted(per_target.items(),key=lambda kv:-kv[1][0])}
     # 3. supervisory/scheduled posts with no new state
     sup={}
     for s in ('Duet','Dots','Claude深审','GPT深审'):
@@ -138,22 +158,32 @@ def measure(d):
     censored=[p for p in prs if open_at_cut(p)]
     o2m=[hrs(t(p['created_at']),t(p['merged_at'])) for p in merged_all]
     verdict=re.compile(r'^\s*(GO|NO-GO|NEEDS_EVIDENCE)\b')
-    first_v=[];go2m=[];nogo_rounds=[]
+    first_v=[];go2m=[];nogo_rounds=[];first_unknown=0;go_unknown=0
     for p in prs:
         cs=by.get(p['number'],[])
-        vs=[c for c in cs if verdict.match(c['body'])]
-        if vs: first_v.append(hrs(t(p['created_at']),vs[0]['t']))
+        vs=sorted((c for c in cs if verdict.match(c['body'])),key=lambda x:(x['tv'],x['t']))
+        if vs:
+            # definite only if the first provable verdict is unedited and no edited verdict was created before it
+            if vs[0]['amb'] or any(c['amb'] and c['t']<vs[0]['tv'] for c in vs[1:]): first_unknown+=1
+            else: first_v.append(hrs(t(p['created_at']),vs[0]['tv']))
         nogo_rounds.append(sum(1 for c in vs if not c['body'].lstrip().startswith('GO')))
         if before(p.get('merged_at')):
-            gos=[c for c in vs if c['body'].lstrip().startswith('GO') and c['t']<=t(p['merged_at'])]
-            if gos: go2m.append(hrs(gos[-1]['t'],t(p['merged_at'])))
+            mt=t(p['merged_at'])
+            gos=[c for c in vs if c['body'].lstrip().startswith('GO')]
+            pre=[c for c in gos if c['tv']<=mt]   # provably GO by the merge
+            # an edited GO created before the merge (and after the last provable GO) but provable only
+            # after it could have been the last GO before the merge
+            late=[c for c in gos if c['amb'] and c['t']<=mt<c['tv'] and (not pre or c['t']>pre[-1]['tv'])]
+            if (pre and pre[-1]['amb']) or late: go_unknown+=1
+            elif pre: go2m.append(hrs(pre[-1]['tv'],mt))
     openp=[p for p in P if open_at_cut(p)]
     out['prs']={'created_in_window':len(prs),'merged_in_window':len(merged_all),'created_and_merged_in_window':len(merged),
         'created_still_open_at_cut':len(censored),
         'closed_unmerged':sum(1 for p in prs if before(p.get('closed_at')) and not before(p.get('merged_at'))),
         'open_to_merge_h_p50_all_merged':q(o2m,.5),'open_to_merge_h_p90_all_merged':q(o2m,.9),
-        'with_verdict_comment':len(first_v),'open_to_first_verdict_h_p50':q(first_v,.5),'open_to_first_verdict_h_p90':q(first_v,.9),
-        'last_go_to_merge_h_p50':q(go2m,.5),'last_go_to_merge_h_p90':q(go2m,.9),
+        'with_verdict_comment':len(first_v)+first_unknown,'open_to_first_verdict_h_p50':q(first_v,.5),'open_to_first_verdict_h_p90':q(first_v,.9),
+        'first_verdict_timing_unknown':first_unknown,
+        'last_go_to_merge_h_p50':q(go2m,.5),'last_go_to_merge_h_p90':q(go2m,.9),'last_go_timing_unknown':go_unknown,
         'nonGO_verdicts_per_pr_mean':round(statistics.mean(nogo_rounds),2) if nogo_rounds else None,
         'open_at_cut':len(openp),'open_age_h_p50':q([hrs(t(p['created_at']),CUT) for p in openp],.5),'open_age_h_max':q([hrs(t(p['created_at']),CUT) for p in openp],1)}
     # Issue activity comes from in-window comments only; updated_at may move after CUT.

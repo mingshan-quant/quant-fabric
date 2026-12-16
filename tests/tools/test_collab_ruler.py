@@ -94,5 +94,45 @@ class CollabRulerTest(unittest.TestCase):
         self.assertEqual(R.seat_of(comment(9, 0, "交叉期，不是施工令｜Claude 主聊天（Anthropic）｜x")), "Claude主聊天")
 
 
+    # #1409/7740225875: a body edited inside the window is provable only from its edit time; an ask, a
+    # signature or a GO added at 14:10 must not be back-dated to 14:00. Unedited controls still count.
+    def at(self, i, created, body, updated=None, thread=1):
+        return dict(comment(i, 0, body, thread=thread), created_at=created, updated_at=updated or created)
+
+    def test_ask_added_by_edit_is_not_backfilled(self):
+        cut = "2026-12-15T14:45:00Z"
+        ask = self.at(1, "2026-12-15T14:00:00Z", "Claude 主聊天｜收到。请 Main 复核", "2026-12-15T14:10:00Z")
+        other = self.at(2, "2026-12-15T14:05:00Z", "Main（Codex）｜另一件事")
+        h = self.run_measure([ask, other], cut=cut)["handoffs"]
+        self.assertEqual(h["answered_in_thread"], 0)
+        self.assertIsNone(h["answer_h_p50"])
+        self.assertIsNone(h["answered_within_1h_share"])
+        self.assertEqual((h["timing_unknown"], h["never_answered_in_thread"], h["distinct_asks"]), (1, 0, 1))
+        # control: the same ask unedited at 14:00 and a 14:05 reply is still answered in 0.08 h
+        h = self.run_measure([self.at(1, "2026-12-15T14:00:00Z", "Claude 主聊天｜收到。请 Main 复核"), other], cut=cut)["handoffs"]
+        self.assertEqual((h["answered_in_thread"], h["answer_h_p50"], h["answered_within_1h_share"]), (1, 0.08, 1.0))
+
+    def test_reply_signed_by_edit_has_no_definite_latency(self):
+        cut = "2026-12-15T14:45:00Z"
+        ask = self.at(1, "2026-12-15T14:00:00Z", "Claude 主聊天｜请 Main 复核")
+        reply = self.at(2, "2026-12-15T14:05:00Z", "Main（Codex）｜已复核", "2026-12-15T14:20:00Z")
+        h = self.run_measure([ask, reply], cut=cut)["handoffs"]
+        self.assertEqual((h["answered_in_thread"], h["timing_unknown"]), (0, 1))
+        self.assertIsNone(h["answer_h_p50"])
+
+    def test_go_added_by_edit_is_not_counted_before_merge(self):
+        cut = "2026-12-15T14:45:00Z"
+        pr = {"number": 7, "created_at": "2026-12-15T13:00:00Z", "merged_at": "2026-12-15T14:05:00Z",
+              "closed_at": "2026-12-15T14:05:00Z", "state": "closed"}
+        body = "GO `" + "a" * 40 + "`｜GPT 主聊天｜通过"
+        out = self.run_measure([self.at(1, "2026-12-15T14:00:00Z", body, "2026-12-15T14:10:00Z", thread=7)], [pr], cut=cut)["prs"]
+        self.assertIsNone(out["last_go_to_merge_h_p50"])
+        self.assertIsNone(out["open_to_first_verdict_h_p50"])
+        self.assertEqual((out["last_go_timing_unknown"], out["first_verdict_timing_unknown"]), (1, 1))
+        # control: an unedited 14:00 GO before the 14:05 merge is still 0.08 h
+        out = self.run_measure([self.at(1, "2026-12-15T14:00:00Z", body, thread=7)], [pr], cut=cut)["prs"]
+        self.assertEqual((out["last_go_to_merge_h_p50"], out["last_go_timing_unknown"]), (0.08, 0))
+
+
 if __name__ == "__main__":
     unittest.main()
