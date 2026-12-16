@@ -1,6 +1,6 @@
 # Paths outside the declared lanes fail CI. Retiring lanes may shrink only.
 root = ["README.md", "AGENTS.md", "CLAUDE.md", "layout.toml", ".env.example", ".gitignore"]
-retiring_root = ["GOALS.md", "PIPELINE.md", "ROLES_SCOREBOARD.md", "SOP.md"]
+retiring_root = []
 
 [lanes]
 qf = { purpose = "生产代码与运行契约，含 runtime 和 strategy", types = [".py", ".json"] }
@@ -12,6 +12,19 @@ docs = { purpose = "说明、证据与决策", types = [".json", ".md", ".svg"] 
 
 [retiring]
 core = { purpose = "待迁移的核心模块", types = [".py", ".md"] }
+
 producer = { purpose = "待迁移的研究输入", types = [".py", ".json"] }
+
 runtime = { purpose = "待迁移的运行模块", types = [".py"] }
+
 third_party = { purpose = "第三方许可证和补丁暂留，后迁往 docs/licenses 与 deploy/patches", types = [".patch", ".toml", ".txt", "LICENSE"] }
+
+[build_input_sources]
+"deploy/freqtrade" = "third_party"
+
+[build_inputs."deploy/freqtrade"]
+# Exact source name = [installed name, immutable 100644 Git blob].
+"LICENSE.txt" = ["LICENSE", "9cecc1d4669ee8af2ca727a5d8cde10cd8b2d7cc"]
+"project.patch" = ["project.patch", "20de6ffbc05ac9914f617c9897ff717e408da289"]
+"pyproject.toml" = ["pyproject.toml", "2ea22aa35c8206701e718336666d1e1c14e18975"]
+"requirements.txt" = ["requirements.txt", "d6c878c96f49ac980ed74260cb60211d02f6a609"]

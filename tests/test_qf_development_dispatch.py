@@ -14,8 +14,9 @@ import unittest
 from unittest.mock import patch
 
 ROOT = Path(__file__).resolve().parents[1]
-ENTRY = ROOT / 'runtime/hub/qf_development_dispatch.py'
-LAUNCHER = ROOT / 'runtime/hub/qf_live_development.py'
+SOURCES = (ROOT / 'runtime/hub', ROOT / 'deploy/hub/bin')
+ENTRY, = [p for p in (d / 'qf_development_dispatch.py' for d in SOURCES) if p.is_file()]
+LAUNCHER, = [p for p in (d / 'qf_live_development.py' for d in SOURCES) if p.is_file()]
 NOW = 1_800_000_000
 PACKAGE = 'a' * 64
 APPROVED = 'b' * 64

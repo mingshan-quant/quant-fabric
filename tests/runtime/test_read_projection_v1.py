@@ -818,6 +818,19 @@ class ReadRoutes(Fixtures, unittest.TestCase):
         code, raw, _ = asyncio.run(http(self.app, self.file_url, envelope=self.envelope(self.file_url)))
         self.assertEqual((code, raw), (200, b"SYNTHETIC pipeline"))
 
+    def test_relocated_pipeline_keeps_the_original_artifact_name(self):
+        root = next(p for p in Path(__file__).resolve().parents if (p / 'AGENTS.md').is_file())
+        source = root / 'docs/operations/PIPELINE.md'
+        self.assertFalse((root / 'PIPELINE.md').exists())
+        app = FastAPI()
+        index = attach_read_routes(app, self.db, producer_id=PRODUCER,
+            artifact_files={'PIPELINE.md': source}, source_commit=COMMIT, clock=lambda: NOW)
+        self.assertEqual(set(index['files']), {'PIPELINE.md'})
+        self.assertEqual(index['files']['PIPELINE.md']['url'], self.file_url)
+        self.assertEqual(asyncio.run(http(app, self.file_url))[0], 401)
+        code, raw, _ = asyncio.run(http(app, self.file_url, envelope=self.envelope(self.file_url)))
+        self.assertEqual((code, raw), (200, source.read_bytes()))
+
     def test_registration_pending_allows_metadata_only(self):
         with sqlite3.connect(self.db) as conn: conn.execute("DELETE FROM producers")
         self.assertEqual(asyncio.run(http(self.app, ARTIFACT_PATH))[0],200)

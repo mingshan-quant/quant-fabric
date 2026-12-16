@@ -83,6 +83,6 @@ def test_no_live_doc_cites_missing_agents_chapters():
 
 
 def test_sop_defers_to_constitution():
-    sop = (ROOT / "SOP.md").read_text()
+    sop = (ROOT / "docs/operations/SOP.md").read_text()
     assert "现役操作规则正本" not in sop
     assert "以宪法为准" in sop

@@ -2982,5 +2982,295 @@
    "from": "judge/baselines/1257-published-panel-joins.json",
    "to": "tools/repository_checks/baselines/1257-published-panel-joins.json"
   }
- ]
+ ],
+ "prepared_moves": {
+  "producer": [
+   {
+    "from": "producer/__init__.py",
+    "to": "qf/data/contracts/producer_package.py",
+    "mode": "100644",
+    "blob": "f8cfd3159166740849e1fb7e7b274aa461dd05c8"
+   },
+   {
+    "from": "producer/engineering_client_v1.py",
+    "to": "qf/runtime/api/engineering_client_v1.py",
+    "mode": "100644",
+    "blob": "22b9b1c927fef7e7401754498078ff7f5bf0c4ad"
+   },
+   {
+    "from": "producer/engineering_inventory_v1.py",
+    "to": "qf/data/contracts/engineering_inventory_v1.py",
+    "mode": "100644",
+    "blob": "ebf1dbcbf8a4c033d3d5b1648d8894f833da9da7"
+   },
+   {
+    "from": "producer/engineering_inventory_vectors_v1.json",
+    "to": "qf/data/contracts/engineering_inventory_vectors_v1.json",
+    "mode": "100644",
+    "blob": "b7bbd555edd4f12802e549ce9ba6f54aa4721669"
+   },
+   {
+    "from": "producer/expression_callback_guard_v1.py",
+    "to": "qf/research/expression/callback_guard_v1.py",
+    "mode": "100644",
+    "blob": "9ac511e05ec1315742c56d1610adb0202a9f3cde"
+   },
+   {
+    "from": "producer/expression_dynamic_research_v1.py",
+    "to": "qf/research/expression/dynamic_research_v1.py",
+    "mode": "100644",
+    "blob": "8188ea111c61dde52f8a1fe22300827fb2ab6f3f"
+   },
+   {
+    "from": "producer/expression_profile_v1.py",
+    "to": "qf/research/expression/profile_v1.py",
+    "mode": "100644",
+    "blob": "1dee0d53736884d3e4643a8ed3c55b1d773e41ea"
+   },
+   {
+    "from": "producer/expression_research_provider_v1.py",
+    "to": "qf/research/expression/research_provider_v1.py",
+    "mode": "100644",
+    "blob": "a22710999082ec149f5f6205ad20316313e022ef"
+   },
+   {
+    "from": "producer/expression_settlement_v1.py",
+    "to": "qf/research/expression/settlement_v1.py",
+    "mode": "100644",
+    "blob": "534ccb3a099f49b2256d75a242562fbb237c8b22"
+   },
+   {
+    "from": "producer/frozen_return_paper_strategy.py",
+    "to": "qf/strategy/frozen_return_paper_strategy.py",
+    "mode": "100644",
+    "blob": "d2195cbbd2cebe01c60075e490f59c0bccb9f1ab"
+   },
+   {
+    "from": "producer/frozen_trend_paper_config.py",
+    "to": "qf/strategy/frozen_trend_paper_config.py",
+    "mode": "100644",
+    "blob": "2a1036bfe18a5894f7893654d4c16152d2ca3366"
+   },
+   {
+    "from": "producer/frozen_trend_paper_strategy.py",
+    "to": "qf/strategy/frozen_trend_paper_strategy.py",
+    "mode": "100644",
+    "blob": "2667c54d9487b05490dd1d2b114103d66e934564"
+   },
+   {
+    "from": "producer/generated_return_paper.py",
+    "to": "qf/strategy/generated_return_paper.py",
+    "mode": "100644",
+    "blob": "fabc714f73eb1167a6d2c47e163768c16dae6afb"
+   },
+   {
+    "from": "producer/manifest_v1.schema.json",
+    "to": "qf/data/contracts/manifest_v1.schema.json",
+    "mode": "100644",
+    "blob": "b4c606583ad3a8c2e65c57f8063942336d621e01"
+   },
+   {
+    "from": "producer/market_compatibility_v1.py",
+    "to": "qf/data/contracts/market_compatibility_v1.py",
+    "mode": "100644",
+    "blob": "8b8ed4abf16852c9ba346083887c5c0ececc6f19"
+   },
+   {
+    "from": "producer/nr_paper_custody.py",
+    "to": "qf/runtime/mini/nr_paper_custody.py",
+    "mode": "100644",
+    "blob": "c4c16a9f45739fece0da77322d696ebf66433746"
+   },
+   {
+    "from": "producer/nr_paper_fees.py",
+    "to": "qf/runtime/mini/nr_paper_fees.py",
+    "mode": "100644",
+    "blob": "f1a6d20df890b5d6aec249495cc5ee8d3cc39b1d"
+   },
+   {
+    "from": "producer/nr_paper_outcome.py",
+    "to": "qf/runtime/mini/nr_paper_outcome.py",
+    "mode": "100644",
+    "blob": "0dfa698cb1bbc71b6a5eceab82cd002c84443dcf"
+   },
+   {
+    "from": "producer/nr_paper_portfolio.py",
+    "to": "qf/runtime/mini/nr_paper_portfolio.py",
+    "mode": "100644",
+    "blob": "70811b254573a82833bc16576f422f226eb054d7"
+   },
+   {
+    "from": "producer/nr_paper_process.py",
+    "to": "qf/runtime/mini/nr_paper_process.py",
+    "mode": "100644",
+    "blob": "6ac2003cf7b9aadd5903b6ce74a183a3255c3231"
+   },
+   {
+    "from": "producer/nr_paper_runtime.py",
+    "to": "qf/runtime/mini/nr_paper_runtime.py",
+    "mode": "100644",
+    "blob": "6b2f1037a612d6064ebe7bc7976b646c3194ed33"
+   },
+   {
+    "from": "producer/observed_return_paper_strategy.py",
+    "to": "qf/strategy/observed_return_paper_strategy.py",
+    "mode": "100644",
+    "blob": "e22988a35a1d316434ba001760aeb11ca34c41f6"
+   },
+   {
+    "from": "producer/research_profiles/csm_two_day_agreement.json",
+    "to": "qf/research/profiles/csm_two_day_agreement.json",
+    "mode": "100644",
+    "blob": "6bd042564069946e8c59a84b72519d95f552df93"
+   },
+   {
+    "from": "producer/research_profiles/csm_two_day_raw.json",
+    "to": "qf/research/profiles/csm_two_day_raw.json",
+    "mode": "100644",
+    "blob": "13179f3647caf05d1a7ad94d430ff6b810d1aa3f"
+   },
+   {
+    "from": "producer/research_profiles/liquidity_wick_absorption.json",
+    "to": "qf/research/profiles/liquidity_wick_absorption.json",
+    "mode": "100644",
+    "blob": "fcccb9b4f495ea397d511eeecd0e1a1180881229"
+   },
+   {
+    "from": "producer/research_profiles/liquidity_wick_continuation.json",
+    "to": "qf/research/profiles/liquidity_wick_continuation.json",
+    "mode": "100644",
+    "blob": "0e9d9318e4d627e24ae811fffb39092954c9d850"
+   },
+   {
+    "from": "producer/research_profiles/mark_price_deviation_continuation.json",
+    "to": "qf/research/profiles/mark_price_deviation_continuation.json",
+    "mode": "100644",
+    "blob": "e97018b0e2ca38ed2521b2d4e94140858b63b774"
+   },
+   {
+    "from": "producer/research_profiles/mark_price_deviation_reversion.json",
+    "to": "qf/research/profiles/mark_price_deviation_reversion.json",
+    "mode": "100644",
+    "blob": "353e439f8f6948b840fcd4d27669703e0e9a164c"
+   },
+   {
+    "from": "producer/research_profiles/multi_asset_horizon_supply.json",
+    "to": "qf/research/profiles/multi_asset_horizon_supply.json",
+    "mode": "100644",
+    "blob": "b6a1eac2e1ed2d26efae0279b173d5aa1a50d970"
+   },
+   {
+    "from": "producer/research_profiles/multiscale_bridge_batch.json",
+    "to": "qf/research/profiles/multiscale_bridge_batch.json",
+    "mode": "100644",
+    "blob": "c89fe58876f68bc2212d10c96512bf67f7bbd19f"
+   },
+   {
+    "from": "producer/research_profiles/range_compression_continuation.json",
+    "to": "qf/research/profiles/range_compression_continuation.json",
+    "mode": "100644",
+    "blob": "591feccc8d5f97218e1c44c7bf73e9ef6d09d7f3"
+   },
+   {
+    "from": "producer/research_profiles/range_compression_fade.json",
+    "to": "qf/research/profiles/range_compression_fade.json",
+    "mode": "100644",
+    "blob": "a091825be4ebc87e712327c2135e110b02d2586d"
+   },
+   {
+    "from": "producer/research_profiles/utc_hour_fade.json",
+    "to": "qf/research/profiles/utc_hour_fade.json",
+    "mode": "100644",
+    "blob": "306cc13e0d6025cf84555a11b028fc6d3f23a60e"
+   },
+   {
+    "from": "producer/research_profiles/utc_hour_follow.json",
+    "to": "qf/research/profiles/utc_hour_follow.json",
+    "mode": "100644",
+    "blob": "2bb49be83d797608fe539e9543e786390fbed41c"
+   },
+   {
+    "from": "producer/research_profiles/weekly_replay_inputs.json",
+    "to": "qf/research/profiles/weekly_replay_inputs.json",
+    "mode": "100644",
+    "blob": "efd4a6f4c544b744a7ee4cc4c825e53225cb2e96"
+   }
+  ],
+  "core": [
+   {
+    "from": "core/README.md",
+    "to": "docs/RESEARCH_CORE.md",
+    "mode": "100644",
+    "blob": "491b790e9b4e1b8c3d826b2023f0bbfc1f66ad7b"
+   },
+   {
+    "from": "core/producer/contract_v1.py",
+    "to": "qf/data/contracts/thin_package_v1.py",
+    "mode": "100644",
+    "blob": "8ee39a2ff45f3dde51055af5beb85a51d447fb13"
+   },
+   {
+    "from": "core/producer/promotion_criteria_v1.py",
+    "to": "qf/research/diagnostics/promotion_criteria_v1.py",
+    "mode": "100644",
+    "blob": "89e65cfb1f57727bc5622bf61e30ac115a9bcf13"
+   }
+  ],
+  "runtime": [
+   {
+    "from": "runtime/hub/evidence_index_bnb_min_backtest_absorber.py",
+    "to": "qf/research/hub/evidence_index_bnb_min_backtest_absorber.py",
+    "mode": "100755",
+    "blob": "f4682cf88b6a0a9cd104f46f35f4e9f583611b16"
+   },
+   {
+    "from": "runtime/hub/futures_data_continuity_absorber.py",
+    "to": "qf/research/hub/futures_data_continuity_absorber.py",
+    "mode": "100755",
+    "blob": "8e6b0dcc946eab9e048f24683325ce96e1b88d2e"
+   },
+   {
+    "from": "runtime/hub/model_actual_usage_reconciler.py",
+    "to": "qf/runtime/ops/model_actual_usage_reconciler.py",
+    "mode": "100755",
+    "blob": "b43da084397451c2f72597f7343ae4a1ad3dbac8"
+   },
+   {
+    "from": "runtime/hub/profit_evidence_orchestrator.py",
+    "to": "qf/research/hub/profit_evidence_orchestrator.py",
+    "mode": "100755",
+    "blob": "7581b80043c3372459ca895e6f858d84bda56d6e"
+   },
+   {
+    "from": "runtime/hub/qf_development_dispatch.py",
+    "to": "deploy/hub/bin/qf_development_dispatch.py",
+    "mode": "100644",
+    "blob": "7a677426fed630a1c382caadcee29860e396e4ab"
+   },
+   {
+    "from": "runtime/hub/qf_live_development.py",
+    "to": "deploy/hub/bin/qf_live_development.py",
+    "mode": "100755",
+    "blob": "7554fb40e3ea1fa2eac4131636a89623ce3af7e8"
+   },
+   {
+    "from": "runtime/hub/research_lifecycle_truth.py",
+    "to": "qf/research/hub/research_lifecycle_truth.py",
+    "mode": "100755",
+    "blob": "b43fd920fb21331faa38bef9657f27ab10332f74"
+   },
+   {
+    "from": "runtime/hub/research_settlement_relay.py",
+    "to": "qf/research/hub/research_settlement_relay.py",
+    "mode": "100644",
+    "blob": "6ba16ae77103e3482eb2a76abdd5c31d30b43e6e"
+   },
+   {
+    "from": "runtime/hub/v7_market_opportunity_engine.py",
+    "to": "qf/research/hub/v7_market_opportunity_engine.py",
+    "mode": "100755",
+    "blob": "b93417067c49d5733de271cfd440ccc525410d1e"
+   }
+  ]
+ }
 }

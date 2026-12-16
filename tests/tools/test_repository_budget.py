@@ -18,6 +18,8 @@ spec = importlib.util.spec_from_file_location("budget_under_test", BUDGET)
 budget = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(budget)
 POLICY = json.loads(POLICY_FILE.read_bytes())
+SOP = "docs/operations/SOP.md"
+PIPELINE = "docs/operations/PIPELINE.md"
 
 
 class RepositoryBudget(unittest.TestCase):
@@ -113,8 +115,8 @@ class RepositoryBudget(unittest.TestCase):
             self.assertIn('type_not_allowed',self.codes(self.run_case({name:b'SYNTHETIC'})))
 
     def test_pipeline_entry_has_no_separate_prose_cap(self):
-        self.assertTrue(self.run_case({"PIPELINE.md": b"# Stations\n"})["ok"])
-        self.assertTrue(self.run_case({"PIPELINE.md": b"#\n" * 1501})["ok"])
+        self.assertTrue(self.run_case({PIPELINE: b"# Stations\n"})["ok"])
+        self.assertTrue(self.run_case({PIPELINE: b"#\n" * 1501})["ok"])
         self.assertIn("path_not_allowed", self.codes(self.run_case({"PIPELINE_2.md": b"second authority"})))
 
     def test_actual_roots_and_rejection_of_retired_executor(self):
@@ -297,12 +299,13 @@ class RepositoryBudget(unittest.TestCase):
             self.assertEqual(result.returncode, 1, result.stdout)
 
     def test_document_length_uses_shared_actual_blob_scan_boundary(self):
-        for name,size in (("README.md",4097),("SOP.md",10001),("PIPELINE.md",3001),("docs/note.MD",32769)):
+        for name,size in (("README.md",4097),(SOP,10001),(PIPELINE,3001),("docs/note.MD",32769)):
             with self.subTest(name=name):
                 self.assertTrue(self.run_case({name:b"#"*size})["ok"])
 
     def test_responsibility_scope_reports_growth_without_blocking_or_approval(self):
-        for name in ("AGENTS.md", "ROLES_SCOREBOARD.md", "SOP.md", "CLAUDE.md", "PIPELINE.md",
+        for name in ("AGENTS.md", "docs/operations/ROLES_SCOREBOARD.md", SOP, "CLAUDE.md", PIPELINE,
+                     "docs/operations/GOALS.md",
                      "docs/GPT_REVIEW.md", "docs/CLAUDE_AUDIT.md", "docs/CLAUDE_FIELD_CHECK.md"):
             with self.subTest(name=name):
                 raw = (ROOT / name).read_bytes()
@@ -324,10 +327,35 @@ class RepositoryBudget(unittest.TestCase):
         self.assertEqual((totals["before_bytes"], totals["after_bytes"], totals["delta_bytes"]),
                          (len(data), len(data), 0))
 
+    def test_operations_moves_count_both_paths_and_reject_root_reintroduction(self):
+        for old in ("GOALS.md", "PIPELINE.md", "ROLES_SCOREBOARD.md", "SOP.md"):
+            with self.subTest(page=old):
+                new = "docs/operations/" + old
+                data = (ROOT / new).read_bytes()
+                row = {"mode": "100644", "bytes": len(data)}
+                result = budget.evaluate({old: row}, {new: row}, [old, new], {new: data}.__getitem__, POLICY)
+                self.assertTrue(result["ok"], result["issues"])
+                totals = result["responsibility_budget"]
+                self.assertEqual((totals["before_bytes"], totals["after_bytes"], totals["delta_bytes"]),
+                                 (len(data), len(data), 0))
+                self.assertIn("path_not_allowed", self.codes(self.run_case({old: data})))
+
+    def test_goal_and_pipeline_moves_preserve_responsibility_bytes(self):
+        for old in ("GOALS.md", "PIPELINE.md"):
+            with self.subTest(page=old):
+                new = "docs/operations/" + old
+                data = "原文".encode()
+                row = {"mode": "100644", "bytes": len(data)}
+                result = budget.evaluate({old: row}, {new: row}, [old, new], {new: data}.__getitem__, POLICY)
+                self.assertTrue(result["ok"], result["issues"])
+                totals = result["responsibility_budget"]
+                self.assertEqual((totals["before_bytes"], totals["after_bytes"], totals["delta_bytes"]),
+                                 (len(data), len(data), 0))
+
     def test_responsibility_unchanged_reduction_and_equal_transfer(self):
-        base = {"SOP.md": b"first\n", "docs/GPT_REVIEW.md": b"second\n"}
-        for added in ({}, {"SOP.md": b"\n"},
-                      {"SOP.md": b"fir\n", "docs/GPT_REVIEW.md": b"second++\n"}):
+        base = {SOP: b"first\n", "docs/GPT_REVIEW.md": b"second\n"}
+        for added in ({}, {SOP: b"\n"},
+                      {SOP: b"fir\n", "docs/GPT_REVIEW.md": b"second++\n"}):
             with self.subTest(added=added):
                 result = self.run_case(added, base)
                 self.assertTrue(result["ok"])
@@ -340,18 +368,18 @@ class RepositoryBudget(unittest.TestCase):
         self.assertFalse(result["semantic_review_or_deployment_accepted"])
 
     def test_responsibility_uses_utf8_bytes_and_casefold_names(self):
-        for name in ("SOP.md", "sop.MD"):
+        for name in (SOP, "docs/operations/sop.MD"):
             result = self.run_case({name: "中".encode()}, {name: b"x"})
             self.assertTrue(result["ok"], result["issues"])
             self.assertEqual(result["responsibility_budget"]["delta_bytes"], 2)
 
     def test_responsibility_growth_keeps_existing_failures(self):
         fake = "gh" + "p_" + "X" * 32
-        result = self.run_case({"SOP.md": b"new\n", "tools/leak.py": fake.encode()})
+        result = self.run_case({SOP: b"new\n", "tools/leak.py": fake.encode()})
         self.assertEqual(self.codes(result), {"possible_secret"})
         self.assertNotIn(fake, json.dumps(result))
         self.assertGreater(result["responsibility_budget"]["delta_bytes"], 0)
-        result = self.run_case({"SOP.md": b"#\n" * (POLICY["max_file_bytes"] // 2 + 1)})
+        result = self.run_case({SOP: b"#\n" * (POLICY["max_file_bytes"] // 2 + 1)})
         self.assertIn("file_byte_cap", self.codes(result))
 
     def test_responsibility_cli_binds_observation_to_distinct_commits(self):
@@ -364,10 +392,11 @@ class RepositoryBudget(unittest.TestCase):
             git("config", "user.email", "fixture@example.invalid")
             (root / "governance").mkdir()
             (root / "governance/git-file-policy.json").write_text(json.dumps(POLICY))
-            (root / "SOP.md").write_bytes(b"x")
+            (root / SOP).parent.mkdir(parents=True)
+            (root / SOP).write_bytes(b"x")
             git("add", "."); git("commit", "-qm", "base")
             base = git("rev-parse", "HEAD")
-            (root / "SOP.md").write_bytes("中".encode())
+            (root / SOP).write_bytes("中".encode())
             git("add", "."); git("commit", "-qm", "positive byte delta")
             head = git("rev-parse", "HEAD")
             cmd = ["python3", "-I", "-B", "-S", str(BUDGET),
@@ -495,7 +524,7 @@ class RepositoryBudget(unittest.TestCase):
         self.assertTrue(self.run_case({"runtime/public_data.json": b'{"public":true}'})["ok"])
 
     def test_shared_blob_boundary_applies_to_case_aliases(self):
-        for name in ("agents.MD","claude.MD","docs/note.MD","sop.MD"):
+        for name in ("agents.MD","claude.MD","docs/note.MD","sop.MD","docs/operations/sop.MD"):
             with self.subTest(name=name):
                 self.assertIn("file_byte_cap",self.codes(self.run_case({name:b"#"*(POLICY['max_file_bytes']+1)})))
 

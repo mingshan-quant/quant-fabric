@@ -41,6 +41,30 @@ class Layout(unittest.TestCase):
         sh(self.repo, 'commit', '-qm', 'rename')
         return sh(self.repo, 'rev-parse', 'HEAD')
 
+    def test_prepared_directories_preserve_exact_sources(self):
+        path = self.mapfile([('ops/repository_budget/', 'tools/repository_budget/')])
+        doc = json.loads(path.read_text())
+        old = 'executor/live_ctl.py'
+        row = dict(mode='100644', blob=sh(self.repo, 'rev-parse', self.parent + ':' + old),
+                   to='qf/execution/live_ctl.py', **{'from': old})
+
+        def load(prepared):
+            path.write_text(json.dumps(dict(doc, prepared_moves=prepared)))
+            return L.load_map(path)
+
+        flat = load([row])
+        grouped = load({'executor': [row], 'ops': []})
+        self.assertEqual((flat, flat.prepared), (grouped, grouped.prepared))
+        for commit in (self.parent, self.rename_commit()):
+            self.assertEqual(L.GitSource(self.repo, commit, grouped).read(old), b'live\n')
+        for bad in ({}, {'other': [row]}, {'executor': row}, {'executor': [row, row]},
+                    {'executor': [dict(row, mode='000000')]}, {'executor': [None]}):
+            with self.assertRaises(L.LayoutError):
+                load(bad)
+        for changed in (dict(row, blob='0' * 40), dict(row, mode='100755')):
+            with self.assertRaisesRegex(L.LayoutError, 'identity changed'):
+                L.GitSource(self.repo, self.parent, load({'executor': [changed]}))
+
     def test_pure_rename_proves_equal_and_view_restores_old_tree(self):
         s = self.rename_commit()
         proof = L.prove(self.repo, self.rules, self.parent, s)
