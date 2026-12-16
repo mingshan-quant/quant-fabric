@@ -156,7 +156,7 @@ class FineBridgeReportTest(unittest.TestCase):
         from tempfile import TemporaryDirectory
         from pathlib import Path
         from core.producer import supply_core
-        from producer import node_runtime_v1 as node
+        from qf.runtime.mini import node_runtime_v1 as node
         with TemporaryDirectory() as folder:
             root = Path(folder).resolve()
             stage = root/'records'/'trial'/'native_history'

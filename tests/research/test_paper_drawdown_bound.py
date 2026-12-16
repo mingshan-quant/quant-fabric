@@ -8,7 +8,7 @@ from types import SimpleNamespace
 import unittest
 from urllib.parse import urlencode
 
-from producer.paper_account_snapshot import drawdown_bound
+from qf.research.paper_account_snapshot import drawdown_bound
 
 
 class PaperDrawdownBound(unittest.TestCase):

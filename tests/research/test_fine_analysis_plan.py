@@ -1,7 +1,7 @@
 """Synthetic contract checks do not represent a registered item or signed receipt."""
 import copy,hashlib,unittest
 from unittest.mock import patch
-from producer import fine_analysis_plan_v1 as P
+from qf.research.fine import fine_analysis_plan_v1 as P
 import tempfile
 from pathlib import Path
 

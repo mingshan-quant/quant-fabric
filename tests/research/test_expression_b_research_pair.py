@@ -3,7 +3,7 @@ import copy,hashlib,json,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
 import continuing_plan as C
-from producer import runtime_context_v1 as R
+from qf.research import runtime_context_v1 as R
 from producer import research_funding_clock as F
 
 class FixedBPair(unittest.TestCase):

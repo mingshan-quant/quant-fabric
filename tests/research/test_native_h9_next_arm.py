@@ -23,7 +23,7 @@ import loop as Loop
 import refresh_hub_status as Refresh
 import research_item as Core
 import supply_core as S
-from producer import runtime_context_v1 as R
+from qf.research import runtime_context_v1 as R
 import test_r55_native_h9_node_analysis as Existing
 
 LEGACY_VERSION='d461d18bb90860ae658ce20c1436b659540a151e87fb00086949815c133340b3'

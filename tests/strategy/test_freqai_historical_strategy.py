@@ -19,7 +19,7 @@ import pandas as pd
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from producer import freqai_research as F
+from qf.research import freqai_research as F
 
 
 SDK = importlib.util.find_spec("freqtrade") is not None

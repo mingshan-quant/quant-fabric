@@ -4,7 +4,7 @@ from pathlib import Path
 import sys
 import unittest
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from producer.paper_forward_comparison import ARMS, compare, paper_fee_amount_matches
+from qf.research.paper_forward_comparison import ARMS, compare, paper_fee_amount_matches
 
 START="2026-11-12T00:15:00+00:00"
 END="2026-11-12T01:15:00+00:00"

@@ -8,7 +8,7 @@ from unittest.mock import Mock, patch
 from urllib.error import HTTPError
 
 from producer import macos_resident_host as H
-from producer import pit_history as P
+from qf.research import pit_history as P
 from producer import weekly_venue_observation as V
 
 

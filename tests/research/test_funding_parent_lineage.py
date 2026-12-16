@@ -4,7 +4,7 @@ from pathlib import Path
 from tests.test_typed_funding_events import TypedFunding
 import input_versions as I
 import supply_core as S
-from producer import research_funding_clock as F
+from qf.research import research_funding_clock as F
 
 class FundingParentLineage(unittest.TestCase):
  def setUp(self):

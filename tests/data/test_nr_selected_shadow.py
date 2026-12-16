@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 from urllib.error import URLError
 
-from tests import test_nr_feedback_replay as nr
+from tests.research import test_nr_feedback_replay as nr
 from producer import native_paper_host, paper_forward_comparison as paper
 from producer.contract_v1 import canonical as custody_canonical
 from producer.node_runtime_v1 import LOCAL_IMAGE

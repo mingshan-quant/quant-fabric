@@ -11,7 +11,7 @@ from unittest.mock import patch
 
 import pandas as pd
 
-from tests import test_nr_feedback_replay as nr
+from tests.research import test_nr_feedback_replay as nr
 from tests import test_freqai_frozen_strategy as frozen
 from tests import test_dynamic_position_policy as policy
 

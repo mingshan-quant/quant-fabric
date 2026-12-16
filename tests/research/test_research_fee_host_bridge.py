@@ -9,7 +9,7 @@ try:
     from tests.test_research_fee_snapshot import raw_quote,core
 except ModuleNotFoundError:
     from test_research_fee_snapshot import raw_quote,core
-from producer import node_runtime_v1 as node
+from qf.runtime.mini import node_runtime_v1 as node
 
 
 class ResearchFeeHostBridge(unittest.TestCase):

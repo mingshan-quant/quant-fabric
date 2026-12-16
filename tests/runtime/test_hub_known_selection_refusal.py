@@ -5,7 +5,7 @@ from types import SimpleNamespace
 from unittest.mock import patch
 
 sys.path[:0]=[str(Path(__file__).resolve().parents[1]),str(Path(__file__).resolve().parent)]
-from producer import macos_backup_v1 as B
+from qf.runtime.mini import backup_v1 as B
 import test_hub_backup_in_existing_entry as Existing
 
 

@@ -2,7 +2,7 @@
 import tempfile,unittest
 from pathlib import Path
 import hashlib
-from producer import node_runtime_v1 as N
+from qf.runtime.mini import node_runtime_v1 as N
 from analysis_gate_v1 import native_h9_analysis_conclusion, CONFIGURED_ANALYSIS_POLICY
 
 class F8RecursiveConsumer(unittest.TestCase):

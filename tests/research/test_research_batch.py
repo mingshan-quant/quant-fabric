@@ -13,7 +13,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tools"), str(ROOT / "tests")]
-from producer import pit_history as P  # noqa: E402
+from qf.research import pit_history as P  # noqa: E402
 import research_batch as B  # noqa: E402
 from test_panel_from_pit import Fixture  # noqa: E402
 

@@ -150,7 +150,7 @@ class ForwardEligibility(unittest.TestCase):
         self.assertIsNone(changed['validation'])
 
     def test_paper_analysis_profile_passes_its_declared_risk_original(self):
-        from producer.paper_forward_comparison import _observe_qualification
+        from qf.research.paper_forward_comparison import _observe_qualification
         expected=hashlib.sha256(self.risk.read_bytes()).hexdigest()
         profile=self.write('profile.json',dict(
             {name:str(value) if isinstance(value,Path) else value for name,value in self.args.items()},

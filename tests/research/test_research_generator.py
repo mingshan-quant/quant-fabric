@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "core" / "producer"))
 import research_generator as G
-from producer import freqai_research as F
+from qf.research import freqai_research as F
 from tests.test_freqai_research import legacy_offline_ready
 
 

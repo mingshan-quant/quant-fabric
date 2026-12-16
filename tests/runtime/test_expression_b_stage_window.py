@@ -1,6 +1,6 @@
 """B's extra signal candle is outside, not part of, the economic window."""
 import unittest
-from producer import node_runtime_v1 as N
+from qf.runtime.mini import node_runtime_v1 as N
 
 class EconomicWindow(unittest.TestCase):
  def test_previous_hour_and_open_boundaries(self):

@@ -191,7 +191,7 @@ class Sweep(unittest.TestCase):
 
 class Cli(unittest.TestCase):
     def setUp(self):
-        from producer import pit_history as P
+        from qf.research import pit_history as P
         from test_panel_from_pit import Fixture
         t = tempfile.TemporaryDirectory()
         self.addCleanup(t.cleanup)

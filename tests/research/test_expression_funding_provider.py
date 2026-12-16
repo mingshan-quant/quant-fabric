@@ -1,7 +1,7 @@
 """Decision funding uses the bound millisecond pages, with no endpoint event."""
 import copy
 import unittest
-from producer import expression_generic_analysis_child_v1 as child
+from qf.research.expression import generic_analysis_child_v1 as child
 
 
 class PanelFunding(unittest.TestCase):

@@ -15,7 +15,7 @@ from pathlib import Path
 import unittest
 from unittest.mock import patch
 
-from tests import test_generated_history_supply as fixtures
+from tests.research import test_generated_history_supply as fixtures
 from producer import generated_history_supply as supply, freqai_research as research, runtime_context_v1
 
 

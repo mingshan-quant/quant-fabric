@@ -3,7 +3,7 @@ import copy,hashlib,json,unittest
 from unittest.mock import patch
 from producer import runtime_context_v1 as R
 from producer import expression_reference_runner_v1 as B
-from producer import node_runtime_v1 as N
+from qf.runtime.mini import node_runtime_v1 as N
 
 def enc(v):return json.dumps(v,sort_keys=True,separators=(',',':')).encode()
 def sha(b):return hashlib.sha256(b).hexdigest()

@@ -10,7 +10,7 @@ import unittest
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "core/producer"))
 from research_allocation import rank_pool
-from tests.test_research_generator import G, catalogue
+from tests.research.test_research_generator import G, catalogue
 
 
 def pool():

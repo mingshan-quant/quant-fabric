@@ -3,7 +3,7 @@ import os,shutil,subprocess,sys,unittest
 from pathlib import Path
 from unittest.mock import patch
 import tests.test_r53_local_readiness as Base
-from producer import runtime_context_v1 as R
+from qf.research import runtime_context_v1 as R
 import supply_core as S
 
 class BLoadedExecution(unittest.TestCase):

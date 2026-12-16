@@ -1,6 +1,6 @@
 import copy,gzip,json,unittest
 from pathlib import Path
-from producer import expression_profile_v1 as P
+from qf.research.expression import profile_v1 as P
 from tests import test_expression_pit_lineage_v1 as PL
 from tests import test_expression_settlement_v1 as ST
 from tests.test_expression_inputs_v1 import encode,sha

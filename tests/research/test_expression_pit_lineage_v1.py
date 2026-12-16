@@ -1,7 +1,7 @@
 import copy,gzip,hashlib,io,json,tempfile,unittest,zipfile
 from pathlib import Path
 from unittest.mock import patch
-from producer import expression_pit_lineage_v1 as L
+from qf.research.expression import pit_lineage_v1 as L
 from tests.test_expression_inputs_v1 import ExpressionInputs, encode, sha
 
 class PitLineage(unittest.TestCase):

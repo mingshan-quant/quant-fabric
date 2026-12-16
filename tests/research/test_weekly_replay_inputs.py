@@ -7,7 +7,7 @@ import unittest
 from unittest.mock import Mock, patch
 
 from producer import macos_resident_host as H
-from producer import pit_history as P
+from qf.research import pit_history as P
 
 
 def instant(day):

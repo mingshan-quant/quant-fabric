@@ -1,7 +1,7 @@
 import copy,hashlib,tempfile,unittest
 from pathlib import Path
 from unittest.mock import patch
-from producer import fine_analysis_bridge as B
+from qf.research.fine import fine_analysis_bridge as B
 from core.producer import supply_core as S
 
 def sha(b):return hashlib.sha256(b).hexdigest()

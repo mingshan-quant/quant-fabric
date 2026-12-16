@@ -22,7 +22,7 @@ from freqtrade.resolvers import StrategyResolver
 import pandas as pd
 
 import research_generator as generator
-from producer import freqai_historical_run as history
+from qf.research import freqai_historical_run as history
 from producer import generated_return_paper as paper
 from producer import historical_return_strategy as original
 

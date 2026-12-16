@@ -8,7 +8,7 @@ import unittest
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from tools import r55_current_report_assemble as B
+from qf.runtime.report import assemble as B
 
 
 class AutomaticCorrection(unittest.TestCase):

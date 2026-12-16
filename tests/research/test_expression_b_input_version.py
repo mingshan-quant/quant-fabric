@@ -2,7 +2,7 @@
 import copy,unittest
 from unittest.mock import patch
 import continuing_plan as C
-from producer import runtime_context_v1 as R
+from qf.research import runtime_context_v1 as R
 from tests.test_r55_node_research_config import configuration
 import tests.test_r55_native_fresh_catalogue as Fixture
 import input_versions as I

@@ -1,7 +1,7 @@
 import sys,unittest
 from pathlib import Path
 root=Path(__file__).resolve().parents[1];sys.path[:0]=[str(root/'tools'),str(root/'core/producer')]
-from producer import expression_preheat_research_v1 as P
+from qf.research.expression import preheat_research_v1 as P
 import input_versions as I
 
 class HourCutoffTest(unittest.TestCase):

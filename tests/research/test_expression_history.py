@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 
 from producer import expression_renderer_research_v1 as renderer
-from producer import fine_analysis_bridge as bridge
+from qf.research.fine import fine_analysis_bridge as bridge
 
 # This module is collected before the older top-level research tests. Use
 # the runner's own import name and restore the caller's path on return.

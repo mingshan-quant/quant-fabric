@@ -236,7 +236,7 @@ class Forecast(unittest.TestCase):
 
     def test_trial_append_waits_for_real_backup_snapshot_then_remains_idempotent(self):
         from core.producer import supply_core as S
-        from producer import macos_backup_v1 as B
+        from qf.runtime.mini import backup_v1 as B
         with tempfile.TemporaryDirectory()as tmp:
             root=Path(tmp).resolve();(root/"state").mkdir()
             with S.snapshot_writes(root):pass

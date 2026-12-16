@@ -53,7 +53,7 @@ class OfflineNetworkFixture(unittest.TestCase):
 
 class FinePublicationControl(unittest.TestCase):
     def test_sender_transfers_optional_fee_evidence_to_original_receiver(self):
-        from producer import native_history_host
+        from qf.runtime.mini import native_history_host
         with tempfile.TemporaryDirectory() as directory:
             root=Path(directory).resolve();guest=root/'guest';guest.mkdir();(guest/'state').mkdir();(guest/'freeze').mkdir()
             book=root/'book';book.mkdir();(book/'futures').mkdir()

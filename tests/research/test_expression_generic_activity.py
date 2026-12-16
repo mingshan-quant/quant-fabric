@@ -30,7 +30,7 @@ class ActivityProjectionTest(unittest.TestCase):
   changed=dict(self.files);name=next(iter(changed));changed[name]+=b' '
   with self.assertRaises(ValueError):self.build(files=changed)
  def test_v3_descriptor_requires_bound_relative_activity_source(self):
-  from tests.test_r55_node_research_config import configuration
+  from tests.research.test_node_research_config import configuration
   import continuing_plan as C
   value=configuration();value.update(schema_version=2,training_clock='FIXED_CLOSED_UTC_WINDOW',minimum_training_days=6,
    training_interval='20260115-20260228',reserved_intervals=['20270101-20270120'],preheat_hours=312,

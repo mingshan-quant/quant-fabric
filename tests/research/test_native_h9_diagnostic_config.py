@@ -9,7 +9,7 @@ import analysis_gate_v1 as G
 import node_runtime_v1 as N
 import research_item as Core
 import supply_core as S
-from producer import runtime_context_v1 as R
+from qf.research import runtime_context_v1 as R
 POLICY=G.NATIVE_H9_DIAGNOSTIC_POLICY
 MARKERS={'native_h9_arm':'breakout_none','analysis_config_policy':POLICY,'param_id':'BO1','strategy_class':'QFThinBO1'}
 

@@ -195,7 +195,7 @@ class DevelopmentSample(unittest.TestCase):
             self.assertEqual(len(report['development_inspect']), 1)
 
     def test_parallel_development_waits_for_its_own_paper_while_registered_path_continues(self):
-        from producer.native_paper_host import selection_view
+        from qf.runtime.mini.native_paper_host import selection_view
         pin = self.request()
         path = self.root/'config/forward_prepare.json'
         registered = {'family':'GENERATED_PAST_RETURN_1H','prereg_sha256':'1'*64}
