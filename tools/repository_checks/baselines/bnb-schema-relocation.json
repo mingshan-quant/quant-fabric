@@ -1,0 +1,33 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "equivalence",
+  "module": "qf/data/contracts/",
+  "data": {
+    "method": "replay",
+    "scope": "three JSON Schema files and repository paths only"
+  },
+  "evidence": {
+    "check": "Compare each original and destination Git mode, blob and SHA-256. Rebuild the old-layout view with the updated map and compare these three paths to the originals. Keep the schema identifiers and local references unchanged.",
+    "files": [
+      {
+        "from": "schemas/bnb_data_backfill_historical_task_v1.schema.json",
+        "to": "qf/data/contracts/bnb_data_backfill_historical_task_v1.schema.json",
+        "blob": "9373fb87ba6b310e211fc2ed7062cd38f96dfd00",
+        "sha256": "3341fb0f4ababfa516c954574fe65aedf84cbf9ffe0529df17128df73690017b"
+      },
+      {
+        "from": "schemas/config/bnb_exit_signal_parameter_effectiveness_v1.schema.json",
+        "to": "qf/data/contracts/bnb_exit_signal_parameter_effectiveness_v1.schema.json",
+        "blob": "7fbf07c76da83e0ccfac10d6da734de64867ef9f",
+        "sha256": "3c96a067d8e88c83a2ea44b0d3e31d09fd479531c3697a2c6abf6a31305c760a"
+      },
+      {
+        "from": "schemas/config/bnb_regime_adx_mtf_task_v1.schema.json",
+        "to": "qf/data/contracts/bnb_regime_adx_mtf_task_v1.schema.json",
+        "blob": "eb18140602d18910690f42abe315087b7538c59c",
+        "sha256": "3102bff6b9dee98871ce3526816e74074d70bdef4ba374b03ce5f16e941e1b8e"
+      }
+    ],
+    "excludes": "Installation, external consumers and business outcomes require separate receipts."
+  }
+}
