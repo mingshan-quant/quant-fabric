@@ -16,9 +16,10 @@ NOW = datetime(2026, 12, 1, 12, 0, 30, 900000, tzinfo=timezone.utc)
 PREPARED = '2026-11-30T08:00:00Z'
 
 
-def identity(sha, **trained):
+def identity(sha, generation, **trained):
+    # Each generation exports different files, so a proof that takes the old generation's exports is told apart.
     return {'sha256': sha, 'checkpoints': {pair: {'trained_at': at} for pair, at in trained.items()},
-            'exports': {pair: 'export-' + pair for pair in trained}}
+            'exports': {pair: 'export-' + generation + '-' + pair for pair in trained}}
 
 
 class RolloverProof(unittest.TestCase):
@@ -29,8 +30,8 @@ class RolloverProof(unittest.TestCase):
         self.before = {'run_id': RUN, 'freqtrade_version_required': '2026.11'}
         self.record = {'account_gate_scope': {'freqtrade_version_required': '2026.11'}}
         self.insert(DIGEST, RUN, 'RUNNING')
-        self.current = identity('n' * 64, BTC=200, ETH=150, SOL=90)
-        self.old = identity('n' * 64, BTC=100, ETH=150, SOL=100)
+        self.current = identity('n' * 64, 'new', BTC=200, ETH=150, SOL=90)
+        self.old = identity('n' * 64, 'old', BTC=100, ETH=150, SOL=100)
         self.legacy = None
         self.forward = True
         self.predecessor = (DIGEST, RUN)
@@ -85,7 +86,7 @@ class RolloverProof(unittest.TestCase):
                                     'previous_record_sha256': sha256(canonical(self.before)),
                                     'lineage_sha256': 'n' * 64, 'checkpoints': self.current['checkpoints'],
                                     'root_holdout': {'root': 'holdout'}})
-        self.assertEqual(advanced, {'BTC': 'export-BTC'})
+        self.assertEqual(advanced, {'BTC': 'export-new-BTC'})
         self.assertEqual(self.names(), ['identity', 'predecessor', 'package', 'check', 'root', 'identity', 'forward'])
 
     def test_the_readers_get_the_right_inputs(self):
@@ -185,8 +186,8 @@ class RolloverProof(unittest.TestCase):
         self.assertEqual(self.names()[-1], 'forward')
 
     def test_a_changed_lineage_reads_the_legacy_trainer_normalization(self):
-        self.old = identity('o' * 64, BTC=300, ETH=300, SOL=300)
-        self.legacy = identity('l' * 64, BTC=100, ETH=200, SOL=90)
+        self.old = identity('o' * 64, 'old', BTC=300, ETH=300, SOL=300)
+        self.legacy = identity('l' * 64, 'legacy', BTC=100, ETH=200, SOL=90)
         decision, advanced = self.proof()
         self.assertEqual(decision['trainer_observation_transition'], C.R1314_TRAINER_OBSERVATION)
         self.assertEqual(decision['lineage_sha256'], 'n' * 64)
@@ -194,7 +195,7 @@ class RolloverProof(unittest.TestCase):
         self.assertIsNot(decision['trainer_observation_transition'], C.R1314_TRAINER_OBSERVATION)
         self.assertEqual(self.log[6], ('identity', 'old-manifest', 'old-files', self.before, False, True))
         self.assertEqual(self.log[7], ('forward', self.current, self.legacy, int(NOW.timestamp())))
-        self.assertEqual(advanced, {'BTC': 'export-BTC'})
+        self.assertEqual(advanced, {'BTC': 'export-new-BTC'})
 
     def test_an_unchanged_lineage_is_not_normalized(self):
         decision, _ = self.proof()
@@ -209,14 +210,14 @@ class RolloverProof(unittest.TestCase):
         self.assertEqual(self.log[-1][2], None)
 
     def test_only_strictly_later_training_counts_as_advanced(self):
-        self.current = identity('n' * 64, BTC=101, ETH=150, SOL=99, XRP=5)
-        self.old = identity('n' * 64, BTC=100, ETH=150, SOL=100, XRP=4)
+        self.current = identity('n' * 64, 'new', BTC=101, ETH=150, SOL=99, XRP=5)
+        self.old = identity('n' * 64, 'old', BTC=100, ETH=150, SOL=100, XRP=4)
         _, advanced = self.proof()
-        self.assertEqual(advanced, {'BTC': 'export-BTC', 'XRP': 'export-XRP'})
+        self.assertEqual(advanced, {'BTC': 'export-new-BTC', 'XRP': 'export-new-XRP'})
 
     def test_nothing_advanced_is_still_a_proof(self):
-        self.current = identity('n' * 64, BTC=100)
-        self.old = identity('n' * 64, BTC=100)
+        self.current = identity('n' * 64, 'new', BTC=100)
+        self.old = identity('n' * 64, 'old', BTC=100)
         decision, advanced = self.proof()
         self.assertEqual(advanced, {})
         self.assertEqual(decision['checkpoints'], {'BTC': {'trained_at': 100}})
