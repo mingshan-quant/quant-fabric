@@ -18,7 +18,7 @@
 
 | 功能 | 选择与证据 |
 |---|---|
-| 主线规则与合入 | 限制更新与必绿分离。只允许 squash。可用自动合并，仍须核实际提交、CI 和适用的独立审查，只有 Main 合入。未使用合并队列，先看组合冲突和排队是否形成瓶颈。 |
+| 主线规则与合入 | 限制更新与必绿分离。只允许 squash。可用自动合并，仍须核实际提交、CI 和适用的独立审查，只有 Main 合入。原生队列试运行未通过，已恢复严格同步。只有 qf-main 经 PR 合入，必绿规则无豁免。 |
 | 清理 | 已开启合并后自动删除头分支，逐个读回是否删除。未合并的旧头只在核对 PR、差额、下游与恢复清单后处理。 |
 | 公开仓扫描 | 保留 GitHub 既有原生保护。免费代码扫描按实际覆盖另验，配置和逐项回执留在本机。 |
 
@@ -61,6 +61,8 @@
 | 时刻 | main | 根项 | 分支 | 开放 PR | 已删文件 | 已迁文件 | 已合入目录 | 在检查目录 | 其余在办 | 未开始目录 | 预计完成 |
 |---|---|---:|---:|---:|---:|---:|---|---|---|---|---|
 | 20:00 JST | [`815818870fde`](https://github.com/quant-fabric-labs/quant-fabric/commit/815818870fde6d08dbe48324c6cbe316bfcd2a3d) | 22 | 312 | 59 | 0 | 3 | agents | judge | 已启动未进托管 schemas、core、producer、runtime、third_party | 无 | UNKNOWN |
+| 22:00 JST | 补采 22:01:54–22:02:39 JST  [`6c83c71e765b`](https://github.com/quant-fabric-labs/quant-fabric/commit/6c83c71e765b9753fc529b77536fb4b9423cac3e) | 20 项，.env.example、.github、.gitignore、AGENTS.md、CLAUDE.md、GOALS.md、PIPELINE.md、README.md、ROLES_SCOREBOARD.md、SOP.md、core、deploy、docs、layout.toml、producer、qf、runtime、tests、third_party、tools | 316 | 63 | 1 | 48 | agents、judge、schemas | 无 | 已启动未进托管 core、producer、runtime、third_party | 无 | UNKNOWN |
+| 24:00 JST | [`ec8b5cfd447b`](https://github.com/quant-fabric-labs/quant-fabric/commit/ec8b5cfd447b51e675f500038ff08c3c2c05adfd) | 12 项，.env.example、.github、.gitignore、AGENTS.md、CLAUDE.md、README.md、deploy、docs、layout.toml、qf、tests、tools | 316 | 63 | 1 | 103 | agents、judge、schemas、core、producer、runtime、third_party | 无 | 无 | 无 | UNKNOWN |
 
 ### 已核合入记录
 
@@ -72,14 +74,37 @@
 - [#1424](https://github.com/quant-fabric-labs/quant-fabric/pull/1424) 已迁 agents。基线 [49773775940](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49773775940)，四变体相对检查 [49773776181](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49773776181)，合后 [49779556161](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49779556161)。下一批为 judge。
 - [#1426](https://github.com/quant-fabric-labs/quant-fabric/pull/1426) 的 judge 仍未合入。该时点的检查为 [49779814585](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49779814585)、[49779814611](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49779814611)。
 
+- [#1424](https://github.com/quant-fabric-labs/quant-fabric/pull/1424) 合后复核 [49779556161](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49779556161)，四变体无新增失败，现存异常为 121、92、48、72。
+- [#1426](https://github.com/quant-fabric-labs/quant-fabric/pull/1426) 已迁 judge。主线 [`c0a017c6cf9e`](https://github.com/quant-fabric-labs/quant-fabric/commit/c0a017c6cf9e8dea5c73d4c365595a5699134133)，必检 [49779814585](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49779814585)、[49779814611](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49779814611)。下一批为schemas。
+- [#1426](https://github.com/quant-fabric-labs/quant-fabric/pull/1426) 合后复核 [49785370798](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49785370798)，四变体无新增失败，现存异常为 121、92、48、72。
+- [#1429](https://github.com/quant-fabric-labs/quant-fabric/pull/1429) 已迁 schemas。主线 [`4d62ef4dae7d`](https://github.com/quant-fabric-labs/quant-fabric/commit/4d62ef4dae7d7ea05ae37f85d97698b39dc8fa74)，必检 [49786252809](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49786252809)、[49786252773](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49786252773)。下一批为构建材料登记。
+- [#1429](https://github.com/quant-fabric-labs/quant-fabric/pull/1429) 合后复核 [49791249848](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49791249848)，四变体无新增失败，现存异常为 121、92、48、72。
+- [#1437](https://github.com/quant-fabric-labs/quant-fabric/pull/1437) 已迁 四份根文档并更新构建及路径读者。主线 [`a1a716813b36`](https://github.com/quant-fabric-labs/quant-fabric/commit/a1a716813b367f2fc98591e78719978d95df6d45)，必检 [49803383891](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49803383891)、[49803384176](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49803384176)。下一批为四个目录。
+- [#1437](https://github.com/quant-fabric-labs/quant-fabric/pull/1437) 合后复核 [49809888215](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49809888215)，四变体无新增失败，现存异常为 121、92、48、72。
+- [#1438](https://github.com/quant-fabric-labs/quant-fabric/pull/1438) 已迁 core、producer、runtime、third_party。主线 [`574e2deb0eed`](https://github.com/quant-fabric-labs/quant-fabric/commit/574e2deb0eed1fe7d1199db8f32fdb55039a1a0c)，必检 [49810589051](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49810589051)、[49810589173](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49810589173)。下一批为目录及消费者复验。
+- [#1438](https://github.com/quant-fabric-labs/quant-fabric/pull/1438) 合后复核 [49816529570](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49816529570)，四变体无新增失败，现存异常为 121、92、48、72。
+- [#1428](https://github.com/quant-fabric-labs/quant-fabric/pull/1428) 记录 20:00 实测。两项检查及合后执行 [49785631765](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49785631765)、[49785631715](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49785631715)、[49785771102](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49785771102)。仅文档，未计为四变体运行。
+
+- [#1430](https://github.com/quant-fabric-labs/quant-fabric/pull/1430) 队列工作流已合入 `852ec4a16a09`。检查 [49791551790](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49791551790)、[49791551437](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49791551437)。支持合成树及 pip 缓存，下一项为文档实测。
+- [#1430](https://github.com/quant-fabric-labs/quant-fabric/pull/1430) 合后矩阵 [49797382877](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49797382877)，无新增失败。
+- [#1436](https://github.com/quant-fabric-labs/quant-fabric/pull/1436) 已由 qf-main 合入 `6c83c71e765b`。21:51 JST 恢复严格同步。三项必检通过，验绿与合后运行 [49798417705](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49798417705)、[49798417904](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49798417904)、[49800972490](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49800972490)。文档范围跳过重作业，未计为完整矩阵。后续五项纳入 #1437 一起验绿。
+
+- [#1439](https://github.com/quant-fabric-labs/quant-fabric/pull/1439) 测试夹具已合入。[49817164822](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49817164822)、[49817164406](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49817164406) 各变体减少 10 条既有异常，剩余 111、82、38、62。绝对清零未完成。
+- Main 已核 #1431 至 #1435 的改动被 #1437 覆盖。五个旧 PR 仍开放，待核准清理后逐项关闭并复查分支。
+- Main 继续处理剩余测试与路径依赖。定时任务、策略晋级和现场采用分别验收。
+
+### 24:00 JST 结论
+
+工程重塑未完成。目标旧路径均已离开根目录，其他验收逐项核对。生产链路与真实盈利按独立账证核实，缺证 UNKNOWN。远端分支 316 个，证据不足或现有身份无法核准删除的分支保留。
+
 ## 收口口径
 
 | 工作 | 状态 | 仍需验证 |
 |---|---|---|
 | B | 待验 | 首件前向提议已两次复现，仍未登记和消费。普通递归结论 UNKNOWN。保留 NOT_GRANTED，模拟与实盘均未证。 |
 | C | 待验 | 每批无消费者证据、删除理由与回归，生产删除须另审。 |
-| D | 待验 | 四变体仍有 121、92、48、72 个既有异常。节点等价后才可验绝对通过。 |
-| E | 待验 | 单一布局、干净检出全测和两机等价。 |
+| D | 待验 | [#1439](https://github.com/quant-fabric-labs/quant-fabric/pull/1439) 合入前四变体实测剩余 111、82、38、62 个异常。合后另核，未清零。 |
+| E | 待验 | 根目录已迁。兼容视图选中 299 个模块，直接按物理路径选中 204 个。保留现有兼容入口，待选测等价、干净检出全测和两机等价验证。 |
 | F | 待验 | 原账复算与连续两日自动产出，缺证 UNKNOWN。 |
 | G | 待验 | 真实事件的身份、接收、回写与恢复。保留原有可用入口。 |
 | 7 | 未完成 | 工程未完成，生产未证，真实盈利 UNKNOWN。旧目标追踪及小时任务保留暂停。 |
