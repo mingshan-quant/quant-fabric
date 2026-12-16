@@ -215,7 +215,10 @@ class HistoryRecovery(unittest.TestCase):
 
     def test_page_rows_must_be_six_column_lists(self):
         cases = [{'BTC': []}, {'BTC': [[1, 2, 3, 4, 5]]}, {'BTC': [[1, 2, 3, 4, 5, 6, 7]]}, {'BTC': [(1,) * 6]},
-                 {'BTC': ([1] * 6,)}, {1: [[1] * 6]}, {'BTC': [[1] * 6] * 1501}, 'pages', [[1] * 6]]
+                 {'BTC': ([1] * 6,)}, {1: [[1] * 6]}, {'BTC': [[1] * 6] * 1501}, 'pages', [[1] * 6],
+                 # A valid first row does not carry a later short, long or tuple row on the same page.
+                 {'BTC': [[1] * 6, [1] * 5]}, {'BTC': [[1] * 6, [1] * 6, [1] * 7]}, {'BTC': [[1] * 6, (1,) * 6]},
+                 {'BTC': [[1] * 6], 'ETH': [[1] * 6, [1] * 5]}]
         for pages in cases:
             with self.subTest(pages=str(pages)[:40]):
                 self.assertIsNone(self.evaluator._history_recovery({'history_pages': pages}))
