@@ -1,6 +1,7 @@
 """Signed return contract: how the pinned strategy source is read for its frozen rule binding and its eight strategy
 settings by parsing alone.  Every source here is a string; nothing is imported, executed or written."""
 import textwrap
+from unittest import mock
 import unittest
 
 from executor import live_first_entry_v1 as L
@@ -82,6 +83,12 @@ class Refused(unittest.TestCase):
 
     def test_the_class_must_exist_exactly_once_at_module_level(self):
         self.refused(source(), 'MissingStrategy', ValueError)
+        for other in ('signedreturn', 'SIGNEDRETURN', 'Signedreturn', 'SignedReturn ', ' SignedReturn'):
+            with self.subTest(strategy_class=other):
+                self.refused(source(), other, ValueError)
+        for other in ('signedreturn', 'SIGNEDRETURN'):
+            with self.subTest(defined=other):
+                self.refused(source(name=other), cause=ValueError)
         twice = source(extra='class SignedReturn(IStrategy):\n' + '\n'.join(
             f'    {key} = {value!r}' for key, value in SETTINGS.items()) + '\n')
         self.refused(twice, cause=ValueError)
@@ -143,6 +150,26 @@ class Refused(unittest.TestCase):
     def test_a_source_too_complex_to_parse_is_not_reported_as_a_mismatch(self):
         with self.assertRaises((MemoryError, RecursionError)):
             read(source(module='DEEP = ' + '-' * 100000 + '1'))
+        for kind in (MemoryError, RecursionError):
+            with self.subTest(kind=kind):
+                error = kind('stand_in_parser_limit')
+
+                def parse(*args, **kwargs):
+                    raise error
+                with mock.patch.object(L.ast, 'parse', parse):
+                    with self.assertRaises(kind) as caught:
+                        read(source())
+                self.assertIs(caught.exception, error)
+
+    def test_each_reader_error_from_the_parser_is_a_mismatch(self):
+        for kind in (KeyError, TypeError, ValueError, SyntaxError):
+            with self.subTest(kind=kind):
+                error = kind('stand_in_parser_error')
+
+                def parse(*args, **kwargs):
+                    raise error
+                with mock.patch.object(L.ast, 'parse', parse):
+                    self.assertIs(self.refused(source()).__cause__, error)
 
 
 if __name__ == '__main__':
