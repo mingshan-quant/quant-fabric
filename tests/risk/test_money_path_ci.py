@@ -13,6 +13,60 @@ from tools import money_path_ci as ci
 PASSING = "import executor\n\ndef test_ok():\n    pass\n"
 
 
+class PartitionTest(unittest.TestCase):
+    def test_both_workers_collect_all_modules_and_rebuild_the_serial_result(self):
+        root = Path(tempfile.mkdtemp())
+        (root / "tests").mkdir()
+        (root / "executor").mkdir()
+        (root / "executor/__init__.py").touch()
+        (root / "tests/test_a.py").write_text(PASSING)
+        (root / "tests/test_d.py").write_text(
+            "import executor, sys, unittest\nassert 'test_a' in sys.modules\n"
+            "class Case(unittest.TestCase):\n"
+            "    def test_children(self):\n"
+            "        for n in (0, 1):\n"
+            "            with self.subTest(n=n): self.assertEqual(n, 0)\n")
+        (root / "tests/test_bad.py").write_text("import executor, qf_missing_test_dependency\n")
+        status, modules, serial = ci.run(root, root / "serial.events")
+        self.assertEqual(status, 1)
+        self.assertIn(["tests/test_bad.py", "collect", "collection_error"], serial)
+        self.assertIn(["tests/test_d.py::Case::test_children", "call", "AssertionError"], serial)
+        results = root / "results"
+        results.mkdir()
+        (root / "compare.tree").write_text("tip parent\n")
+        for i in (0, 1):
+            path = root / f"{i}.events"
+            code, names, events = ci.run(root, path, str(i))
+            self.assertEqual(modules, names)
+            observation = json.loads(path.with_suffix(".coverage").read_bytes())
+            self.assertEqual(len(observation[0]), 2)
+            self.assertEqual(sum(phase == "setup" for _, phase, _, _ in observation[1]), 1)
+            for side in ("base", "head"):
+                data = dict(key=f"5-1:{side}:img11:{i}", pair=["tip", "parent"], modules=names,
+                            events=events, coverage=observation, exit=code)
+                (results / f"{side}-{i}.json").write_text(json.dumps(data))
+        ci._join_parts(results, "5-1:img11")
+        for side in ("base", "head"):
+            self.assertEqual(json.loads((results / f"{side}.json").read_bytes()), serial)
+            self.assertEqual((results / f"{side}.tree").read_text(), "tip parent\n")
+
+    def test_rejects_missing_phases_wrong_source_and_substituted_nodes(self):
+        module = "tests/test_a.py"
+        node = module + "::test_ok"
+        key = f"5-1:head:img11:{ci._lane(module)}"
+        pair = ["tip", "parent"]
+        phases = [[node, p, "passed", 1] for p in ("setup", "call", "teardown")]
+        data = dict(key=key, pair=pair, modules=[module], events=[[module, "ran", ""]],
+                    coverage=[[node], phases, 0, 0], exit=0)
+        ci._check_part(data, key, pair)
+        for change in (dict(key=key.replace("5-1", "5-2")), dict(pair=pair[::-1]), dict(exit=3),
+                       dict(events=[]), dict(coverage=[[node], phases[:-1], 0, 0]),
+                       dict(coverage=[[node], phases, 1, 0]), dict(coverage=[[node, node], phases, 0, 0]),
+                       dict(coverage=[[node + "_other"], phases, 0, 0])):
+            with self.subTest(fields=list(change)), self.assertRaises(ValueError):
+                ci._check_part({**data, **change}, key, pair)
+
+
 class MoneyPathCiTest(unittest.TestCase):
     split = False
 
