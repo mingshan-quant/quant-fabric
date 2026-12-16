@@ -107,6 +107,17 @@ class Directory(Base):
         self.assertEqual(str(caught.exception), 'live_renewal_original_custody')
         os.chmod(bundle, 0o700)
 
+    def test_a_link_left_behind_after_its_bundle_moved_is_refused_not_missing(self):
+        target = self.make('h' * 64)
+        link = self.root / ('i' * 64)
+        link.symlink_to(target, target_is_directory=True)
+        for name in ('export.json', 'metadata.json'):
+            (target / name).unlink()
+        target.rmdir()
+        self.assertTrue(os.path.lexists(link))
+        self.assertFalse(link.exists())
+        self.refused('live_renewal_original_custody', bundle=link)
+
     def test_a_missing_bundle_stays_not_found(self):
         with self.assertRaises(FileNotFoundError):
             self.read(self.root / ('e' * 64))
