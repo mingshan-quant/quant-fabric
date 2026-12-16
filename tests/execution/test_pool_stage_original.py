@@ -175,6 +175,23 @@ class Identity(unittest.TestCase):
         fx.text = json.dumps(fx.receipt).encode()
         self.refused(fx, 'live_development_pool_original_sha256')
 
+    def test_a_receipt_changed_only_by_surrounding_whitespace_is_refused(self):
+        for tag in TAGS:
+            for forward in (False, True):
+                for change in (' ', '\n', '\t', '\r\n', '  \n'):
+                    for where in ('after', 'before'):
+                        with self.subTest(tag=tag, forward=forward, change=change, where=where):
+                            fx = Fixture(tag, forward)
+                            fx.call()  # pins the binding and the digest of the exact serialized receipt
+                            pinned = fx.row['core_receipt_sha256']
+                            exact = json.dumps(fx.receipt)
+                            self.assertEqual(pinned, digest(exact))
+                            fx.text = exact + change if where == 'after' else change + exact
+                            self.refused(fx, 'live_development_pool_original_sha256')
+                            self.assertEqual(fx.row['core_receipt_sha256'], pinned)
+                            fx.text = exact
+                            self.assertEqual(fx.call(), fx.stdout)
+
     def test_the_receipt_refuses_duplicate_keys_and_bare_constants(self):
         fx = Fixture()
         fx.text = '{"status":"EXITED","status":"EXITED"}'
