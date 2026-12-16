@@ -44,7 +44,11 @@ class Originals(unittest.TestCase):
                            PINS['diagnostics']: b'diagnostics', PINS['model']: b'model', PINS['exposure']: b'exposure'})
 
     def original(self, root, owner, pin, maximum):
+        # Same first check as the real custody reader: an absent or malformed digest is a binding error, and only a
+        # well formed digest whose file is absent is a missing original.
         self.log.append(('original', root, owner, pin, maximum))
+        if type(pin) is not str or not C.HEX.fullmatch(pin):
+            raise ContractError('live_holdout_original_binding')
         if pin not in self.store:
             raise FileNotFoundError(pin)
         return self.store[pin]
@@ -96,13 +100,24 @@ class Originals(unittest.TestCase):
                 del self.store[PINS[name]]
                 self.refused('live_holdout_original_missing')
 
-    def test_an_unnamed_freeze_or_native_original_is_missing(self):
+    def test_an_unnamed_freeze_or_native_original_is_a_binding_error_not_a_missing_file(self):
+        base = dict(self.description)
         for key in ('freeze_sha256', 'raw_evaluation_sha256'):
-            with self.subTest(key=key):
-                self.description = {k: v for k, v in self.description.items() if k != key}
+            for value in (DELETE, 7, 'A' * 64, 'a' * 63):
+                with self.subTest(key=key, value=value):
+                    self.description = dict(base)
+                    if value is DELETE:
+                        del self.description[key]
+                    else:
+                        self.description[key] = value
+                    self.fill()
+                    self.refused('live_holdout_original_binding')
+        self.description = base
+        for key, name in (('freeze_sha256', 'freeze'), ('raw_evaluation_sha256', 'native')):
+            with self.subTest(named_but_absent=key):
                 self.fill()
+                del self.store[PINS[name]]
                 self.refused('live_holdout_original_missing')
-                self.description[key] = PINS['freeze' if key == 'freeze_sha256' else 'native']
 
     def test_the_evaluation_must_be_a_strict_json_object(self):
         for raw in (b'[]', b'"text"', b'1'):
@@ -131,10 +146,12 @@ class Originals(unittest.TestCase):
     def test_missing_diagnostics_have_their_own_reason(self):
         del self.store[PINS['diagnostics']]
         self.refused('live_holdout_diagnostic_original_missing')
-        self.fill()
+
+    def test_unnamed_diagnostics_are_a_binding_error(self):
         del self.description['diagnostics_sha256']
         self.fill()
-        self.refused('live_holdout_diagnostic_original_missing')
+        self.refused('live_holdout_original_binding')
+        self.assertNotIn(('protected', ROOT / (PINS['freeze'] + '.registered.json'), OWNER, 8192), self.log)
 
     def test_the_registration_is_required(self):
         self.registered = {}
@@ -144,9 +161,11 @@ class Originals(unittest.TestCase):
     def test_the_cost_model_is_named_by_the_freeze(self):
         del self.store[PINS['model']]
         self.refused('live_holdout_cost_model_missing')
+
+    def test_a_freeze_without_a_cost_model_digest_is_a_binding_error(self):
         self.freeze = {'schema': 'qf.live.holdout-freeze.v1'}
         self.fill()
-        self.refused('live_holdout_cost_model_missing')
+        self.refused('live_holdout_original_binding')
 
     def test_a_freeze_that_is_not_an_object_is_refused(self):
         self.store[PINS['freeze']] = b'["cost"]'
@@ -180,6 +199,14 @@ class Originals(unittest.TestCase):
                 self.log.clear()
                 self.assertIsNone(self.originals()[1])
                 self.assertNotIn(PINS['exposure'], [event[3] for event in self.log])
+
+
+class _Delete:
+    def __repr__(self):
+        return 'DELETE'
+
+
+DELETE = _Delete()
 
 
 if __name__ == '__main__':
