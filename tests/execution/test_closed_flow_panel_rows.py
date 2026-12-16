@@ -317,6 +317,18 @@ class Witness(unittest.TestCase):
         self.capture(count=3)
         self.assertNotIn('A/USDT:USDT', self.witness.rows)
 
+    def test_a_changed_last_hour_with_the_same_first_hour_is_a_conflict(self):
+        raw, native = panel_hours(3)
+        self.capture(raw=raw, native=native)
+        again = [list(row) for row in raw[-2:]]
+        again[-1] = raw_row(again[-1][0], close=again[-1][4], quote='999')
+        self.assertEqual(again[0], list(raw[-2]))
+        self.capture(raw=again, native=[native_row(row) for row in again])
+        self.assertNotIn('A/USDT:USDT', self.witness.rows)
+        self.assertEqual(self.witness.conflicts, {'A/USDT:USDT'})
+        self.capture(raw=raw, native=native)
+        self.assertNotIn('A/USDT:USDT', self.witness.rows)
+
     def test_a_change_in_an_older_hour_beyond_the_overlap_is_not_compared(self):
         self.capture(count=2)
         raw, native = panel_hours(3)
