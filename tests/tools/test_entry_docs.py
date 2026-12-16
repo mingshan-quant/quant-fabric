@@ -12,7 +12,22 @@ from unittest.mock import patch
 from urllib.parse import unquote, urlsplit
 
 ROOT=next(path for path in Path(__file__).resolve().parents if (path/'AGENTS.md').is_file())
-spec=importlib.util.spec_from_file_location('entry_r55',ROOT/'tools/repository_checks/validate_current_entry.py')
+# The projected test belongs to tests/ and consumes that view's actual files.
+# Only this test's temporary fixture reconstructs the published Markdown paths.
+PROJECTED = Path(__file__).resolve().parent == ROOT / 'tests'
+SOURCES = {}
+if PROJECTED:
+    rules = json.loads((ROOT / 'deploy/layout_map.json').read_bytes())['rules']
+    SOURCES = {rule['to']: rule['from'] for rule in rules}
+    for name in (*SOURCES, *SOURCES.values()):
+        if Path(name).is_absolute() or '..' in Path(name).parts or name.endswith('/'):
+            raise ValueError('expected a relative file name')
+        (ROOT / name).resolve().relative_to(ROOT)
+    if len(SOURCES) != len(rules) or len(set(SOURCES.values())) != len(rules):
+        raise ValueError('ambiguous layout rules')
+SCRIPT = ROOT / ('tools/validate_current_entry.py' if PROJECTED else
+                 'tools/repository_checks/validate_current_entry.py')
+spec=importlib.util.spec_from_file_location('entry_r55',SCRIPT)
 E=importlib.util.module_from_spec(spec);spec.loader.exec_module(E)
 
 class CurrentEntry(unittest.TestCase):
@@ -21,27 +36,45 @@ class CurrentEntry(unittest.TestCase):
         self.root=Path(self.tmp.name)
         for name in E.CURRENT_DOCS:
             dst=self.root/name;dst.parent.mkdir(parents=True,exist_ok=True)
-            shutil.copyfile(ROOT/name,dst)
+            shutil.copyfile(ROOT / SOURCES.get(name, name), dst)
         for name in E.CURRENT_DOCS:
-            for target in re.findall(r'\[[^\]]+\]\(([^)]+)\)',(ROOT/name).read_text()):
+            for target in re.findall(r'\[[^\]]+\]\(([^)]+)\)',(self.root / name).read_text(encoding='utf-8')):
                 u=urlsplit(target)
                 if u.scheme or not u.path:continue
-                src=((ROOT/name).parent/unquote(u.path)).resolve()
-                dst=self.root/src.relative_to(ROOT)
-                if src.is_dir():dst.mkdir(parents=True,exist_ok=True)
-                else:
-                    dst.parent.mkdir(parents=True,exist_ok=True);shutil.copyfile(src,dst)
+                logical = ((ROOT / name).parent / unquote(u.path)).resolve().relative_to(ROOT).as_posix()
+                # Directory links need real children, even when the projection split a directory.
+                children = [path for path in SOURCES if path.startswith(logical + '/')]
+                for path in children or [logical]:
+                    src = ROOT / SOURCES.get(path, path)
+                    dst = self.root / path
+                    if src.is_dir() and not children:
+                        dst.mkdir(parents=True, exist_ok=True)
+                    else:
+                        dst.parent.mkdir(parents=True, exist_ok=True)
+                        shutil.copyfile(src, dst)
     def issues(self):return E.validate(self.root,check_record=False)['issues']
     def test_current_works_without_retired_api_or_authority_files(self):
         with patch.object(E,'source_file',wraps=E.source_file) as reader:
             self.assertFalse(self.issues())
         self.assertEqual([call.args[1] for call in reader.call_args_list],list(E.CURRENT_DOCS))
         # A standalone import without r53_sop_authority.py must work.
-        script=self.root/'entry.py';shutil.copyfile(ROOT/'tools/repository_checks/validate_current_entry.py',script)
+        script=self.root/'entry.py';shutil.copyfile(SCRIPT,script)
         p=subprocess.run([sys.executable,'-I','-B',str(script),'--root',str(self.root)],capture_output=True,text=True)
         self.assertEqual(p.returncode,0,p.stderr+p.stdout)
         value=json.loads(p.stdout);self.assertFalse(value['business_or_consumer_adoption'])
         self.assertNotIn('sha256',value['files'][0])
+    def test_default_root_uses_the_script_location_in_both_layouts(self):
+        for location in ('tools/validate_current_entry.py', 'tools/repository_checks/validate_current_entry.py'):
+            with self.subTest(location=location):
+                script = self.root / location
+                script.parent.mkdir(parents=True, exist_ok=True)
+                shutil.copyfile(SCRIPT, script)
+                result = subprocess.run([sys.executable, '-I', '-B', str(script)], cwd=self.root / 'docs',
+                                        capture_output=True, text=True)
+                script.unlink()
+                self.assertEqual(result.returncode, 0, result.stderr + result.stdout)
+                self.assertEqual([item['path'] for item in json.loads(result.stdout)['files']], list(E.CURRENT_DOCS))
+
     def test_history_is_optional_but_its_links_must_exist(self):
         self.assertNotIn('docs/VERSION_RELATIONSHIP.md',E.CURRENT_DOCS)
         version=self.root/'docs/historical-result.json'
@@ -91,6 +124,16 @@ class CurrentEntry(unittest.TestCase):
         self.assertFalse(self.issues())
         p.write_text(p.read_text()+'\n[原件](missing.md)\n')
         self.assertIn('local_link_target:AGENTS.md:missing.md',self.issues())
+    def test_seat_handoff_is_an_active_reader(self):
+        name = 'docs/operations/SEAT_HANDOFF.md'
+        self.assertIn(name, E.CURRENT_DOCS)
+        self.assertNotIn('agents/OPERATIONS.md', E.CURRENT_DOCS)
+        page = self.root / name
+        original = page.read_text(encoding='utf-8')
+        self.assertIn('旧目标追踪和小时补漏保持暂停', original.split('<details>', 1)[0])
+        page.write_text(original + '\n[broken](absent-handoff.md)\n', encoding='utf-8')
+        self.assertIn('local_link_target:' + name + ':absent-handoff.md', self.issues())
+
     def test_rebuild_navigation_is_checked_as_an_active_reader(self):
         p=self.root/'docs/REBUILD.md'
         p.write_text(p.read_text()+'\n[恢复原件](missing-backup.json)\n')

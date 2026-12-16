@@ -11,7 +11,6 @@ docs = { purpose = "说明、证据与决策", types = [".json", ".md", ".svg"] 
 ".github" = { purpose = "GitHub Actions 工作流", types = [".yml", ".yaml"] }
 
 [retiring]
-agents = { purpose = "待迁移的角色说明", types = [".md"] }
 core = { purpose = "待迁移的核心模块", types = [".py", ".md"] }
 judge = { purpose = "待迁移的基线与判据", types = [".json", ".md"] }
 producer = { purpose = "待迁移的研究输入", types = [".py", ".json"] }
