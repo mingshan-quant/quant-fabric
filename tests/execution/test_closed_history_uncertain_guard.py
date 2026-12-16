@@ -154,6 +154,8 @@ class RecoverGuard(Base):
     def test_guard_must_be_bound_to_this_exact_request(self):
         other = dict(self.intent, request_id='f' * 32)
         for guard in (dict(self.guard, intent_sha256=h(other)), dict(self.guard, boundary=6 * HOUR),
+                      dict(self.guard, boundary=4 * HOUR), dict(self.guard, boundary=5 * HOUR - 1),
+                      dict(self.guard, boundary=str(5 * HOUR)),
                       {k: v for k, v in self.guard.items() if k != 'intent_sha256'},
                       {k: v for k, v in self.guard.items() if k != 'boundary'}, [self.guard], 'text'):
             with self.subTest(guard=guard):
