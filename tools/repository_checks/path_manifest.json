@@ -5,7 +5,7 @@
   "goal": "服务的目标 G1/O1/G2",
   "owner": "迁移后负责的根：qf、deploy、tests、docs、tools、third_party，仓库根上的文件记 root（见 docs/DIRECTORY_MAP.md）",
   "status": "keep 保留；move:X 消费者读回后迁到 X；split 按 docs/DIRECTORY_MAP.md 拆到多个目标；rewrite 按映射表重塑；archive-candidate 核实无现役消费者后归档；replace 被新件取代；merge-pending 待裁定",
-  "baseline": "true 表示改这里的 PR 须附 judge/baselines/ 记录并胜过基线（judge/baseline_gate.py）",
+  "baseline": "true 表示该路径受基线门禁保护，声明放在 tools/repository_checks/baselines/",
   "consumer": "仓外消费者（Hub cron/systemd、Mini launchd 等按部署路径调用）；登记了的文件不再列为无引用线索"
  },
  "physical_baseline_prefixes": [
@@ -114,13 +114,6 @@
    "owner": "root",
    "status": "keep",
    "why": "GitHub 识别的特殊路径；path-cleanup.yml 每周跑路径清单检查，baseline-gate.yml 在 PR 上判基线对比"
-  },
-  {
-   "path": "judge/",
-   "goal": "G1",
-   "owner": "tools",
-   "status": "move:tools/repository_checks/",
-   "why": "裁判：采集、账本、记分、仓库检查"
   },
   {
    "path": "tools/repository_checks/",
