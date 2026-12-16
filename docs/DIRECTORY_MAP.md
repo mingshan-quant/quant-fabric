@@ -35,7 +35,7 @@
 | `judge/` | 已并入 | 基线门禁、路径清单与历史声明归仓库检查 | `tools/repository_checks/` | 工作流优先从 base 读取新路径，保留旧提交读法。兼容视图按映射还原旧路径。历史声明按原提交核对。 |
 | `charter/` | 合并 | 权威三十条应进入实际自动加载入口 | 宪法正文并入根 `AGENTS.md`，历史保留；README 在其读者迁出后归档 | 显式读取、校验器、测试与已装技能；两家真实 CLI 的有效加载来源 |
 | `trade/`、`lab/` | 删除 | 只有 #1139 建的骨架 README，无代码 | 有用的一两句并入 `qf/execution/`、`qf/research/` 的 README | 入口链接 |
-| `agents/` | 重塑 | `OPERATIONS.md` 仍承载助理游标、修订、任务接手及 UNKNOWN 投递规则 | 现行运行细节进 `docs/` 的对应入口，已由现行消费者承接的旧页入 Git 历史 | `producer/macos_backup_v1.py`、`tools/macos_claude_launch.py` 实际读写回执及原游标；缺证和接手分别验 |
+| `agents/` | 已迁入文档 | 席位原任务、游标、修订与未知投递须能追溯 | [交接与回执](operations/SEAT_HANDOFF.md) | 入口校验读取新页。预算核对迁移前后两条路径。启动器和备份的实际回执与旧游标另核。 |
 | `ops/` | 合并 | 只有预算配置一件 | `repository_budget/` 进 `tools/` | `tools/check_repository_budget.py` 的读取路径 |
 | `tools/` | 重塑 | 61 个脚本，其中不少是一次性的现场与核证脚本 | 留在 `tools/` 的只放仍有调用者的可执行脚本；被代码 import 的模块进 `qf/`；一次性脚本归档 | 逐个查调用者与定时任务 |
 | `deploy/` | 重塑 | `owner_r187/` 等一次性脚本与现役 systemd、Hermes 配置混放 | 留现役部署；一次性脚本归档 | Hub、Mini 实际加载的单元与路径 |

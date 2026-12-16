@@ -29,7 +29,7 @@ def local_anchors(text):
     result.update(re.findall(r'<a\s+(?:id|name)=["\']([^"\']+)["\']',text))
     return result
 
-CURRENT_DOCS=('AGENTS.md','GOALS.md','agents/OPERATIONS.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','README.md',
+CURRENT_DOCS=('AGENTS.md','GOALS.md','docs/operations/SEAT_HANDOFF.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','README.md',
  'PIPELINE.md','docs/ENGINEERING_CORE.md','docs/HISTORY.md','docs/REBUILD.md',
  'core/README.md','docs/research/INTERFACE.md','deploy/README.md','deploy/hermes/SOUL.md',
  'deploy/hermes/cron-hub-operations/SKILL.md',
@@ -108,7 +108,10 @@ def validate(root,check_record=True):
       'local_link_targets_checked':links,'external_links':external,'scope':'offline_navigation_only'}
 
 def main():
-    parser=argparse.ArgumentParser();parser.add_argument('--root',type=Path,default=Path(__file__).resolve().parents[2])
+    directory = Path(__file__).resolve().parent
+    # Both tools/ and tools/repository_checks/ contain this script in their respective views.
+    root = directory.parent.parent if directory.name == 'repository_checks' else directory.parent
+    parser=argparse.ArgumentParser();parser.add_argument('--root',type=Path,default=root)
     args=parser.parse_args();result=validate(args.root)
     print(json.dumps(result,ensure_ascii=False,sort_keys=True));return int(not result['ok'])
 if __name__=='__main__':raise SystemExit(main())

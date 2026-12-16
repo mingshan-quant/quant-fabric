@@ -277,11 +277,11 @@
    "why": "仓库预算门禁；第五根是否设立待 §14 裁定"
   },
   {
-   "path": "agents/",
+   "path": "docs/operations/SEAT_HANDOFF.md",
    "goal": "O1",
    "owner": "docs",
    "status": "rewrite",
-   "why": "任务领取改为持久请求 ID 单写租约（§13）"
+   "why": "保留原任务接手、评论游标、修订与未知投递的核对依据"
   },
   {
    "path": "tools/account_flow_source.py",
