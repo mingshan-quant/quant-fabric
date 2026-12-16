@@ -11,15 +11,18 @@ from typing import Any
 import unittest
 from unittest.mock import Mock, patch
 
-ROOT = Path(__file__).resolve().parents[1] / 'runtime/hub'
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1] if HERE.name == 'research' else HERE.parent
+SOURCES = (ROOT / 'runtime/hub', ROOT / 'qf/research/hub')
 
 
 def selected(filename, names, scope):
-    tree = ast.parse((ROOT / filename).read_bytes())
+    source, = [p for p in (d / filename for d in SOURCES) if p.is_file()]
+    tree = ast.parse(source.read_bytes())
     body = [node for node in tree.body if
             isinstance(node, ast.FunctionDef) and node.name in names or
             isinstance(node, ast.Assign) and any(isinstance(t, ast.Name) and t.id in names for t in node.targets)]
-    exec(compile(ast.Module(body=body, type_ignores=[]), str(ROOT / filename), 'exec'), scope)
+    exec(compile(ast.Module(body=body, type_ignores=[]), str(source), 'exec'), scope)
     return scope
 
 
