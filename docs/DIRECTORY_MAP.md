@@ -32,7 +32,7 @@
 | `producer/` | 合并 | 先比对同名 `contract_v1.py` 和 `engineering_inventory_v1.py` 的行为与调用者 | 签名线协议与 `contract_v1.py` 进 `qf/data/contracts/`；签包控制进 `qf/runtime/`；研究编排与成本报价进 `qf/research/`；策略渲染（`freqai_*strategy*.py`）进 `qf/strategy/` | 研究在途任务、签包消费者与 `producer/node_installation_v1.json` 逐路径白名单；迁 `producer/` 或 `core/` 的切片都要重验 |
 | `core/` | 合并 | 同上，与 `producer/` 按行为等价去重 | `qf/research/` | Mini 常驻循环的加载路径；`core/runner/research_item.py` 被 `producer/node_runtime_v1.py`、`runtime_context_v1.py` 按路径加载 |
 | `schemas/` | 分流 | 契约和历史去重种子有不同读者 | schema 进 `qf/data/contracts/`；`canonical_delivery_seed_20260723.json` 原字节进 `deploy/hub/migrations/` | 部署从新源路径提供同一字节，保留 `09_configs/schemas/` 的安装落点，再用 `runtime/hub/canonical_delivery_registry.py` 核历史登记与去重结果 |
-| `judge/` | 合并 | 只有基线门禁与路径清单两件，不成一个根 | `baseline_gate.py`、`baselines/` 与 `path_manifest*` 进 `tools/repository_checks/`（它们是仓库检查，不是账户风控） | 分两片：搬文件那片的工作流仍从 base 的旧路径取门禁；该片进 main 后，再单独改 `baseline-gate.yml`、`path-cleanup.yml` 取新路径。两片里选中的门禁字节都来自已受保护的提交，取不到基准源就失败，不回退到候选 PR 的副本 |
+| `judge/` | 已并入 | 基线门禁、路径清单与历史声明归仓库检查 | `tools/repository_checks/` | 工作流优先从 base 读取新路径，保留旧提交读法。兼容视图按映射还原旧路径。历史声明按原提交核对。 |
 | `charter/` | 合并 | 权威三十条应进入实际自动加载入口 | 宪法正文并入根 `AGENTS.md`，历史保留；README 在其读者迁出后归档 | 显式读取、校验器、测试与已装技能；两家真实 CLI 的有效加载来源 |
 | `trade/`、`lab/` | 删除 | 只有 #1139 建的骨架 README，无代码 | 有用的一两句并入 `qf/execution/`、`qf/research/` 的 README | 入口链接 |
 | `agents/` | 已迁入文档 | 席位原任务、游标、修订与未知投递须能追溯 | [交接与回执](operations/SEAT_HANDOFF.md) | 入口校验读取新页。预算核对迁移前后两条路径。启动器和备份的实际回执与旧游标另核。 |
