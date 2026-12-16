@@ -180,6 +180,8 @@ class PublishFirstEntry(unittest.TestCase):
     def test_a_development_receipt_binds_its_request(self):
         self.exposure = b'exposure'
         self.publish_first(kind=C.DEVELOPMENT)
+        self.assertEqual(self.log[self.names().index('originals')], ('originals', self.target, self.owner, PIN,
+                                                                      C.DEVELOPMENT))
         self.assertIn(('development', self.target, self.owner, self.manifest, self.files, self.originals), self.log)
         self.assertLess(self.names().index('development'), self.names().index('decision'))
         self.assertEqual(self.log[self.names().index('decision')][2]['exposure_raw'], b'exposure')
