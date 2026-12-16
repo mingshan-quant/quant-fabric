@@ -76,6 +76,8 @@ jobs:
           python3 -I tests/tools/test_baseline_gate.py
           python3 -I tests/tools/test_path_manifest.py
           python3 -I tests/tools/test_repository_budget.py
+          python3 -I tests/tools/test_roadmap_entry.py
+          python3 -I tests/tools/test_roadmap_rules.py
   base:
     needs: layout
     if: needs.layout.outputs.money == 'true'

@@ -16,11 +16,13 @@ class RoadmapRulesTest(unittest.TestCase):
         self.assertIn("只产生一份终态", TEXT)
 
     def test_layout_moves_wait_for_acceptance(self):
-        self.assertIn("过审前不搬任何文件", TEXT)
-        # independent audit ruling: one read-back slice at a time, money path last, off the live-restore path
-        self.assertIn("每次只迁一个切片", TEXT)
-        self.assertIn("钱路最后迁", TEXT)
-        self.assertIn("不得进入实盘恢复的关键路径", TEXT)
+        manual = (ROOT / "AGENTS.md").read_text(encoding="utf-8")
+        migration = manual.split("### 布局迁移", 1)[1].split("## ⑤", 1)[0]
+        for rule in ("先迁消费者，实测后再退役旧入口", "每次只迁一个目录",
+                     "干净检出跑全测和钱路矩阵", "布局与行为分开上线",
+                     "旁路安装", "同一输入核对决策摘要，一致才切换",
+                     "保留上一可运行版", "不得延误故障恢复和续供"):
+            self.assertIn(rule, migration)
 
     def test_drill_acceptance_keeps_identity_unknown_and_receipts(self):
         self.assertIn("保留原身份、未知状态与回执，且只产生一份终态", TEXT)
