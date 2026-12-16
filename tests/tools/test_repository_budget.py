@@ -117,10 +117,10 @@ class RepositoryBudget(unittest.TestCase):
         self.assertTrue(self.run_case({"PIPELINE.md": b"#\n" * 1501})["ok"])
         self.assertIn("path_not_allowed", self.codes(self.run_case({"PIPELINE_2.md": b"second authority"})))
 
-    def test_explicit_producer_executor_roots_keep_all_other_boundaries(self):
-        for name in ("producer/contract_v1.py", "executor/intake_v1.py"):
+    def test_actual_roots_and_rejection_of_retired_executor(self):
+        for name in ("producer/contract_v1.py", "qf/execution/intake_v1.py"):
             self.assertTrue(self.run_case({name: b"# small public source\n"})["ok"])
-        for name in ("producer/id_ed25519", "executor/14_ledgers/state.json", "producer/package.zip"):
+        for name in ("executor/intake_v1.py", "producer/id_ed25519", "executor/14_ledgers/state.json", "producer/package.zip"):
             self.assertFalse(self.run_case({name: b"SYNTHETIC rejected artifact"})["ok"])
 
     def test_both_common_entry_points_positive_and_bounded(self):
@@ -258,6 +258,9 @@ class RepositoryBudget(unittest.TestCase):
             git("init", "-q")
             git("config", "user.name", "Budget fixture")
             git("config", "user.email", "fixture@example.invalid")
+            # This historical fixture uses two roots absent from the current project.
+            (root / "layout.toml").write_text(
+                'root=["layout.toml"]\nretiring_root=[]\n[lanes]\ngovernance={}\nops={}\n[retiring]\n')
             (root / "governance").mkdir()
             (root / "governance/git-file-policy.json").write_text(json.dumps(POLICY))
             git("add", "."); git("commit", "-qm", "legacy")
@@ -419,8 +422,8 @@ class RepositoryBudget(unittest.TestCase):
                     self.assertIn("changed_file_count", self.codes(result))
 
     def test_path_allowlists_cannot_expand_or_accept_malformed_tables(self):
-        cases = (("allowed_roots", POLICY["allowed_roots"] + ["private_store"]),
-                 ("allowed_root_files", POLICY["allowed_root_files"] + ["private.json"]),
+        cases = (("allowed_roots", ["private_store"]),
+                 ("allowed_root_files", ["private.json"]),
                  ("allowed_roots", "runtime"), ("allowed_roots", ["runtime", 1]),
                  ("allowed_roots", ["runtime", "runtime"]))
         for field, value in cases:
