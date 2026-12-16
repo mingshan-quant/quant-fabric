@@ -278,6 +278,19 @@ class ReuseFrozenPanel(unittest.TestCase):
             self.assertIs(evaluate(spec, peers(), [10, 20]), first)
         self.assertEqual(len(self.calls), 4)
 
+    def test_an_empty_funding_mapping_is_not_the_cached_unfunded_result(self):
+        spec = self.strategy.panel_spec
+        with O._reuse_frozen_panel({'strategy_sha256': FROZEN}, self.strategy, self.provider):
+            evaluate = self.namespace['evaluate_panel']
+            first = evaluate(spec, peers(), [10, 20])
+            empty = {}
+            funded = evaluate(spec, peers(), [10, 20], funding=empty)
+            self.assertIs(evaluate(spec, peers(), [10, 20]), first)
+        self.assertEqual(funded, {'rows': [2]})
+        self.assertIsNot(funded, first)
+        self.assertEqual(len(self.calls), 2)
+        self.assertIs(self.calls[1][3], empty)
+
     def test_the_original_evaluation_is_restored_on_error(self):
         with self.assertRaises(RuntimeError):
             with O._reuse_frozen_panel({'strategy_sha256': FROZEN}, self.strategy, self.provider):
