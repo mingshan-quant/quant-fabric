@@ -29,6 +29,7 @@ SCRIPT = ROOT / ('tools/validate_current_entry.py' if PROJECTED else
                  'tools/repository_checks/validate_current_entry.py')
 spec=importlib.util.spec_from_file_location('entry_r55',SCRIPT)
 E=importlib.util.module_from_spec(spec);spec.loader.exec_module(E)
+SOP = 'docs/operations/SOP.md'
 
 class CurrentEntry(unittest.TestCase):
     def setUp(self):
@@ -105,19 +106,45 @@ class CurrentEntry(unittest.TestCase):
             '[旧源码](https://github.com/aba415319ming/quant-fabric/blob/6959856e05ef37fe73bd5867a85218bdd028ccdd/producer/contract_v1.py)\n')
         self.assertFalse(self.issues())
         self.assertFalse(E.validate(self.root)['online_link_readback_verified'])
+    def test_hermes_release_reads_one_role_from_the_operations_page(self):
+        name = 'docs/operations/ROLES_SCOREBOARD.md'
+        roles = (self.root / name).read_text(encoding='utf-8').splitlines()
+        rows = [line for line in roles if line.startswith('|Hermes|')]
+        self.assertEqual(len(rows), 1)
+        profile = self.root / 'deploy/hermes'
+        soul = (profile / 'SOUL.md').read_text(encoding='utf-8')
+        marker = '{{HERMES_ROLE_FROM_ROLES_SCOREBOARD}}'
+        self.assertEqual(soul.count(marker), 1)
+        self.assertIn(name, soul)
+        self.assertEqual(soul.replace(marker, rows[0]).count(rows[0]), 1)
+        skill = (profile / 'cron-hub-operations/SKILL.md').read_text(encoding='utf-8')
+        self.assertIn('https://github.com/quant-fabric-labs/quant-fabric/blob/main/' + name, skill)
+        self.assertNotIn('/blob/main/ROLES_SCOREBOARD.md', skill)
+
+    def test_operations_pages_are_required_even_if_old_root_copies_exist(self):
+        for old in ('GOALS.md', 'PIPELINE.md', 'ROLES_SCOREBOARD.md', 'SOP.md'):
+            with self.subTest(page=old):
+                name = 'docs/operations/' + old
+                self.assertIn(name, E.CURRENT_DOCS)
+                self.assertNotIn(old, E.CURRENT_DOCS)
+                page = self.root / name
+                page.rename(self.root / old)
+                self.assertIn('entry_read:' + name + ':FileNotFoundError', self.issues())
+                (self.root / old).rename(page)
+
     def test_missing_oversize_and_symlink_entry_fail(self):
-        p=self.root/'SOP.md';raw=p.read_bytes();p.unlink()
-        self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
+        p=self.root/SOP;raw=p.read_bytes();p.unlink()
+        self.assertTrue(any(x.startswith('entry_read:'+SOP+':') for x in self.issues()))
         p.write_bytes(b'x'*(65537))
-        self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
+        self.assertTrue(any(x.startswith('entry_read:'+SOP+':') for x in self.issues()))
         readme=self.root/'README.md';readme.write_bytes(b'x'*4097)
         self.assertFalse(any(x.startswith('entry_read:README.md') for x in self.issues()))
         p.unlink();target=self.root/'original.md';target.write_bytes(raw);p.symlink_to(target)
-        self.assertTrue(any(x.startswith('entry_read:SOP.md') for x in self.issues()))
+        self.assertTrue(any(x.startswith('entry_read:'+SOP+':') for x in self.issues()))
     def test_readable_multiline_entry_keeps_navigation_checks(self):
-        p=self.root/'SOP.md';p.write_text('# SOP\n## 总则\n'+('原文'*80)+'\nS1.合成条款。\n')
+        p=self.root/SOP;p.write_text('# SOP\n## 总则\n'+('原文'*80)+'\nS1.合成条款。\n')
         self.assertFalse(self.issues())
-        p=self.root/'SOP.md';p.write_text(p.read_text()+'\n- '+('文'*151)+'\n')
+        p.write_text(p.read_text()+'\n- '+('文'*151)+'\n')
         self.assertFalse(self.issues())
         p=self.root/'AGENTS.md';p.write_text(p.read_text().replace('；','；\n'))
         self.assertGreater(len(p.read_text().splitlines()),5)
@@ -141,7 +168,7 @@ class CurrentEntry(unittest.TestCase):
     def test_local_links_same_file_anchors_and_escape(self):
         p=self.root/'README.md';original=p.read_text()
         for target,reason in [('missing.md','local_link_target:'),('#missing','local_link_anchor:'),
-                              ('../outside.md','local_link_target:'),('ROLES_SCOREBOARD.md#missing','local_link_anchor:')]:
+                              ('../outside.md','local_link_target:'),('docs/operations/ROLES_SCOREBOARD.md#missing','local_link_anchor:')]:
             with self.subTest(target=target):
                 p.write_text(original+'\n[反例]('+target+')\n')
                 self.assertTrue(any(x.startswith(reason) for x in self.issues()))
@@ -150,7 +177,7 @@ class CurrentEntry(unittest.TestCase):
     def test_stale_authority_and_retired_link_rejected_but_history_kept(self):
         p=self.root/'AGENTS.md';original=p.read_text()
         # Obsolete authority is rejected independently of prose length.
-        p.write_text('Drive为规则源、Git为候选；[SOP](SOP.md)\n')
+        p.write_text(f'Drive为规则源、Git为候选；[SOP]({SOP})\n')
         self.assertIn('stale_active_state:AGENTS.md',self.issues())
         retired=self.root/'docs/ENTRY_SOURCE_INDEX.json';retired.write_text('{}')
         p.write_text('[退役索引](docs/ENTRY_SOURCE_INDEX.json)\n')
@@ -160,7 +187,7 @@ class CurrentEntry(unittest.TestCase):
         self.assertFalse(self.issues())
     def test_practical_source_reader_keeps_input_and_path_boundaries(self):
         with self.assertRaises(ValueError):E.source_file(self.root,'../outside')
-        with self.assertRaises(ValueError):E.source_file(self.root,'SOP.md',1)
+        with self.assertRaises(ValueError):E.source_file(self.root,SOP,1)
 
 
 if __name__=='__main__':unittest.main()

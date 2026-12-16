@@ -5,12 +5,25 @@ from io import BytesIO
 import json
 from pathlib import Path, PurePosixPath
 import re
+from runpy import run_path
 import tarfile
 from tempfile import TemporaryDirectory
 import sys
 
-from runtime.hub.qf_live_development import HEX40, HEX64, MANIFEST, MODULES, PROFILE
 from tools.repository_layout import GitSource, LayoutError, load_map
+
+
+def _publisher_contract():
+    root = Path(__file__).resolve().parents[1]
+    paths = [root / folder / "qf_live_development.py"
+             for folder in ("runtime/hub", "deploy/hub/bin")]
+    # Bind the contract to exactly one file in this checkout or its restored view.
+    source, = [path for path in paths if path.is_file()]
+    publisher = run_path(str(source))
+    return tuple(publisher[name] for name in ("HEX40", "HEX64", "MANIFEST", "MODULES", "PROFILE"))
+
+
+HEX40, HEX64, MANIFEST, MODULES, PROFILE = _publisher_contract()
 
 
 def _read_template(raw, pin):

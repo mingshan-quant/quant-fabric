@@ -4,4 +4,4 @@
 
 从已配置的quant-fabric云开发环境进入，核实际source config/version与原件；运行实例ID可变，普通ChatGPT Work任务不自动绑定该环境。原设置测试、新任务恢复和Main接班分别留证。
 
-Git收录不代表环境重发布或现场采用。脚本引用的是源时刻的仓库基线；新规则迁移后按根[SOP](../../SOP.md)和[AGENTS](../../AGENTS.md)识别现役，保留原件并经适用验证后再更新配置，不能自动pull main。
+Git收录不代表环境重发布或现场采用。脚本引用的是源时刻的仓库基线；新规则迁移后按根[SOP](../../docs/operations/SOP.md)和[AGENTS](../../AGENTS.md)识别现役，保留原件并经适用验证后再更新配置，不能自动pull main。

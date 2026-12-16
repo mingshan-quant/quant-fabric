@@ -29,8 +29,10 @@ def local_anchors(text):
     result.update(re.findall(r'<a\s+(?:id|name)=["\']([^"\']+)["\']',text))
     return result
 
-CURRENT_DOCS=('AGENTS.md','GOALS.md','docs/operations/SEAT_HANDOFF.md','CLAUDE.md','SOP.md','ROLES_SCOREBOARD.md','README.md',
- 'PIPELINE.md','docs/ENGINEERING_CORE.md','docs/HISTORY.md','docs/REBUILD.md',
+CURRENT_DOCS=('AGENTS.md','docs/operations/GOALS.md','docs/operations/SEAT_HANDOFF.md','CLAUDE.md',
+ 'docs/operations/SOP.md','docs/operations/ROLES_SCOREBOARD.md','README.md',
+ 'docs/operations/PIPELINE.md',
+ 'docs/ENGINEERING_CORE.md','docs/HISTORY.md','docs/REBUILD.md',
  'core/README.md','docs/research/INTERFACE.md','deploy/README.md','deploy/hermes/SOUL.md',
  'deploy/hermes/cron-hub-operations/SKILL.md',
  'deploy/hermes/quant-fabric-self-operating/references/hermes-version-audit-file-only.md',

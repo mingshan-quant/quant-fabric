@@ -35,12 +35,55 @@ def git(repo, *args, data=None):
     return r.stdout
 
 
+class _PreparedRules(list):
+    """Carry the reviewed source identities through both source readers."""
+
+    def __init__(self, prepared):
+        super().__init__()
+        self.prepared = prepared
+
+
+def _source_tree(repo, rules, commit):
+    entries = tree(repo, commit)
+    for row in getattr(rules, 'prepared', ()):
+        old, new = row['from'], row['to']
+        if (old in entries) == (new in entries):
+            raise LayoutError(f'expected exactly one source for {old}')
+        if entries.get(old, entries.get(new)) != (row['mode'], 'blob', row['blob']):
+            raise LayoutError(f'prepared source identity changed: {old}')
+    return entries
+
+
 def load_map(path):
     doc = json.loads(Path(path).read_text(encoding='utf-8'))
     if doc.get('schema') != 1 or not isinstance(doc.get('rules'), list) or not doc['rules']:
         raise LayoutError('map: need {"schema": 1, "rules": [...]}')
-    rules, seen_from, seen_to = [], set(), set()
-    for r in doc['rules']:
+    prepared = doc.get('prepared_moves', [])
+    if isinstance(prepared, dict):
+        if not prepared:
+            raise LayoutError('map: empty prepared directory map')
+        rows = []
+        for directory, group in prepared.items():
+            if (not directory or '/' in directory or not isinstance(group, list)
+                    or any(not isinstance(row, dict) or not isinstance(row.get('from'), str)
+                           or not row['from'].startswith(directory + '/') for row in group)):
+                raise LayoutError('map: invalid prepared directory')
+            rows.extend(group)
+        prepared = rows
+    if not isinstance(prepared, list):
+        raise LayoutError('map: prepared moves must be a list')
+    for row in prepared:
+        if (not isinstance(row, dict) or set(row) != {'from', 'to', 'mode', 'blob'}
+                or row['mode'] not in ('100644', '100755')
+                or not isinstance(row['blob'], str) or len(row['blob']) != 40
+                or any(c not in '0123456789abcdef' for c in row['blob'])
+                or any(not isinstance(p, str) or not p or '\\' in p
+                       or any(part in ('', '.', '..') for part in p.split('/'))
+                       for p in (row['from'], row['to']))):
+            raise LayoutError('map: invalid prepared file identity')
+    rules = _PreparedRules(prepared) if prepared else []
+    seen_from, seen_to = set(), set()
+    for r in doc['rules'] + prepared:
         a, b = r.get('from'), r.get('to')
         if not (isinstance(a, str) and isinstance(b, str) and a and b):
             raise LayoutError(f'map: bad rule {r!r}')
@@ -53,6 +96,8 @@ def load_map(path):
         seen_from.add(a)
         seen_to.add(b)
         rules.append((a, b))
+    if prepared and seen_from & seen_to:
+        raise LayoutError('map: prepared rename chain')
     return rules
 
 
@@ -92,7 +137,7 @@ class GitSource:
                 or git(self.repo, 'cat-file', '-t', commit).strip() != b'commit'):
             raise LayoutError('Git source requires a full commit SHA')
         self._entries = {}
-        for path, entry in tree(self.repo, commit).items():
+        for path, entry in _source_tree(self.repo, rules, commit).items():
             name = _apply_rules(rules, path, inverse=True)
             if name in self._entries:
                 raise LayoutError(f'two physical paths for source {name}')
@@ -188,7 +233,7 @@ def view(repo, rules, commit, out):
     out = Path(out)
     if out.exists() and any(out.iterdir()):
         raise LayoutError(f'{out} is not empty')
-    entries = tree(repo, commit)
+    entries = _source_tree(repo, rules, commit)
     old = {}
     for p, meta in entries.items():
         q = _apply_rules(rules, p, inverse=True)

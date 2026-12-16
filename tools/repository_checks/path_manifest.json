@@ -67,32 +67,32 @@
    "why": "Claude Code 启动自动读取的位置；只 @AGENTS.md 加 Claude 差异"
   },
   {
-   "path": "GOALS.md",
+   "path": "docs/operations/GOALS.md",
    "goal": "G1",
    "owner": "docs",
    "status": "keep",
-   "why": "目标与授权；保留 /goal、外部任务、恢复脚本共用的根入口"
+   "why": "保留目标与授权原文，/goal、外部任务和恢复脚本对原根入口的依赖待核"
   },
   {
-   "path": "SOP.md",
+   "path": "docs/operations/SOP.md",
    "goal": "O1",
    "owner": "docs",
    "status": "split",
    "why": "风险不变式迁入风险内核，其余条文按规则账本到期退役（§8、§13）"
   },
   {
-   "path": "ROLES_SCOREBOARD.md",
+   "path": "docs/operations/ROLES_SCOREBOARD.md",
    "goal": "O1",
    "owner": "docs",
    "status": "split",
    "why": "改为提、审、执角色说明，每家族一页（§13）"
   },
   {
-   "path": "PIPELINE.md",
+   "path": "docs/operations/PIPELINE.md",
    "goal": "G1",
    "owner": "docs",
    "status": "split",
-   "why": "入口检查必读项；与 read_projection 投影一起切换，消费者读回前留原位（Dot 反例 2）"
+   "why": "入口检查必读项，read_projection 的公共制品名不变，现场映射待核（Dot 反例 2）"
   },
   {
    "path": ".gitignore",

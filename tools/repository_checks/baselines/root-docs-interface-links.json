@@ -1,0 +1,15 @@
+{
+  "schema": "qf.baseline-claim.v0",
+  "kind": "equivalence",
+  "module": "docs/research/INTERFACE.md",
+  "data": {
+    "method": "replay",
+    "scope": "Markdown navigation only",
+    "projected_path": "producer/INTERFACE.md"
+  },
+  "evidence": {
+    "before_sha256": "a335abaa2455aa3c1e13a0d31adf3d001b0ce1bd8cffb060aafac8c9d7197b41",
+    "after_sha256": "8d579b0f1d42bdfd2ac601b96b696459debd1ca2a665274ea4ebca00d5dc5758",
+    "check": "In both views, restoring the two link destinations ../operations/SOP.md and ../operations/PIPELINE.md to ../../SOP.md and ../../PIPELINE.md once each recovered the entire original file byte for byte. Both new links resolve from the published document path."
+  }
+}
