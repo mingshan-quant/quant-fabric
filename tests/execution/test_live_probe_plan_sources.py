@@ -2,6 +2,7 @@
 original, the preregistration and, for a v2 plan, the parent paper engine originals.  The custody reader, protected
 reader, plan parser and paper engine check are in-memory stand-ins; no account, venue, order, credential or real
 control file is touched."""
+import copy
 import json
 import os
 from pathlib import Path
@@ -67,11 +68,12 @@ class ProbePlanSources(unittest.TestCase):
         return self.authority if self.authority is not None else json.dumps(self.scope).encode()
 
     def parse(self, raw):
+        # A fresh copy each time, so a change the code makes to the parsed plan cannot also change the expectation.
         self.log.append(('parse', raw))
-        return self.plan
+        return copy.deepcopy(self.plan)
 
     def engine(self, plan, row, freeze, config):
-        self.log.append(('engine', plan, row, freeze, config))
+        self.log.append(('engine', copy.deepcopy(plan), copy.deepcopy(row), copy.deepcopy(freeze), copy.deepcopy(config)))
 
     def sources(self):
         return self.consumer._probe_plan_sources(PINS['plan'])
