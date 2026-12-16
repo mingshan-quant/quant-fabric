@@ -65,6 +65,31 @@ class Layout(unittest.TestCase):
             with self.assertRaisesRegex(L.LayoutError, 'identity changed'):
                 L.GitSource(self.repo, self.parent, load({'executor': [changed]}))
 
+    def test_view_restores_test_imports_without_loading_targets(self):
+        names = {'qf.mini.new': 'producer.old', 'tests.data.f': 'tests.helper'}
+        source = (
+            b'from qf.mini import new as N  # explicit binding\n'
+            b'from qf.mini import new\n'
+            b'from tests.data.f import factory as make\n'
+            b'def test_reader():\n    import qf.mini.new as node\n'
+            b'    assert "qf.mini.new" == original\n'
+        )
+        self.assertEqual(L._legacy_test(source, names), (
+            b'from producer import old as N  # explicit binding\n'
+            b'from producer import old as new\n'
+            b'from tests.helper import factory as make\n'
+            b'def test_reader():\n    import producer.old as node\n'
+            b'    assert "qf.mini.new" == original\n'
+        ))
+
+    def test_view_keeps_conditional_and_relative_imports_and_refuses_ambiguous_edits(self):
+        names = {'qf.mini.new': 'producer.old'}
+        source = b'if local:\n    from qf.mini import new\nfrom .qf.mini import new\n'
+        self.assertEqual(L._legacy_test(source, names), source)
+        for bad in (b'from qf.mini import new, untouched', b'import qf.mini.new'):
+            with self.assertRaises(L.LayoutError):
+                L._legacy_test(bad, names)
+
     def test_pure_rename_proves_equal_and_view_restores_old_tree(self):
         s = self.rename_commit()
         proof = L.prove(self.repo, self.rules, self.parent, s)
