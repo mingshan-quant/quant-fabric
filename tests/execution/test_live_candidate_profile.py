@@ -69,7 +69,13 @@ class CandidateProfile(unittest.TestCase):
                                        self.fragment, self.evidence))
 
     def test_the_owner_is_the_database_owner(self):
-        with mock.patch.object(Path, 'stat', lambda path: os.stat_result((0o100600, 0, 0, 1, 7321, 0, 0, 0, 0, 0))):
+        database = Path(self.consumer.db)
+
+        def stat(path, *args, **kwargs):
+            # Only the database file itself reports the expected owner; any other path, such as its folder, differs.
+            uid = 7321 if Path(path) == database else 6543
+            return os.stat_result((0o100600, 0, 0, 1, uid, 0, 0, 0, 0, 0))
+        with mock.patch.object(Path, 'stat', stat):
             self.candidate()
         self.assertEqual(self.log[0][2], 7321)
 
