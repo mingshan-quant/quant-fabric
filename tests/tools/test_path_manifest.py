@@ -137,6 +137,40 @@ class PathManifestTest(unittest.TestCase):
         self.assertEqual((r["unlisted"], r["dangling"]), ([], []))
 
 
+class RegisteredBuildInputs(unittest.TestCase):
+    def setUp(self):
+        import lanes
+        self.reader = lanes
+        self.path = "deploy/group/rules.toml"
+        self.hash = "1" * 40
+        self.spec = {"lanes": {"deploy": {"types": [".txt"]}}, "retiring": {},
+                     "build_inputs": {"deploy/group": {"rules.toml": ["rules.toml", self.hash]}}}
+
+    def verify(self, files, rules=(), previous=None, mode="100644", oid=None):
+        from unittest.mock import patch
+        listing = (f"{mode} blob {oid or self.hash}\t{self.path}\0").encode()
+        with patch.object(self.reader, "git", return_value=listing):
+            return self.reader.verified_inputs("HEAD", self.spec, previous or self.spec,
+                                               {self.path}, files, rules)
+
+    def test_exact_file_does_not_open_an_extension(self):
+        names = {self.path}
+        checked = self.verify(names)
+        self.assertEqual(self.reader.outside(names, self.spec, names), names)
+        self.assertFalse(self.reader.outside(names, self.spec, names, checked))
+        other = {"deploy/other/rules.toml", "deploy/other.patch"}
+        self.assertEqual(self.reader.outside(other, self.spec, names, checked), other)
+
+    def test_inputs_reject_changes_removal_extra_names_and_aliases(self):
+        for names in [set(), {self.path, "deploy/group/other.txt"}]:
+            with self.assertRaises(ValueError):
+                self.verify(names)
+        for kw in [{"mode": "100755"}, {"oid": "2" * 40}, {"previous": {"retiring": {}}},
+                   {"rules": [{"from": "alternate", "to": self.path}]}]:
+            with self.assertRaises(ValueError):
+                self.verify({self.path}, **kw)
+
+
 class ReshapeLayoutTest(unittest.TestCase):
     def test_new_tests_have_an_existing_production_module(self):
         import lanes
