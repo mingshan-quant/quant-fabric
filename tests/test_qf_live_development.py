@@ -9,7 +9,9 @@ import tempfile
 import unittest
 
 
-BOOTSTRAP = Path(__file__).resolve().parents[1] / "runtime/hub/qf_live_development.py"
+ROOT = Path(__file__).resolve().parents[1]
+SOURCES = (ROOT / "runtime/hub", ROOT / "deploy/hub/bin")
+BOOTSTRAP, = [p for p in (d / "qf_live_development.py" for d in SOURCES) if p.is_file()]
 PUBLISHER = "a" * 40
 FINANCIAL = "b" * 40
 DIGEST = "c" * 64
