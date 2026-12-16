@@ -6,8 +6,10 @@
 | A · 必检拒合 | PASS | [测试 PR](https://github.com/quant-fabric-labs/quant-fabric/pull/1417) · [layout](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49743148244/job/153236359411) · qf-main[bot] 以当前头调用合入接口，GitHub 返回 HTTP 405，主线保持 c85c5e2ec05b。规则评估 5860980180 记录 3 项必检均失败。关闭 #1417 以保留拒合证据，故意违规的验收样本不进入主线。 |
 | A · 绿色合入 | PASS | [#1415](https://github.com/quant-fabric-labs/quant-fabric/pull/1415) 发布三项检查，[合后 15 项](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49736827875) 无新增失败。[#1416](https://github.com/quant-fabric-labs/quant-fabric/pull/1416) 更新手册和读者，[PR 15 项](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49739239914) 通过，规则评估 5861036318 的三项必检通过。下一批交付分工与入口。 |
 | A · 三席身份 | PASS | [#1418](https://github.com/quant-fabric-labs/quant-fabric/pull/1418) 同一草稿核验 [Main](https://github.com/quant-fabric-labs/quant-fabric/pull/1418#issuecomment-7763145468)、[Claude Code](https://github.com/quant-fabric-labs/quant-fabric/pull/1418#issuecomment-7763161992)、[Codex](https://github.com/quant-fabric-labs/quant-fabric/pull/1418#issuecomment-7763163646) 的独立作者与单仓范围。验收完成，关闭草稿，样本不合入。 |
-| A · 入口复验 | 部分通过 | #1416 [合后 15 项通过](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49746083202)。三席读回的在用入口未命中旧目标。连续两小时无人工确认另验。 |
+| A · 入口复验 | 部分通过 | #1416 [合后 15 项通过](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49746083202)。三席读回的在用入口未命中旧目标。Main 三个签名入口在 7,208 秒后均通过非交互复验。其余席位的全时段确认次数 UNKNOWN。 |
 | A · 分工与验收入口 | 已合入 | [#1419](https://github.com/quant-fabric-labs/quant-fabric/pull/1419) · [主线 9bfd9d13edba](https://github.com/quant-fabric-labs/quant-fabric/commit/9bfd9d13edba7bc238c4654db909a8f11801b164) · [基线](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49747255754) · [矩阵](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49747255764) · [合后复验](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49752448532)。下一批先验证 B 离线评分，不接执行器。 |
+| A · 分工生效 | 已核 | [#1419 合后矩阵](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49752448532) 的 15 个作业通过。8 份结果包同树，4 个变体无新增失败。 |
+| B · 离线评分 v1 | 已合入 | [#1420](https://github.com/quant-fabric-labs/quant-fabric/pull/1420) · [主线 637350c91470](https://github.com/quant-fabric-labs/quant-fabric/commit/637350c91470c7dc862dd7bbc90e6574faeacc95) · [基线](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49753088530) · [矩阵](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49753088338) · [合后复验](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49758547087)。测试 `python3 -m pytest tests/unit/research/diagnostics/test_promotion_score_v1.py`。独立审查限离线计算。下一批核任务统计，策略链继续核首件交接。 |
 
 ## 原生功能
 
@@ -38,7 +40,7 @@
 
 | 工作 | 状态 | 仍需验证 |
 |---|---|---|
-| B | 待验 | 完整证据链、资格独判和下游消费。合格数缺证，模拟与实盘均未证。 |
+| B | 待验 | 首件前向提议已两次复现，仍未登记和消费。普通递归结论 UNKNOWN。保留 NOT_GRANTED，模拟与实盘均未证。 |
 | C | 待验 | 每批无消费者证据、删除理由与回归，生产删除须另审。 |
 | D | 待验 | 四变体仍有 121、92、48、72 个既有异常。节点等价后才可验绝对通过。 |
 | E | 待验 | 单一布局、干净检出全测和两机等价。 |
