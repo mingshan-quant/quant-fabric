@@ -28,6 +28,7 @@ ALLOWED_EXTENSIONS = {".py", ".ps1", ".sh", ".js", ".mjs", ".ts", ".json", ".md"
 RESPONSIBILITY_FILES = frozenset({
     "AGENTS.md", "ROLES_SCOREBOARD.md", "SOP.md", "CLAUDE.md", "PIPELINE.md",
     "GOALS.md", "agents/OPERATIONS.md", "docs/operations/SEAT_HANDOFF.md",
+    "docs/operations/GOALS.md", "docs/operations/PIPELINE.md",
     "docs/GPT_REVIEW.md", "docs/CLAUDE_AUDIT.md", "docs/CLAUDE_FIELD_CHECK.md",
 })
 # R55 fixed migration source, consumed by the controlled local-01 write freeze.

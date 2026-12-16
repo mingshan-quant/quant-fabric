@@ -324,6 +324,18 @@ class RepositoryBudget(unittest.TestCase):
         self.assertEqual((totals["before_bytes"], totals["after_bytes"], totals["delta_bytes"]),
                          (len(data), len(data), 0))
 
+    def test_goal_and_pipeline_moves_preserve_responsibility_bytes(self):
+        for old in ("GOALS.md", "PIPELINE.md"):
+            with self.subTest(page=old):
+                new = "docs/operations/" + old
+                data = "原文".encode()
+                row = {"mode": "100644", "bytes": len(data)}
+                result = budget.evaluate({old: row}, {new: row}, [old, new], {new: data}.__getitem__, POLICY)
+                self.assertTrue(result["ok"], result["issues"])
+                totals = result["responsibility_budget"]
+                self.assertEqual((totals["before_bytes"], totals["after_bytes"], totals["delta_bytes"]),
+                                 (len(data), len(data), 0))
+
     def test_responsibility_unchanged_reduction_and_equal_transfer(self):
         base = {"SOP.md": b"first\n", "docs/GPT_REVIEW.md": b"second\n"}
         for added in ({}, {"SOP.md": b"\n"},
