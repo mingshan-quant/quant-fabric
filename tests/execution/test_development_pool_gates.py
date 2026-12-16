@@ -134,6 +134,14 @@ class Accepted(Base):
             ('stage', b, window, {'tag': b}),
             ('trace', 'stdout:' + b, self.f.points[1]['decision_candle_open_ms'], PAIRS, STARTUPS)])
 
+    def test_long_only_and_short_only_points_are_both_active(self):
+        self.f.points[0]['short'] = []
+        self.assertIsNone(self.run_gate())
+        traces = [call[2] for call in self.calls if call[0] == 'trace']
+        self.assertEqual(traces, [self.f.points[0]['decision_candle_open_ms'],
+                                  self.f.points[1]['decision_candle_open_ms']])
+        self.assertEqual([call[1] for call in self.calls if call[0] == 'stage'][2:], self.tags())
+
     def test_the_recursive_adapter_may_report_unknown(self):
         self.f.result['reports']['recursive']['analysis_status'] = 'UNKNOWN'
         self.assertIsNone(self.run_gate())
