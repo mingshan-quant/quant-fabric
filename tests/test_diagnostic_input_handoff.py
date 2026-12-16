@@ -11,7 +11,7 @@ sys.path[:0] = [str(ROOT / sub) for sub in ('', 'tests', 'core/producer', 'produ
 import continuing_plan as C
 import input_versions as I
 import supply_core as S
-from producer import fine_analysis_bridge as bridge
+from qf.research.fine import fine_analysis_bridge as bridge
 from tests.test_r55_node_research_config import configuration
 from tests import test_r55_native_fresh_catalogue as fixtures
 

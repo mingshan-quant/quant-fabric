@@ -304,7 +304,7 @@ class NativeQueue(NativeFixture):
         def tick(*a,**k):
             with self.assertRaises(BlockingIOError):
                 with S.lock(self.root/'state/.core-loop.lock',wait=False):pass
-            from producer.macos_backup_v1 import snapshot_boundary
+            from qf.runtime.mini.backup_v1 import snapshot_boundary
             # The iteration now owns its short write fences. A whole mocked
             # iteration must not retain the old parent snapshot reader.
             with snapshot_boundary(self.root,timeout=0):pass

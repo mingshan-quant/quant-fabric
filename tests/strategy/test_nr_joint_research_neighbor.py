@@ -11,7 +11,7 @@ import unittest
 from unittest.mock import patch
 
 from tests import test_nr_joint_feedback_acceptance as joint
-from tests import test_native_history_host_contract as historical
+from tests.research import test_native_history_host_contract as historical
 from producer import freqai_research as research, freqai_historical_run as history
 
 

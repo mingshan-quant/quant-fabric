@@ -16,7 +16,7 @@ import consume_feedback as Feedback
 import result_delivery as Delivery
 from producer import freqai_research as F, freqai_historical_run as History
 from producer import paired_backtest as Paired, runtime_context_v1 as R
-from producer.macos_backup_v1 import snapshot_boundary, Refusal
+from qf.runtime.mini.backup_v1 import snapshot_boundary, Refusal
 
 
 class NativeRegisteredSnapshotScope(unittest.TestCase):

@@ -1,6 +1,6 @@
 import copy,sys,unittest
 from unittest.mock import patch
-from producer import runtime_context_v1 as R
+from qf.research import runtime_context_v1 as R
 from producer import fine_analysis_bridge as B
 from core.producer import supply_core as S
 import loop as L

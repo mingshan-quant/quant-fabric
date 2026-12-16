@@ -7,7 +7,7 @@ from unittest.mock import patch
 SOURCE=Path(os.environ.get('QF_B2_INERT_SOURCE',Path(__file__).resolve().parents[1]))
 sys.path[:0]=[str(SOURCE/'tests'),str(SOURCE),str(SOURCE/'core/producer'),str(SOURCE/'producer')]
 import test_r53_local_readiness as B
-from producer import runtime_context_v1 as R
+from qf.research import runtime_context_v1 as R
 import supply_core as S
 
 class LocalOnce(unittest.TestCase):

@@ -14,7 +14,7 @@ import consume_feedback as Feedback
 import supply_core as S
 import loop as L
 from producer import freqai_research as F
-from tests import test_nr_feedback_replay as replay
+from tests.research import test_nr_feedback_replay as replay
 from tests import test_freqai_research as fixtures
 
 

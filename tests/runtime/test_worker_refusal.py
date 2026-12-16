@@ -9,7 +9,7 @@ ROOT=Path(os.environ.get('QF_REFUSAL_TEST_SOURCE_ROOT',Path(__file__).resolve().
 AFTER=Path(os.environ.get('QF_REFUSAL_TEST_NODE_AFTER',ROOT/'producer/node_runtime_v1.py'))
 sys.path[:0]=[str(ROOT),str(ROOT/'core/producer'),str(ROOT/'core/runner'),str(ROOT/'producer')]
 import supply_core as S
-from producer import runtime_context_v1 as R
+from qf.research import runtime_context_v1 as R
 spec=importlib.util.spec_from_file_location('node_refusal_inert',AFTER);N=importlib.util.module_from_spec(spec);spec.loader.exec_module(N)
 LOADED={'source_commit':'c'*40,'source_tag':'r53-mini-inert-refusal','manifest_sha256':'d'*64,'engine_image':N.LOCAL_IMAGE,'loaded_files':{}}
 class Refusal(unittest.TestCase):

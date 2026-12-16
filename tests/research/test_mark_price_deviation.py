@@ -222,7 +222,7 @@ class MarkPriceDeviation(unittest.TestCase):
         import input_versions as inputs
         import research_item as runner
         import result_delivery as delivery
-        from producer import runtime_context_v1 as runtime
+        from qf.research import runtime_context_v1 as runtime
 
         cfg = profile("reversion")
         # The reusable original-receipt fixture anchors ETH first.

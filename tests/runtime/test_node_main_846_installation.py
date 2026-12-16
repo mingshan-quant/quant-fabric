@@ -3,7 +3,7 @@ import json
 import subprocess
 import unittest
 from pathlib import Path
-from producer import node_runtime_v1 as N
+from qf.runtime.mini import node_runtime_v1 as N
 
 BASE = '8466983dc3631c4fbeff9b08da6742b34f53e3dc'
 

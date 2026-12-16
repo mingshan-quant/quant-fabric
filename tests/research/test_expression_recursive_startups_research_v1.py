@@ -1,6 +1,6 @@
 import unittest
 from unittest.mock import patch
-from producer import expression_preheat_research_v1 as P
+from qf.research.expression import preheat_research_v1 as P
 
 
 class StartupResearchTest(unittest.TestCase):

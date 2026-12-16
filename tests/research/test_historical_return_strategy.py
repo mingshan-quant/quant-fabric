@@ -17,7 +17,7 @@ import pandas as pd
 
 from producer.backtest_observation import precise_sdk_json_candles
 from producer.historical_return_strategy import QFHistoricalReturn, cost_breakdown, from_candidate
-from producer.generated_history_supply import _configured_member, _screen_milliseconds, _screen_signal
+from qf.research.generated_history_supply import _configured_member, _screen_milliseconds, _screen_signal
 
 
 def fixture_candidate():

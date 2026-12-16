@@ -5,7 +5,7 @@ from unittest.mock import patch
 HERE=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(HERE/'tests'),str(HERE),str(HERE/'core/producer'),str(HERE/'producer')]
 import test_r55_native_resident as Native
-from producer import runtime_context_v1 as R
+from qf.research import runtime_context_v1 as R
 import supply_core as S
 import loop as L
 import input_versions as I

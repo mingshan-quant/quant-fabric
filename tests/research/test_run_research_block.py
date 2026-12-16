@@ -19,7 +19,7 @@ from unittest import mock
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tools"), str(ROOT / "tests"), str(ROOT / "core" / "producer")]
-from producer import pit_history as P  # noqa: E402
+from qf.research import pit_history as P  # noqa: E402
 import continuing_plan as C  # noqa: E402
 import research_allocation as RA  # noqa: E402
 import run_research_block as R  # noqa: E402

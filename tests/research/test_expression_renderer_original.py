@@ -3,7 +3,7 @@ import ast,hashlib,json,unittest
 from unittest.mock import patch
 import numpy as np
 from producer import expression_renderer_research_v1 as M
-from producer import fine_analysis_bridge as B
+from qf.research.fine import fine_analysis_bridge as B
 import run_research_block as R
 
 class OriginalRendererRoute(unittest.TestCase):

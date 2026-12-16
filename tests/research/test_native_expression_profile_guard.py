@@ -2,7 +2,7 @@ import copy
 import sys
 import unittest
 from unittest.mock import patch
-from producer import runtime_context_v1 as R
+from qf.research import runtime_context_v1 as R
 
 class ExpressionRegistrationGuard(unittest.TestCase):
     def test_unsupported_expression_never_reaches_legacy_renderer(self):

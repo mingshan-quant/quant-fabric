@@ -1,7 +1,7 @@
 """Synthetic research-only bindings; never enqueue or claim a formal item."""
 import copy, hashlib, json, unittest
 from unittest.mock import patch
-from producer import runtime_context_v1 as R
+from qf.research import runtime_context_v1 as R
 from producer import expression_reference_runner_v1 as B
 
 def encoded(value):

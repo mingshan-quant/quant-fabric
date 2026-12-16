@@ -8,7 +8,7 @@ from unittest.mock import patch
 from zipfile import ZipFile
 
 import test_native_history_host_contract as fixtures
-from producer import freqai_historical_run as N
+from qf.research import freqai_historical_run as N
 from producer import research_funding_clock as funding
 
 

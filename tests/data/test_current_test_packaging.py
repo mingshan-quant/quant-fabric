@@ -6,7 +6,7 @@ import unittest
 from unittest.mock import patch
 import zipfile
 
-from tests import test_r55_native_h9_packaging as F
+from tests.research import test_native_h9_packaging as F
 
 
 class CurrentTestPackaging(unittest.TestCase):

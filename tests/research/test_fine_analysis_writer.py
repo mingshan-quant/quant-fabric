@@ -251,7 +251,7 @@ class FineWriter(FreshCatalogue):
   self.assertFalse([x for x in S.jobs(self.root) if x.get('stage')=='FINE_ANALYSIS'])
 
  def _snapshot(self):
-  from producer import macos_backup_v1 as backup
+  from qf.runtime.mini import backup_v1 as backup
   with S.snapshot_writes(self.root):
    pass  # Initialize the same pair of owner-created lock files as the resident.
   patcher=patch.object(backup,'core_modules',return_value=(S,None))

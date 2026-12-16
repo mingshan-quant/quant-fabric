@@ -5,7 +5,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
 
-from tools import rebuild_drawdown_peak as rb
+from qf.risk import rebuild_drawdown_peak as rb
 
 H = 3_600_000
 T0 = 1_796_601_600_000          # 2026-12-07 00:00 UTC

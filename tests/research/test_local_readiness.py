@@ -19,7 +19,7 @@ import zipfile
 HERE = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(HERE),str(HERE/"tests"),str(HERE/"core/producer"),str(HERE/"producer")]
 import test_r53_local_n1 as A
-from producer import runtime_context_v1 as R
+from qf.research import runtime_context_v1 as R
 import public_market_proxy_v1 as P
 import supply_core as S
 

@@ -7,7 +7,7 @@ HERE=Path(__file__).resolve().parents[1]
 SOURCE=Path(os.environ.get('QF_BO2_TEST_SOURCE',str(HERE))).resolve()
 sys.path[:0]=[str(SOURCE/'tests'),str(SOURCE),str(SOURCE/'core/producer'),str(SOURCE/'producer')]
 import test_r55_native_fresh_catalogue as Fresh
-from producer import runtime_context_v1 as R
+from qf.research import runtime_context_v1 as R
 import input_versions as I
 import supply_core as S
 import result_delivery as D

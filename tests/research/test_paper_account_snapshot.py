@@ -4,7 +4,7 @@ from types import SimpleNamespace
 import json,sqlite3,sys,tempfile,unittest
 from unittest.mock import patch
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from producer import paper_account_snapshot as M
+from qf.research import paper_account_snapshot as M
 from producer.paper_forward_comparison import ARMS, compare
 
 AT="2026-11-12T00:15:00+00:00"

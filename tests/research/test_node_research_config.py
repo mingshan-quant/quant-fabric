@@ -16,7 +16,7 @@ import input_versions as I
 import supply_core as S
 import loop as L
 import node_runtime_v1 as Node
-from producer import runtime_context_v1 as R
+from qf.research import runtime_context_v1 as R
 from test_r55_native_fresh_catalogue import FreshCatalogue
 
 

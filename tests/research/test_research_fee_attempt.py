@@ -6,7 +6,7 @@ from unittest import mock
 ROOT=Path(__file__).resolve().parents[1]
 sys.path[:0]=[str(ROOT),str(ROOT/'tools'),str(ROOT/'core/producer')]
 import run_research_block as R
-from producer import pit_history as P
+from qf.research import pit_history as P
 
 class FeeAttempt(unittest.TestCase):
     def test_original_pending_receipt_and_restart_preserve_same_pin(self):

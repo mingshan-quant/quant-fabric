@@ -16,7 +16,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT/'tests'), str(ROOT), str(ROOT/'core/producer')]
 import input_versions as I
 import supply_core as S
-from producer import research_funding_clock as F
+from qf.research import research_funding_clock as F
 import test_research_funding_clock as clock_tests
 from freqtrade.enums import TradingMode
 from freqtrade.persistence import LocalTrade, Order, Trade

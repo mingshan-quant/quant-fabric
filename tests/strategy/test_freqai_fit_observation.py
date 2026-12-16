@@ -8,7 +8,7 @@ import pandas as pd
 from sklearn.linear_model import Ridge
 
 from producer.freqai_fit_observation import FIT_METADATA, fitted_weights_sha256, observe_inputs, verified_fit
-from producer.freqai_research import AFFINE_FEATURES, AFFINE_LABELS, digest
+from qf.research.freqai_research import AFFINE_FEATURES, AFFINE_LABELS, digest
 
 
 class NativeFitObservation(unittest.TestCase):

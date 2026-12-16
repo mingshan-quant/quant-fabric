@@ -6,7 +6,7 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import patch
 from producer import expression_startup_identity_research_v1 as B
-from producer import expression_renderer_research_v1 as Renderer
+from qf.research.expression import renderer_research_v1 as Renderer
 from producer import fine_analysis_plan_v4_research as Plan
 
 

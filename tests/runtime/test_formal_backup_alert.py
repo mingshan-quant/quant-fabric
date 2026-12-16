@@ -6,7 +6,7 @@ import unittest
 from pathlib import Path
 from unittest.mock import patch
 
-from producer import macos_backup_v1 as B
+from qf.runtime.mini import backup_v1 as B
 
 QUERY=['api','repos/quant-fabric-labs/quant-fabric/issues?labels=loop-status&state=open&per_page=100',
        '--paginate','--slurp']

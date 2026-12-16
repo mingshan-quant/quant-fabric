@@ -2,7 +2,7 @@
 import unittest
 from unittest.mock import patch
 from producer import expression_input_research_v1 as Expression
-from producer import fine_analysis_bridge as Bridge
+from qf.research.fine import fine_analysis_bridge as Bridge
 from producer.expression_input_research_v1 import _same_json
 import input_versions as Inputs
 

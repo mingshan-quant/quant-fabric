@@ -3,7 +3,7 @@ import copy,json,time,unittest
 from pathlib import Path
 from urllib.parse import parse_qs,urlsplit
 from unittest.mock import patch
-from producer import research_funding_clock as Funding
+from qf.research import research_funding_clock as Funding
 from producer import runtime_context_v1 as R
 import continuing_plan as C
 import input_versions as I

@@ -9,7 +9,7 @@ import unittest
 from unittest.mock import patch
 import pandas as pd
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from producer import paper_forward_comparison as C, freqai_research as F
+from qf.research import paper_forward_comparison as C, freqai_research as F
 from producer import forward_paper_eligibility as E
 
 

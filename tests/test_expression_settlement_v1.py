@@ -1,6 +1,6 @@
 import copy,hashlib,json,tempfile,unittest
 from pathlib import Path
-from producer import expression_settlement_v1 as S
+from qf.research.expression import settlement_v1 as S
 
 def enc(x):return json.dumps(x,sort_keys=True,separators=(',',':')).encode()
 def sha(x):return hashlib.sha256(x).hexdigest()

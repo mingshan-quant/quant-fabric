@@ -14,7 +14,7 @@ from freqtrade.exchange import Exchange
 from freqtrade.optimize.backtesting import Backtesting
 from freqtrade.persistence import LocalTrade
 
-from producer import research_funding_clock as F
+from qf.research import research_funding_clock as F
 
 
 class ResearchFundingClock(unittest.TestCase):

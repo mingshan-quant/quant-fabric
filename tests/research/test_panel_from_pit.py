@@ -18,7 +18,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path[:0] = [str(ROOT), str(ROOT / "tools")]
-from producer import pit_history as P  # noqa: E402
+from qf.research import pit_history as P  # noqa: E402
 import panel_from_pit as L  # noqa: E402
 import vec_panel_screen as V  # noqa: E402
 

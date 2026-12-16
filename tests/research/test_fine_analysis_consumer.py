@@ -3,7 +3,7 @@ import tempfile,unittest
 import os,sys
 from pathlib import Path
 from unittest.mock import patch
-from producer import node_runtime_v1 as N
+from qf.runtime.mini import node_runtime_v1 as N
 
 class FineConsumer(unittest.TestCase):
  def setUp(self):

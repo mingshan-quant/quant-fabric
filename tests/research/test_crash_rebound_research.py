@@ -80,7 +80,7 @@ class CrashRebound(unittest.TestCase):
         with self.assertRaisesRegex(ValueError,'frozen_coordinate'):C.research_configuration(cfg)
 
     def test_real_queue_freezes_new_source_and_reentry_keeps_the_attempt(self):
-        from tests import test_r55_node_research_config as T
+        from tests.research import test_node_research_config as T
         cfg = configuration()
         cfg['coordinates'] = [cfg['coordinates'][-1]] + [
             next(r for r in cfg['coordinates'] if r[0] == family)
