@@ -54,6 +54,24 @@
 
 文档两件的基线、布局、快测及钱路汇总执行成功。重型作业按变更范围跳过，未计入四变体实跑。开单和通过检查均不计为已迁目录。
 
+## 定时读回
+
+按日本时间实测。根项含目录与根文件，分支和开放 PR 按 API 全量分页。删除和迁移从重塑前 `bf81b693` 沿主线逐次累计，Git 认定的改名只计一次。目录只在主线原根消失、合并记录与差额相符时计入已合入。预计完成时间缺证写 UNKNOWN，24:00 如实结算。
+
+| 时刻 | main | 根项 | 分支 | 开放 PR | 已删文件 | 已迁文件 | 已合入目录 | 在检查目录 | 其余在办 | 未开始目录 | 预计完成 |
+|---|---|---:|---:|---:|---:|---:|---|---|---|---|---|
+| 20:00 JST | [`815818870fde`](https://github.com/quant-fabric-labs/quant-fabric/commit/815818870fde6d08dbe48324c6cbe316bfcd2a3d) | 22 | 312 | 59 | 0 | 3 | agents | judge | 已启动未进托管 schemas、core、producer、runtime、third_party | 无 | UNKNOWN |
+
+### 已核合入记录
+
+- [#1427](https://github.com/quant-fabric-labs/quant-fabric/pull/1427) 更新三席交付记录。基线 [49772424266](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49772424266)，钱路汇总 [49772424217](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49772424217)，合后 [49772623156](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49772623156)。下一批核两份独立文档。
+- [#1425](https://github.com/quant-fabric-labs/quant-fabric/pull/1425) 本机 Claude Code 交付暂停安装说明。更新分支后 [49772987657](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49772987657)、[49772987701](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49772987701) 通过，合后 [49773124135](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49773124135)。下一件为云端审计指引。
+- [#1423](https://github.com/quant-fabric-labs/quant-fabric/pull/1423) 云端 Claude 修正历史章节编号。更新分支后 [49773396371](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49773396371)、[49773396320](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49773396320) 通过，合后 [49773532137](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49773532137)。Claude 原提交签名有效，合入者为 Main。GitHub 将压缩提交作者归到 PR 创建账号，未证明全程独立作者。下一批为 agents。
+- [#1422](https://github.com/quant-fabric-labs/quant-fabric/pull/1422) 的合后 [49771027333](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49771027333) 已核 15 个作业、8 份结果包，四个变体未增加失败，既有异常仍为 121、92、48、72。D 尚未验收。
+- 三席中本机 Claude 和云端 Claude 已交付。云端 Codex 新环境复核仍未取得与本仓匹配的检出和独立提交身份，未开 PR。保留补丁，不代发。
+- [#1424](https://github.com/quant-fabric-labs/quant-fabric/pull/1424) 已迁 agents。基线 [49773775940](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49773775940)，四变体相对检查 [49773776181](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49773776181)，合后 [49779556161](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49779556161)。下一批为 judge。
+- [#1426](https://github.com/quant-fabric-labs/quant-fabric/pull/1426) 的 judge 仍未合入。该时点的检查为 [49779814585](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49779814585)、[49779814611](https://github.com/quant-fabric-labs/quant-fabric/actions/runs/49779814611)。
+
 ## 收口口径
 
 | 工作 | 状态 | 仍需验证 |
