@@ -181,7 +181,7 @@ class ClaimRequest(Base):
 
     def test_the_lock_descriptor_is_closed_every_time(self):
         def count():
-            return len(os.listdir('/proc/self/fd'))
+            return len(os.listdir('/dev/fd'))
         before = count()
         self.claim()
         self.write({'pair': PAIR, 'boundary': 9 * HOUR})
@@ -222,12 +222,14 @@ class ReleaseUnissued(Base):
         real = os.fsync
 
         def fsync(fd):
-            synced.append(os.path.realpath('/proc/self/fd/%d' % fd))
+            meta = os.fstat(fd)
+            synced.append((meta.st_dev, meta.st_ino))
             return real(fd)
         with mock.patch.object(L.os, 'fsync', fsync):
             self.release()
         self.assertFalse(self.path.exists())
-        self.assertEqual(synced, [str(self.state)])
+        meta = self.state.stat()
+        self.assertEqual(synced, [(meta.st_dev, meta.st_ino)])
         self.assertEqual(self.prefetch._claim_priors, {})
         self.assertIs(self.claim(), True)
 
@@ -300,10 +302,10 @@ class ReleaseUnissued(Base):
         self.assertEqual(bare._claim_priors, {(PAIR, 3 * HOUR): None})
 
     def test_the_folder_descriptor_is_closed(self):
-        before = len(os.listdir('/proc/self/fd'))
+        before = len(os.listdir('/dev/fd'))
         self.assertIs(self.claim(), True)
         self.release()
-        self.assertEqual(len(os.listdir('/proc/self/fd')), before)
+        self.assertEqual(len(os.listdir('/dev/fd')), before)
 
 
 if __name__ == '__main__':
