@@ -101,6 +101,11 @@ if tables.intersection({'commands','commits','outbox','kernel_meta','runs','orde
 if app.router.on_startup or app.router.on_shutdown:raise RuntimeError('LEGACY_STARTUP_HOOK_RETAINED')
 print(json.dumps({'scope':'PRIVATE_FIXTURE_NOT_FIELD_EVIDENCE','legacy_modules':sorted(legacy.intersection(sys.modules)),'paths':paths,'tables':sorted(tables),'lifespan':'PASS','optimize':sys.flags.optimize}))
 '''
+        # -I omits the official image's user site. Reuse only its installed
+        # FastAPI location, without running .pth files or honoring PYTHONPATH.
+        image_site = Path("/home/ftuser/.local/lib/python3.14/site-packages")
+        if Path(sys.modules["fastapi"].__file__).resolve() == image_site / "fastapi/__init__.py":
+            source = f"import sys\nsys.path.append({str(image_site)!r})\n" + source
         command = [sys.executable, "-I", "-B"] + (["-O"] if sys.flags.optimize else [])
         result = subprocess.run(command + ["-c", source, str(ROOT)],
             cwd=self.root, env=dict(os.environ), capture_output=True, timeout=20)
