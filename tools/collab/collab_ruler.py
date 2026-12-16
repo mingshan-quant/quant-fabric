@@ -13,10 +13,11 @@ Denominators (#1408/7738954648): PR arrivals, completions and their intersection
 separately; per-target ask rows include re-pings and do not sum to the distinct total. Non-GO
 verdict counts are diagnostics only; quality is judged on a non-builder fixed defect set.
 Edits (#1409/7740225875): REST keeps only the latest body. Creation time places a comment in the
-window and in counts; a body edited before CUT is provable only from its edit time, so every
-time-ordered pairing (handoff answers, first verdict, last GO before merge, baton gaps) uses that
-time, and a pairing that would come out differently at the creation time is reported as timing
-unknown rather than as a success, a miss or a latency.
+window and in counts. A body edited before CUT is provable only from its last edit, yet it may
+have stood from any moment in [created, last edit] (intermediate edits leave no trace); text we
+cannot see is never inferred. Every time-ordered pairing (handoff answers, first verdict, last GO
+before merge, baton gaps) orders by the last edit, and a pairing that could come out differently
+anywhere in those intervals is reported as timing unknown, not as a success, a miss or a latency.
 """
 import argparse, json, os, re, subprocess, sys, statistics, collections
 from datetime import datetime, timezone, timedelta
@@ -113,28 +114,39 @@ def measure(d):
     out['baton_gap_top_pairs']={f'{a}->{b}':{'n':len(v),'p50':q(v,.5),'p90':q(v,.9)} for (a,b),v in sorted(pair.items(),key=lambda kv:-len(kv[1]))[:10]}
     # 2. explicit handoffs: named target responds in same thread?
     resp=[]; dropped=0; reping=0; hand=0; unknown=0; per_target=collections.defaultdict(lambda:[0,0,[],0])
+    far=datetime.min.replace(tzinfo=timezone.utc)
     for th,cs in by.items():
-        pending={}  # seat-set key -> (first ask comment, target name as written)
-        def edited_target_between(key,lo,hi):
-            # an edited post by the named seat created in [lo,hi) may already have answered at creation
-            return any(x['amb'] and x['seat'] in key and lo<=x['t']<hi for x in cs)
+        for c in cs:
+            c['asks']=[(frozenset(tseat(m)),m.replace(' ','')) for m in set(HANDOFF.findall(c['body'][:4000]))
+                       if tseat(m) and c['seat'] not in tseat(m)]
+        pending={}      # seat-set key -> (first ask comment, target name as written)
+        last_answer={}  # seat-set key -> provable time of the previous answer in this thread
+        def earlier_edited_asks(key,a):
+            # edited asks for this key whose text may have stood before a and after the previous answer;
+            # a re-ping must not absorb that uncertainty into the first-ask time
+            return [x for x in cs if x['amb'] and x is not a and any(k==key for k,_ in x['asks'])
+                    and x['t']<a['t'] and x['tv']>last_answer.get(key,far)]
+        def edited_answer_within(key,lo,hi,c):
+            # an edited post by the named seat whose text may have stood inside (lo,hi)
+            return any(x['amb'] and x is not c and x['seat'] in key and x['t']<hi and x['tv']>lo for x in cs)
         for c in sorted(cs,key=lambda x:(x['tv'],x['t'])):   # ordered by provable text time
             # resolve pending asks answered by this comment
             for key in list(pending):
                 if c['seat'] in key:
                     a,name=pending.pop(key)
-                    if a['amb'] or c['amb'] or edited_target_between(key,a['t'],c['tv']):
+                    if a['amb'] or c['amb'] or earlier_edited_asks(key,a) or edited_answer_within(key,a['t'],c['tv'],c):
                         unknown+=1; per_target[name][3]+=1
                     else: resp.append(hrs(a['tv'],c['tv'])); per_target[name][2].append(resp[-1])
-            for m in set(HANDOFF.findall(c['body'][:4000])):
-                ts=frozenset(tseat(m))
-                if not ts or c['seat'] in ts: continue
-                hand+=1; per_target[m.replace(' ','')][0]+=1
+                    last_answer[key]=c['tv']
+            for ts,name in c['asks']:
+                hand+=1; per_target[name][0]+=1
                 if ts in pending: reping+=1
-                else: pending[ts]=(c,m.replace(' ',''))
+                else: pending[ts]=(c,name)
         for key,(a,name) in pending.items():
-            # an edited ask may have stood at creation, and the named seat posted after that
-            if a['amb'] and any(x is not a and x['seat'] in key and x['t']>=a['t'] for x in cs):
+            # the first ask may have stood from lo; a post by the named seat whose text may stand after
+            # lo could be its answer
+            lo=min([a['t']]+[x['t'] for x in earlier_edited_asks(key,a)])
+            if (a['amb'] or lo<a['t']) and any(x['seat'] in key and x['tv']>=lo for x in cs):
                 unknown+=1; per_target[name][3]+=1
             else: dropped+=1; per_target[name][1]+=1
     out['handoffs']={'asks':hand,'answered_in_thread':len(resp),'never_answered_in_thread':dropped,'timing_unknown':unknown,
@@ -171,9 +183,9 @@ def measure(d):
             mt=t(p['merged_at'])
             gos=[c for c in vs if c['body'].lstrip().startswith('GO')]
             pre=[c for c in gos if c['tv']<=mt]   # provably GO by the merge
-            # an edited GO created before the merge (and after the last provable GO) but provable only
-            # after it could have been the last GO before the merge
-            late=[c for c in gos if c['amb'] and c['t']<=mt<c['tv'] and (not pre or c['t']>pre[-1]['tv'])]
+            # an edited GO whose interval [created, last edit] spans the merge may have read GO at any
+            # moment up to the merge (e.g. via an untraced intermediate edit), so no last GO is provable
+            late=[c for c in gos if c['amb'] and c['t']<=mt<c['tv']]
             if (pre and pre[-1]['amb']) or late: go_unknown+=1
             elif pre: go2m.append(hrs(pre[-1]['tv'],mt))
     openp=[p for p in P if open_at_cut(p)]

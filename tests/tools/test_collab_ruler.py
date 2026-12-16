@@ -134,5 +134,34 @@ class CollabRulerTest(unittest.TestCase):
         self.assertEqual((out["last_go_to_merge_h_p50"], out["last_go_timing_unknown"]), (0.08, 0))
 
 
+    # #1409/7757553449 follow-up: an edited body may have stood anywhere in [created, last edit].
+    def test_reping_does_not_absorb_an_edited_earlier_ask(self):
+        cut = "2026-12-15T14:45:00Z"
+        reply = self.at(3, "2026-12-15T14:15:00Z", "Main（Codex）｜已复核")
+        again = self.at(2, "2026-12-15T14:05:00Z", "Claude 主聊天｜请 Main 复核")
+        first = self.at(1, "2026-12-15T14:00:00Z", "Claude 主聊天｜请 Main 复核", "2026-12-15T14:10:00Z")
+        h = self.run_measure([first, again, reply], cut=cut)["handoffs"]
+        self.assertEqual((h["answered_in_thread"], h["timing_unknown"]), (0, 1))  # 0.25 h or 0.17 h
+        self.assertIsNone(h["answer_h_p50"])
+        # control: an ordinary unedited re-ping is still measured from the first ask
+        plain = self.at(1, "2026-12-15T14:00:00Z", "Claude 主聊天｜请 Main 复核")
+        h = self.run_measure([plain, again, reply], cut=cut)["handoffs"]
+        self.assertEqual((h["answered_in_thread"], h["reping_before_answer"], h["answer_h_p50"], h["timing_unknown"]), (1, 1, 0.25, 0))
+
+    def test_edited_go_spanning_merge_leaves_last_go_unknown(self):
+        cut = "2026-12-15T14:45:00Z"
+        pr = {"number": 7, "created_at": "2026-12-15T13:00:00Z", "merged_at": "2026-12-15T14:05:00Z",
+              "closed_at": "2026-12-15T14:05:00Z", "state": "closed"}
+        body = "GO `" + "a" * 40 + "`｜GPT 主聊天｜通过"
+        edited = self.at(1, "2026-12-15T14:00:00Z", body, "2026-12-15T14:10:00Z", thread=7)
+        plain = self.at(2, "2026-12-15T14:03:00Z", body, thread=7)
+        out = self.run_measure([edited, plain], [pr], cut=cut)["prs"]
+        self.assertIsNone(out["last_go_to_merge_h_p50"])  # the edited one may have read GO at 14:04
+        self.assertEqual(out["last_go_timing_unknown"], 1)
+        # control: without the edited comment the unedited 14:03 GO is the last GO, 0.03 h
+        out = self.run_measure([plain], [pr], cut=cut)["prs"]
+        self.assertEqual((out["last_go_to_merge_h_p50"], out["last_go_timing_unknown"]), (0.03, 0))
+
+
 if __name__ == "__main__":
     unittest.main()
