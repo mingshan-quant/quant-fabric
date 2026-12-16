@@ -102,6 +102,13 @@
    "why": "裁判：采集、账本、记分、仓库检查"
   },
   {
+   "path": "tools/collab/",
+   "goal": "O1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "#1408 协作量尺：从 GitHub 原件只读计算交棒等待、人工触发、空转、流动与质量护栏，任一席可同窗重跑"
+  },
+  {
    "path": "tools/repository_checks/",
    "goal": "O1",
    "owner": "checks",
