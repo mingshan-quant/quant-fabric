@@ -6,11 +6,16 @@
 name: baseline-gate
 on:
   pull_request: {}
+  merge_group:
+    types: [checks_requested]
 permissions:
   contents: read
 concurrency:
-  group: baseline-gate-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
+  group: baseline-gate-${{ github.event_name }}-${{ github.event.pull_request.number || github.sha }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+env:
+  BASE: ${{ github.event.merge_group.base_sha || github.event.pull_request.base.sha }}
+  HEAD: ${{ github.event.merge_group.head_sha || github.event.pull_request.head.sha }}
 jobs:
   gate:
     runs-on: ubuntu-latest
@@ -20,10 +25,13 @@ jobs:
         with:
           fetch-depth: 0
           persist-credentials: false
+      - name: Verify queue revision
+        if: github.event_name == 'merge_group'
+        run: |
+          test "$(git rev-parse HEAD)" = "$HEAD"
+          test "$BASE" != "$HEAD"
+          git merge-base --is-ancestor "$BASE" "$HEAD"
       - name: Compare against baseline
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
         # Run the gate as it stands on the base branch, so a PR cannot weaken the check that judges it.
         run: |
           if ! git show "$BASE:tools/repository_checks/baseline_gate.py" > "$RUNNER_TEMP/baseline_gate.py" 2>/dev/null; then
@@ -32,9 +40,6 @@ jobs:
           python3 -I "$RUNNER_TEMP/baseline_gate.py" --base "$BASE" --head "$HEAD"
       - name: Budget self-check (candidate, authoritative=false)
         if: ${{ !cancelled() }}
-        env:
-          BASE: ${{ github.event.pull_request.base.sha }}
-          HEAD: ${{ github.event.pull_request.head.sha }}
         # The checker and its policy are read from the PR head, so a PR that moves
         # or widens them is judged by its own version; such a PR is flagged for review.
         run: |
