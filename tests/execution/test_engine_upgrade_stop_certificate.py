@@ -283,6 +283,11 @@ class Stop(unittest.TestCase):
         for side in ('account_scope_before', 'account_scope_final'):
             cert[side]['scope'] = '["TEST","binance","other"]'
         self.refused('engine_upgrade_account_policy_changed', cert)
+        # Both sides agreeing is not enough: each must carry the 120 second policy.
+        cert = copy.deepcopy(self.cert)
+        for side in ('account_scope_before', 'account_scope_final'):
+            cert[side]['policy_hash'] = policy
+        self.refused('engine_upgrade_account_policy_changed', cert)
 
     def test_final_account_observation_must_be_the_recomputed_flat_final(self):
         body = json.loads(self.cert['account_scope_final']['body'])
