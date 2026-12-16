@@ -166,7 +166,8 @@ class Semantics(unittest.TestCase):
         cases = ((r + ('gate', 'run_id'), 'dry-other'), (r + ('heartbeat', 'run_id'), 'dry-other'),
                  (r + ('gate', 'package_sha256'), '0' * 64), (r + ('gate', 'new_entries_allowed'), 0),
                  (r + ('gate', 'new_entries_allowed'), True), (r + ('heartbeat', 'new_entries_allowed'), None),
-                 (r + ('heartbeat', 'new_entries_allowed'), True))
+                 (r + ('heartbeat', 'new_entries_allowed'), True), (r + ('heartbeat', 'new_entries_allowed'), 0),
+                 (r + ('heartbeat', 'new_entries_allowed'), 0.0), (r + ('gate', 'new_entries_allowed'), 0.0))
         for path, value in cases:
             with self.subTest(path=path, value=value):
                 self.changed('source_stopped098_closed_receipts', path, value)
