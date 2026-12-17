@@ -116,7 +116,9 @@ jobs:
           cache-dependency-path: .github/workflows/money-path-tests.yml
       - name: Install the live engine and test dependencies
         if: matrix.how != 'image'
-        run: python -m pip install -q freqtrade==${{ matrix.engine }} fastapi httpx pytest
+        # datasieve: the FreqAI pipeline the Hub reads from its /deps volume; without it six
+        # FreqAI tests fail on every base and head and hide behind the base comparison (#1194).
+        run: python -m pip install -q freqtrade==${{ matrix.engine }} "datasieve>=0.1.5" fastapi httpx pytest
       - name: Choose the base
         run: |
           # A PR checkout is GitHub's merge of the PR into the base as it is now; the event's
@@ -249,7 +251,9 @@ jobs:
           cache-dependency-path: .github/workflows/money-path-tests.yml
       - name: Install the live engine and test dependencies
         if: matrix.how != 'image'
-        run: python -m pip install -q freqtrade==${{ matrix.engine }} fastapi httpx pytest
+        # datasieve: the FreqAI pipeline the Hub reads from its /deps volume; without it six
+        # FreqAI tests fail on every base and head and hide behind the base comparison (#1194).
+        run: python -m pip install -q freqtrade==${{ matrix.engine }} "datasieve>=0.1.5" fastapi httpx pytest
       - name: Choose the base
         run: |
           # A PR checkout is GitHub's merge of the PR into the base as it is now; the event's
