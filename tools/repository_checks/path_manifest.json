@@ -494,6 +494,13 @@
    "why": "按冻结小时线回放成本探针收益规则，报触发后持有收益是否跨过往返成本及相对漂移的增量，缺小时记数不补 0（#1335）"
   },
   {
+   "path": "tools/prediction_threshold_sweep.py",
+   "goal": "G1",
+   "owner": "tools",
+   "status": "keep",
+   "why": "按时间切分在前段校准模型预测、后段比较保本门与校准后 k 倍成本门的扣费净值，只读研究对照（#1335）"
+  },
+  {
    "path": "tools/export_fine_analysis.py",
    "goal": "G1",
    "owner": "tools",
